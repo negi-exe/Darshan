@@ -4,6 +4,7 @@ import { TREND_COUNTRIES } from "../../shared/trends";
 import { alertLink } from "../alerts/data";
 import { StatusLabel } from "../components/status";
 import { Time } from "../components/time";
+import { useOwner } from "../guests/guests";
 import { archiveLink } from "../lib/commands";
 import { PanelFrame } from "../monitor/panel-frame";
 import { blueskyQuery, chooseCountry, coinsQuery, linksQuery, memesQuery, readingQuery, searchesQuery, storiesQuery, tagsQuery, useCountry } from "./data";
@@ -35,6 +36,7 @@ export function BuzzPage() {
 
 function HypeFrame() {
   const country = useCountry();
+  const owner = useOwner();
   const sources: { place: PlaceName; what: string; query: typeof blueskyQuery }[] = [
     { place: "Google", what: "Google searches", query: searchesQuery(country) },
     { place: "Wikipedia", what: "Wikipedia", query: readingQuery },
@@ -51,7 +53,7 @@ function HypeFrame() {
   const seen = sources.flatMap(({ place }, index) => [...(results[index]?.data?.rows ?? []), ...(results[index]?.data?.others ?? [])].map((row): Seen => ({ place, row })));
   const hype = loading ? [] : findHype(seen);
   const topics = hype.map(({ topic }) => topic);
-  const things = useQuery({ queryKey: ["things", topics], queryFn: ({ signal }) => findThings(topics, signal), enabled: topics.length > 0, staleTime: 6 * 3_600_000, retry: false });
+  const things = useQuery({ queryKey: ["things", topics], queryFn: ({ signal }) => findThings(topics, signal), enabled: owner && topics.length > 0, staleTime: 6 * 3_600_000, retry: false });
   const allFailed = missing.length === sources.length;
   return (
     <section aria-labelledby="hype" className="frame flex h-80 min-w-0 flex-col bg-panel xl:col-span-2 2xl:col-span-1">
@@ -64,7 +66,7 @@ function HypeFrame() {
         {!loading && !allFailed && hype.length === 0 ? <p className="px-2.5 py-2 text-sm text-muted">No topic is on more than one list now.</p> : null}
         <ul>{hype.map((item) => <HypeItem key={item.topic} item={item} thing={things.data?.includes(item.topic) ?? false} />)}</ul>
         <p className="border-t border-line px-2.5 py-1.5 text-xs text-muted">
-          Topics whose name is on the lists of two places or more. Matched word for word, so some are missed and some are chance. Archive and alert links show only for topics that Wikipedia says are not a person.
+          Topics whose name is on the lists of two places or more. Matched word for word, so some are missed and some are chance.{owner ? " Archive and alert links show only for topics that Wikipedia says are not a person." : ""}
         </p>
       </div>
     </section>

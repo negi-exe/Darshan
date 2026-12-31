@@ -1,6 +1,6 @@
 # Darshan
 
-A passive OSINT workbench for one analyst. It runs on one Cloudflare Worker with a D1 database. Only the owner can sign in, with GitHub.
+A passive OSINT workbench for one analyst. It runs on one Cloudflare Worker with a D1 database. Only the owner can sign in, with GitHub, and people the owner gives a guest pass.
 
 **Built so far (phases 1 to 4):** GitHub sign-in, a live world map with AI briefings, a monitor with 20 live panels, price charts and comparison, weather, country pages, a watchlist, and lookups in five sources: DNS, RDAP registrations, NVD and EPSS for CVEs, and GLEIF for companies. No cases, graph or reports yet. [SOURCES.md](SOURCES.md) has each source's terms and limits.
 
@@ -111,6 +111,14 @@ On Windows, `Ctrl+V` may save a stray character instead of the key. Copy the key
    ```
 
 Every answer names the service that wrote it. If Mistral fails, Cloudflare answers and the page says why. To stop using Mistral, run `npx wrangler secret delete MISTRAL_API_KEY`.
+
+## Let someone in without GitHub
+
+1. Open **System status**, scroll to **Guest passes**, type an id for them and press **Make pass**.
+2. Copy the code. It is shown only once.
+3. Send them the site's address, the id and the code, privately. They type both under **Guest pass** on the sign-in page.
+
+A guest can use the map, monitor, markets, weather, buzz and lookups. They cannot see your alerts, archive or system status, and cannot use AI. **End pass** signs them out at once.
 
 ## Commands
 

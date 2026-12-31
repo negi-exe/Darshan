@@ -35,7 +35,7 @@ An analyst enters an indicator or organization, sees sourced findings from many 
 | Heavy batch jobs | GitHub Actions |
 | Tests | Vitest, and Playwright for key flows |
 
-**Note:** Access conflicts with rule 1, so the owner chose GitHub sign-in inside the Worker instead. Read "Cloudflare Access" as "GitHub sign-in", and "the user's email" on cases as "the user's numeric GitHub id". See decisions 1 to 3 in `DECISIONS.md`.
+**Note:** Access conflicts with rule 1, so the owner chose GitHub sign-in inside the Worker instead. Read "Cloudflare Access" as "GitHub sign-in", and "the user's email" on cases as "the user's numeric GitHub id". See decisions 1 to 3 in `DECISIONS.md`. The owner later asked for guest passes: decision 48.
 
 **Note:** the owner asked for a live map as the home page, with cameras, ships and AI briefings. It is phase 3, and `docs/PHASES.md` has the new order. See decisions 19 to 24.
 

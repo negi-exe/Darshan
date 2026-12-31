@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { sessionQuery } from "../lib/queries";
 import { alertsQuery } from "../alerts/data";
+import { useOwner } from "../guests/guests";
 import { Background } from "./background";
 import { Clocks } from "./clocks";
 import { EyeLogo } from "./eye-logo";
@@ -11,17 +12,17 @@ import { SignOutButton } from "./sign-out-button";
 import { ThemeSelect } from "./theme-select";
 
 // Add a section here when it works, not before.
-const SECTIONS = [
+const SECTIONS: { to: string; label: string; owner?: true }[] = [
   { to: "/", label: "Map" },
   { to: "/monitor", label: "Monitor" },
   { to: "/markets", label: "Markets" },
   { to: "/weather", label: "Weather" },
   { to: "/buzz", label: "Buzz" },
   { to: "/watchlist", label: "Watchlist" },
-  { to: "/alerts", label: "Alerts" },
-  { to: "/archive", label: "Archive" },
+  { to: "/alerts", label: "Alerts", owner: true },
+  { to: "/archive", label: "Archive", owner: true },
   { to: "/search", label: "Search" },
-  { to: "/system", label: "System status" },
+  { to: "/system", label: "System status", owner: true },
   { to: "/help", label: "Help" },
 ];
 /** Pages that use the whole width and set their own spacing. */
@@ -29,7 +30,9 @@ const DENSE = /^\/(?:$|monitor$|markets$|buzz$|panel\/|chart\/|country\/|weather
 
 export function Shell() {
   const session = useQuery(sessionQuery);
-  const unseen = useQuery(alertsQuery).data?.unseen ?? 0;
+  const owner = useOwner();
+  const guest = session.data?.signInMethod === "guest";
+  const unseen = useQuery({ ...alertsQuery, enabled: owner }).data?.unseen ?? 0;
   const { pathname } = useLocation();
   const dense = DENSE.test(pathname);
   return (
@@ -47,9 +50,9 @@ export function Shell() {
             {session.data ? (
               <>
                 <p className="hidden sm:block">
-                  <span className="sr-only">Signed in as </span><span className="wrap-anywhere text-ink">{session.data.login}</span>
+                  <span className="sr-only">Signed in as </span>{guest ? "Guest: " : ""}<span className="wrap-anywhere text-ink">{session.data.login}</span>
                 </p>
-                {session.data.signInMethod === "github" ? <SignOutButton /> : null}
+                {session.data.signInMethod !== "local_development" ? <SignOutButton /> : null}
               </>
             ) : null}
             <EyeLogo />
@@ -57,7 +60,7 @@ export function Shell() {
         </div>
         <nav aria-label="Main" className="px-1">
           <ul className="flex flex-wrap">
-            {SECTIONS.map(({ to, label }) => (
+            {SECTIONS.filter((section) => !guest || !section.owner).map(({ to, label }) => (
               <li key={to}>
                 <NavLink to={to} end={to === "/"} className="block border-b-2 border-transparent px-2.5 py-1 text-sm hover:bg-accent-soft aria-[current=page]:border-accent aria-[current=page]:font-medium aria-[current=page]:text-accent">
                   {label}{to === "/alerts" && unseen > 0 ? <span className="ml-1.5 bg-accent px-1 text-xs font-medium text-panel">{unseen}<span className="sr-only"> new</span></span> : null}
@@ -68,7 +71,7 @@ export function Shell() {
         </nav>
       </header>
       <PriceStrip />
-      <Background />
+      {owner ? <Background /> : null}
       <main id="main" tabIndex={-1} className={`min-h-0 min-w-0 flex-1 outline-none ${dense ? "" : "px-4 py-6 md:px-8"}`}>
         <Outlet />
       </main>

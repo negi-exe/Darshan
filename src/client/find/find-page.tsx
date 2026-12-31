@@ -10,6 +10,7 @@ import { aiQuery, placesQuery } from "../lib/queries";
 import { Details } from "../map/details";
 import { useLiveData } from "./live";
 import { findMatches, keywords, mix, type Found } from "./match";
+import { useOwner } from "../guests/guests";
 import { archiveLink } from "../lib/commands";
 import { findLink, readScope, SCOPES, type Scope } from "./places";
 import { CompanyResults, RemoteResults } from "./remote";
@@ -64,6 +65,7 @@ function Scoped({ scope, text }: { scope: Exclude<Scope, "all">; text: string })
 }
 
 function Results({ text }: { text: string }) {
+  const owner = useOwner();
   const { all, waiting, failed } = useLiveData();
   const places = useQuery(placesQuery);
   const [open, setOpen] = useState<Found>();
@@ -76,7 +78,7 @@ function Results({ text }: { text: string }) {
       <p className="text-sm text-muted">Live data</p>
       <h1 className="text-xl font-medium wrap-anywhere">{text}</h1>
       <ScopeBar scope="all" text={text} />
-      <p className="mt-2 text-sm"><Link to={archiveLink(text)} className="text-accent underline">Search the headline archive for this</Link></p>
+      {owner ? <p className="mt-2 text-sm"><Link to={archiveLink(text)} className="text-accent underline">Search the headline archive for this</Link></p> : null}
       {direct.length > 0 ? (
         <nav aria-label="Go to" className="mt-3">
           <ul className="flex flex-wrap gap-2">
@@ -85,7 +87,7 @@ function Results({ text }: { text: string }) {
         </nav>
       ) : null}
 
-      <Ask text={text} matches={items} all={all} waiting={waiting.length > 0} onOpen={setOpen} />
+      {owner ? <Ask text={text} matches={items} all={all} waiting={waiting.length > 0} onOpen={setOpen} /> : null}
 
       {open ? <div className="mt-5 border border-line bg-panel"><Details key={`${open.label} ${open.item.id}`} item={open.item} label={open.label} canLookUp={!open.layer || open.layer === "reports"} mapLayer={open.layer} onClose={() => { setOpen(undefined); }} /></div> : null}
 

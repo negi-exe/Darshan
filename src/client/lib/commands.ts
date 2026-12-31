@@ -43,7 +43,7 @@ export const COMMANDS = [
   { code: "TECH", path: "/panel/TECH", label: "Hacker News front page" },
   { code: "COINS", path: "/panel/COINS", label: "Most searched coins" },
   { code: "FIND", path: "/search", label: "What can be looked up" },
-  { code: "SYS", path: "/system", label: "System status" },
+  { code: "SYS", path: "/system", label: "System status and guest passes" },
   { code: "HELP", path: "/help", label: "Codes and symbols" },
 ] as const;
 
