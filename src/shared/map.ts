@@ -8,12 +8,18 @@ export const FEED_IDS = [
   "quotes", "stock-quotes", "candles", "fx-rates", "yields", "yields-previous",
   "heat", "displaced", "displaced-countries",
   "exploited", "outbreaks", "space-scales", "space-kp",
+  "candles-daily", "economies", "economy", "countries", "commodities", "calendar-fed", "calendar-us", "calendar-eu", "city-weather", "radar",
 ] as const;
 export type FeedId = (typeof FEED_IDS)[number];
 
 /** Sent with every feed, so the browser can show where and when the data came from. */
 export const SOURCE_URL_HEADER = "X-Source-Url";
 export const RETRIEVED_AT_HEADER = "X-Retrieved-At";
+
+/** Questions with typed text or a place in them. They are sent in a request body, never in an address. */
+export const SEARCH_IDS = ["places", "cves", "rules", "forecast", "air"] as const;
+export type SearchId = (typeof SEARCH_IDS)[number];
+export const searchRequestSchema = z.object({ text: z.string().trim().min(2).max(200) });
 
 const QUARTER_MS = 15 * 60_000;
 /** How far back the reports layer goes. Each quarter-hour is one request. */

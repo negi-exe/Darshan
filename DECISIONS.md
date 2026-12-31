@@ -216,3 +216,32 @@ The two best-known front line maps do not allow this use (see "Looked at and not
 ## 36. Charteris, the planned voice assistant
 
 Not built. It could use what exists: the command codes, `/find#` links, `/api/lookup/:source` and `/api/briefing`. All of them need the owner's signed-in browser session, so an assistant running elsewhere needs its own way to sign in. That is a security decision for the owner.
+
+## 37. A subject and a view (2026-12-31)
+
+The owner asked for something just like a Bloomberg terminal, with search and weather. What makes that terminal fast is that a subject stays loaded and short codes switch the view, so that is copied: `JAPAN DES`, `NVDA GP`, `WETR ROTTERDAM`, and a row of views on each subject's page. Its name, colors and screens are not.
+
+- Exact codes and lookups still win. `CN` and `DES` with an unknown subject count only in capitals, because they can be ordinary words.
+- A country's full name opens its page. A two-letter code alone does not, because it is often a word.
+- **Not possible for free:** live exchange prices, forecasts by analysts, live oil, a full news archive, and screening a whole market. The panels say so.
+
+## 38. Outside searches run by themselves only for short names
+
+A search of up to four words with no question mark also goes to GLEIF, Open-Meteo, NVD and the Federal Register. Anything longer, or a question, waits for a button that names them. This follows decision 32: a sentence can say what the owner is working on.
+
+`POST /api/search/:source` carries the text in the body, so it stays out of request logs. The hosts are fixed, the answer passes through unread as in decision 20, and nothing is stored. Company searches use the lookup path instead, because people must be dropped before anything reaches the browser.
+
+## 39. Weather
+
+- **Open-Meteo through the Worker.** Its terms count a Worker's use by its owner, so Cloudflare's shared addresses should not run out. City weather is one request for 48 places.
+- **Not a warning service.** The page says to use the national weather service for safety.
+- **Degree days** are calculated by Darshan, and the page says how.
+- Radar, temperature and cloud pictures go straight to the browser, so RainViewer and the DWD see the owner's IP address and the area shown. The security policy allows `tilecache.rainviewer.com` and `maps.dwd.de` for this, and nothing else new. Night shading is off over temperature, so the colors match the scale.
+
+## 40. The watchlist and recent searches stay in the browser
+
+They hold only a title and a link, in local storage. The server never sees them, which is why there are no alerts yet: those need the daily check planned for phase 9 and the existing table.
+
+## 41. Comparing prices
+
+Every line starts at the first day they all share. Colors come from a palette checked for color blindness, and each line has its own dashes. "Moving together" is the correlation of daily changes, shown only with ten days or more.

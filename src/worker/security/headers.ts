@@ -3,10 +3,10 @@ const PRODUCTION_CSP = [
   "script-src 'self'",
   "style-src 'self'",
   "font-src 'self'",
-  // Public road cameras, shown straight from the agencies that run them.
-  "img-src 'self' data: https://weathercam.digitraffic.fi https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/ https://images.data.gov.sg",
-  // Map tiles, fonts and icons. Satellite pictures from NASA. Wikipedia's war maps, which it limits less for a browser than for a server.
-  "connect-src 'self' https://tiles.openfreemap.org https://gibs.earthdata.nasa.gov https://en.wikipedia.org",
+  // Public road cameras, shown straight from the agencies that run them. The color scale of the temperature map.
+  "img-src 'self' data: https://weathercam.digitraffic.fi https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/ https://images.data.gov.sg https://maps.dwd.de",
+  // Map tiles, fonts and icons. Satellite pictures from NASA. Rain radar, temperature and clouds. Wikipedia's war maps, which it limits less for a browser than for a server.
+  "connect-src 'self' https://tiles.openfreemap.org https://gibs.earthdata.nasa.gov https://en.wikipedia.org https://tilecache.rainviewer.com https://maps.dwd.de",
   "worker-src 'self'",
   "base-uri 'none'",
   "form-action 'self'",

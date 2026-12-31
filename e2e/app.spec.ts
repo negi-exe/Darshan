@@ -520,6 +520,36 @@ test.describe("wars", () => {
   });
 });
 
+test.describe("weather on the map", () => {
+  test("shows radar and temperature, which the security policy allows", async ({ page }) => {
+    const blocked: string[] = [];
+    page.on("console", (message) => { if (/Content.Security.Policy/i.test(message.text())) blocked.push(message.text()); });
+    const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+    const picture = { body: pixel, contentType: "image/png", headers: { "access-control-allow-origin": "*" } };
+    await page.route("https://tiles.openfreemap.org/**", (route) => route.fulfill({ json: { version: 8, sources: {}, layers: [] }, headers: { "access-control-allow-origin": "*" } }));
+    await page.route("https://tilecache.rainviewer.com/**", (route) => route.fulfill(picture));
+    await stubPrices(page);
+    await useSession(page, OWNER_SESSION);
+    const radar = page.waitForRequest(/tilecache\.rainviewer\.com\/v2\/radar\/.*\.png/);
+    await page.goto("/#layers=quakes&overlay=radar");
+    await radar;
+    const box = page.getByRole("region", { name: "Weather on the map" });
+    await expect(box.getByRole("link", { name: "Weather data by RainViewer" })).toBeVisible();
+    const time = await box.getByText(/UTC$/).textContent();
+    await box.getByRole("slider", { name: "Time of the picture" }).press("ArrowLeft");
+    await expect(box.getByText(/UTC$/)).not.toHaveText(time ?? "");
+    await page.route("https://maps.dwd.de/**", (route) => (route.request().url().includes("GetMap") ? route.fulfill({ status: 500 }) : route.fulfill(picture)));
+    await page.getByRole("combobox", { name: /^Weather/ }).selectOption("Temperature");
+    await expect(page).toHaveURL(/&overlay=temperature$/);
+    await expect(box.getByText("Part of the picture did not load.")).toBeVisible();
+    await box.getByText("Colors", { exact: true }).click();
+    await expect(box.getByRole("img")).toBeVisible();
+    await page.getByRole("combobox", { name: /^Weather/ }).selectOption("None");
+    await expect(box).toHaveCount(0);
+    expect(blocked).toEqual([]);
+  });
+});
+
 test.describe("smart search", () => {
   const box = (page: Page) => page.getByRole("combobox", { name: "Command or search" });
   const start = async (page: Page, path: string) => {
@@ -595,7 +625,7 @@ test.describe("terminal", () => {
     page.on("pageerror", (error) => blocked.push(error.message));
     await useSession(page, OWNER_SESSION);
     await page.goto("/monitor");
-    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(15);
+    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(20);
     await expect(panel(page, "Disease outbreaks").getByText("Unavailable")).toBeVisible();
     await expect(panel(page, "Disease outbreaks").getByRole("button", { name: /^Try again/ })).toBeVisible();
     await expect(panel(page, "Internet disruption")).toContainText("Venezuela, 60% below normal");
@@ -624,6 +654,64 @@ test.describe("terminal", () => {
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   });
 
+  test("opens a country from its name, and says what is missing", async ({ page }) => {
+    // Not "signedIn": some of the sources it reads are down on purpose.
+    await stubPrices(page);
+    await useSession(page, OWNER_SESSION);
+    await page.goto("/system");
+    await expect(page.getByRole("heading", { name: "System status" })).toBeVisible();
+    await page.keyboard.press("/");
+    await page.keyboard.type("japan");
+    await expect(page.getByRole("option", { name: /^Country Japan/ })).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/country\/JP$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("JP Japan");
+    await expect(page.getByRole("img", { name: /^Growth, from / })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Weather in Tokyo" })).toContainText("Light rain");
+    await expect(page.getByRole("region", { name: "Weather in Tokyo" }).getByRole("link", { name: "Weather data by Open-Meteo.com" })).toHaveAttribute("href", "https://open-meteo.com/");
+    await page.getByRole("button", { name: "Add to watchlist" }).click();
+    await page.getByRole("link", { name: "Watchlist" }).click();
+    await expect(page.getByRole("link", { name: "Japan", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Remove Japan" }).click();
+    await expect(page.getByText("Nothing here yet.")).toBeVisible();
+    await page.goto("/panel/ECO");
+    await expect(panel(page, "Economic calendar")).toContainText("Gross Domestic Product");
+    await expect(panel(page, "Economic calendar")).toContainText("Missing: Eurostat.");
+  });
+
+  test("finds a place's weather, and keeps its name out of every address", async ({ signedIn: page }) => {
+    const urls: string[] = [];
+    page.on("request", (request) => urls.push(request.url()));
+    await page.goto("/system");
+    await expect(page.getByRole("heading", { name: "System status" })).toBeVisible();
+    await page.keyboard.press("/");
+    await page.keyboard.type("wetr rotterdam");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Weather: Rotterdam, South Holland/);
+    await expect(page.getByText("4 °C").first()).toBeVisible();
+    await page.getByLabel("Fahrenheit and miles").check();
+    await expect(page.getByText("40 °F").first()).toBeVisible();
+    await expect(page.getByText(/16 heating and 7 cooling degree days/)).toBeVisible();
+    await page.getByLabel("Order").selectOption("Hottest");
+    await expect(page.getByRole("region", { name: "World cities now" }).getByRole("row").nth(1)).toContainText("Auckland");
+    expect(urls.filter((url) => /rotterdam/i.test(new URL(url).pathname + new URL(url).search))).toEqual([]);
+  });
+
+  test("compares prices, and searches one kind of thing", async ({ signedIn: page }) => {
+    await page.goto("/compare#SPY,BTC");
+    await expect(page.getByRole("img", { name: /^Change in percent: SPY \+/ })).toBeVisible();
+    await page.getByLabel("Add one").selectOption("GLD");
+    await expect(page).toHaveURL(/#SPY,BTC,GLD$/);
+    await expect(page.getByRole("table", { name: "Moving together, day by day" })).toContainText("1.00");
+    await page.getByRole("button", { name: "Remove Bitcoin" }).click();
+    await expect(page).toHaveURL(/#SPY,GLD$/);
+    await page.goto("/find#!fortinet");
+    await expect(page.getByRole("region", { name: "Vulnerabilities" })).toContainText("CVE-2026-26084");
+    await expect(page.getByText("is not endorsed or certified by the NVD")).toBeVisible();
+    await page.getByRole("link", { name: /Companies$/ }).click();
+    await expect(page.getByRole("region", { name: "GLEIF" })).toContainText("München, DE");
+  });
+
   test("says when prices are down", async ({ page }) => {
     await useSession(page, OWNER_SESSION);
     await page.route("**/api/map/*quotes", (route) => route.fulfill({ status: 502, json: { error: { code: "x", message: "Kraken did not answer.", requestId: "r" } } }));
@@ -637,11 +725,19 @@ test.describe("terminal", () => {
       await stubPrices(page);
       await useSession(page, OWNER_SESSION);
       await useTheme(page, theme);
-      for (const path of ["/monitor", "/chart/SPY", "/help"]) {
+      for (const path of ["/monitor", "/chart/SPY", "/help", "/compare", "/country/JP", "/weather", "/watchlist", "/find#Siemens"]) {
         await page.goto(path);
         await expect(page.getByRole("region", { name: "Prices" }).getByText("BTC")).toBeVisible();
         if (path === "/monitor") await panel(page, "Exploited vulnerabilities").getByRole("button").first().click();
         if (path.startsWith("/chart")) await expect(page.getByRole("img", { name: /^SPY/ })).toBeVisible();
+        // Checked with their data on the page, not while it loads.
+        if (path === "/compare") await expect(page.getByRole("img", { name: /^Change in percent/ })).toBeVisible();
+        if (path.startsWith("/country")) await expect(page.getByText(/^Air quality: 26|^26$/).first()).toBeVisible();
+        if (path === "/weather") await expect(page.getByRole("link", { name: "Auckland" })).toBeVisible();
+        if (path.startsWith("/find")) {
+          await expect(page.getByRole("region", { name: "GLEIF" })).toContainText("München");
+          for (const name of ["Places", "Vulnerabilities", "US government notices"]) await expect(page.getByRole("region", { name }).getByText("Raw value").first()).toBeVisible();
+        }
         const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
         expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html]), path).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBe(0);

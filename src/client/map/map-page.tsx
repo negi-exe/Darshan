@@ -8,7 +8,8 @@ import { Briefing, chooseItems } from "./briefing";
 import { Details } from "./details";
 import { headlinesQuery, inRange, LAYER_IDS, layerOf, layerQuery, RANGES, type LayerId, type Range } from "./layers";
 import type { MapItem } from "./parse";
-import { BACKGROUNDS, readView, REGIONS, writeView, type Background, type View } from "./view";
+import { OverlayPanel, type OverlayPicture } from "./overlay";
+import { BACKGROUNDS, OVERLAYS, readView, REGIONS, writeView, type Background, type Overlay, type View } from "./view";
 import { WarList } from "./war-list";
 import { WARS, type WarState } from "./wars";
 import { WorldMap, type Bounds, type Selection } from "./world-map";
@@ -37,6 +38,9 @@ export default function MapPage() {
   const [layers, setLayers] = useState(start.layers);
   const [range, setRange] = useState(start.range);
   const [background, setBackground] = useState(start.background);
+  const [overlay, setOverlay] = useState(start.overlay);
+  const [picture, setPicture] = useState<OverlayPicture>();
+  const [broken, setBroken] = useState(false);
   const [showNight, setShowNight] = useState(true);
   const [position, setPosition] = useState<Pick<View, "lat" | "lon" | "zoom">>(start);
   const [bounds, setBounds] = useState<Bounds>();
@@ -57,10 +61,11 @@ export default function MapPage() {
     if (asked.has("layers")) setLayers(view.layers);
     if (asked.has("range")) setRange(view.range);
     if (asked.has("background")) setBackground(view.background);
+    if (asked.has("overlay")) setOverlay(view.overlay);
   }
   useEffect(() => {
-    window.history.replaceState(window.history.state, "", writeView({ ...position, range, layers, background }));
-  }, [key, position, range, layers, background]);
+    window.history.replaceState(window.history.state, "", writeView({ ...position, range, layers, background, overlay }));
+  }, [key, position, range, layers, background, overlay]);
 
   const queries = useQueries({ queries: LAYER_IDS.map((id) => ({ ...layerQuery(id, range), enabled: layers.includes(id), placeholderData: keepPreviousData })) });
   const headlines = useQuery({ ...headlinesQuery, enabled: tab === "news" || tab === "briefing" });
@@ -143,9 +148,15 @@ export default function MapPage() {
             {(Object.keys(BACKGROUNDS) as Background[]).map((id) => <option key={id} value={id}>{BACKGROUNDS[id]}</option>)}
           </select>
         </label>
+        <label className="flex items-center gap-2 text-sm text-muted">
+          Weather
+          <select value={overlay} onChange={(event) => { setOverlay(event.target.value as Overlay); }} className="min-h-8 border border-line bg-panel px-1.5 text-ink">
+            {(Object.keys(OVERLAYS) as Overlay[]).map((id) => <option key={id} value={id}>{OVERLAYS[id]}</option>)}
+          </select>
+        </label>
         <label className="flex min-h-8 items-center gap-2 text-sm">
-          <input type="checkbox" checked={showNight} onChange={(event) => { setShowNight(event.target.checked); }} className="size-4 accent-accent" />
-          Shade where it is night
+          <input type="checkbox" checked={showNight && overlay !== "temperature"} disabled={overlay === "temperature"} onChange={(event) => { setShowNight(event.target.checked); }} className="size-4 accent-accent" />
+          Shade where it is night{overlay === "temperature" ? " (off with temperature, so the colors match the scale)" : ""}
         </label>
       </div>
 
@@ -175,8 +186,9 @@ export default function MapPage() {
           </section>
         </section>
 
-        <div className="order-1 h-[55dvh] min-h-0 lg:order-2 lg:h-auto">
-          <WorldMap start={start} dark={dark} background={background} showNight={showNight} wars={wars} onWar={goToWar} shown={shown} selected={selected} target={target} onMove={onMove} onSelect={onSelect} />
+        <div className="relative order-1 h-[55dvh] min-h-0 lg:order-2 lg:h-auto">
+          <WorldMap start={start} dark={dark} background={background} overlay={overlay === "none" ? undefined : picture} onOverlay={setBroken} showNight={showNight && overlay !== "temperature"} wars={wars} onWar={goToWar} shown={shown} selected={selected} target={target} onMove={onMove} onSelect={onSelect} />
+          {overlay === "none" ? null : <OverlayPanel key={overlay} overlay={overlay} broken={broken} onPicture={setPicture} />}
         </div>
 
         <aside aria-label="Reports" className="order-2 min-h-0 overflow-y-auto border-line bg-panel max-lg:border-t lg:order-3 lg:border-l">

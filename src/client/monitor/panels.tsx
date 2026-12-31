@@ -7,6 +7,7 @@ import { file, finish, loadHeadlines, loadInternet, type LayerData } from "../ma
 import * as parse from "../map/parse";
 import type { MapItem } from "../map/parse";
 import { readFeed } from "../map/read";
+import { calendarRows, parseCommodities, parseEconomies, parseEuReleases, parseFed, parseUsReleases } from "../country/data";
 import { Chart } from "./chart";
 import * as data from "./data";
 import type { Row } from "./data";
@@ -105,7 +106,36 @@ async function loadAlerts(signal: AbortSignal): Promise<LayerData> {
   );
 }
 
+async function loadCalendar(signal: AbortSignal): Promise<{ rows: Row[]; problems: string[] }> {
+  const parts = [{ feed: "calendar-fed", name: "US Federal Reserve", read: parseFed }, { feed: "calendar-us", name: "US Bureau of Economic Analysis", read: parseUsReleases }, { feed: "calendar-eu", name: "Eurostat", read: parseEuReleases }] as const;
+  const results = await Promise.allSettled(parts.map(async ({ feed, read }) => {
+    const answer = await one(feed, signal);
+    return calendarRows(read(answer), answer, Date.now());
+  }));
+  signal.throwIfAborted();
+  const failed = results.flatMap((result, index) => (result.status === "rejected" ? [{ name: parts[index]?.name ?? "", error: result.reason as unknown }] : []));
+  if (failed.length === parts.length) throw failed[0]?.error;
+  const when = (row: Row) => row.facts.at(-1)?.[1] ?? "";
+  return {
+    rows: results.flatMap((result) => (result.status === "fulfilled" ? result.value : [])).sort((a, b) => when(a).localeCompare(when(b))),
+    problems: failed.length > 0 ? [`Missing: ${failed.map(({ name }) => name).join(", ")}.`] : [],
+  };
+}
+
+const CROSS = ["USD", "EUR", "GBP", "JPY", "CHF", "CNY", "INR", "CAD", "AUD"];
+
+const movers: Panel = {
+  code: "MOST", title: "Biggest moves today", group: "markets", columns: QUOTE_COLUMNS, credit: KRAKEN,
+  about: "The 15 prices here that have moved most since 00:00 UTC, up or down. Only the symbols Darshan follows, not a whole market.",
+  useData: function useMovers() {
+    const query = useQuery(quotesQuery);
+    const moved = query.data?.quotes.filter(({ trades }) => trades > 1).sort((a, b) => Math.abs(b.percent) - Math.abs(a.percent)).slice(0, 15);
+    return { view: moved ? { rows: moved.map(data.quoteRow), problems: query.data?.problems ?? [], empty: "Nothing here has traded twice since 00:00 UTC." } : undefined, error: query.error, isFetching: query.isFetching, updatedAt: query.dataUpdatedAt, retry: () => void query.refetch() };
+  },
+};
+
 export const PANELS: readonly Panel[] = [
+  movers,
   quotes("WEI", "World funds", "funds", "Tokens that follow large funds, as a stand-in for stock indexes. They trade when exchanges are closed, so prices can differ."),
   quotes("FX", "Currencies", "currencies", "Live exchange rates on Kraken."),
   quotes("CMDT", "Metals", "metals", "Gold tokens, and tokens that follow metal funds. Oil has no free live source."),
@@ -126,6 +156,33 @@ export const PANELS: readonly Panel[] = [
     about: "What one dollar buys. European Central Bank rates, once each working day.",
     credit: { text: "European Central Bank, through Frankfurter", url: "https://frankfurter.dev/v1/" },
     useData: source(live("rates", 60, async (signal) => data.parseRates(await one("fx-rates", signal))), (rows) => ({ rows, problems: [], empty: "No rates have been published in the last five weeks." })),
+  },
+  {
+    code: "FXC", title: "Currency table", group: "markets",
+    columns: [{ name: "One" }, ...CROSS.map((name, index) => ({ name, numeric: true, fullOnly: index > 4 }))],
+    about: "What one unit of the currency on the left buys. Worked out from the European Central Bank’s daily rates.",
+    credit: { text: "European Central Bank, through Frankfurter", url: "https://frankfurter.dev/v1/" },
+    useData: source(live("cross-rates", 60, async (signal) => data.parseCross(await one("fx-rates", signal), CROSS)), (rows) => ({ rows, problems: [], empty: "No rates have been published in the last five weeks." })),
+  },
+  {
+    code: "GLCO", title: "Commodities, monthly", group: "markets",
+    columns: [{ name: "Commodity", wide: true }, { name: "Unit", fullOnly: true }, { name: "Price", numeric: true }, { name: "1 month", numeric: true }, { name: "1 year", numeric: true }],
+    about: "Average for the last full month. Oil, gas, coal, metals and food have no free live price that allows this use.",
+    credit: { text: "International Monetary Fund, Primary Commodity Prices", url: "https://www.imf.org/en/Research/commodity-prices" },
+    useData: source(live("commodities", 12 * 60, async (signal) => parseCommodities(await one("commodities", signal))), ({ rows, missing }) => ({ rows, problems: missing.length > 0 ? [`Missing: ${missing.join(", ")}.`] : [], empty: "" })),
+  },
+  {
+    code: "ECO", title: "Economic calendar", group: "markets", columns: [{ name: "UTC" }, { name: "Release", wide: true }, { name: "By", fullOnly: true }],
+    about: "The next 45 days: US interest-rate meetings, main Federal Reserve and Bureau of Economic Analysis releases, and Eurostat’s main indicators. No forecasts: those are not free. US jobs and inflation dates are missing, and the Federal Reserve lists its meetings only weeks ahead.",
+    credit: { text: "Federal Reserve, BEA, Eurostat", url: "https://www.federalreserve.gov/newsevents/calendar.htm" },
+    useData: source(live("calendar", 6 * 60, loadCalendar), ({ rows, problems }) => ({ rows, problems, empty: "Nothing is listed for the next 45 days." })),
+  },
+  {
+    code: "ECST", title: "Economies", group: "markets",
+    columns: [{ name: "Country", wide: true }, { name: "GDP", numeric: true }, { name: "Growth", numeric: true }, { name: "Inflation", numeric: true }, { name: "Unemployment", numeric: true, fullOnly: true }],
+    about: "The newest yearly figure of each kind, with its year. Largest economies first.",
+    credit: { text: "World Bank, World Development Indicators, CC BY 4.0", url: "https://data.worldbank.org/" },
+    useData: source(live("economies", 24 * 60, async (signal) => parseEconomies(await one("economies", signal))), ({ rows, skipped }) => ({ rows, problems: skippedNote(skipped), empty: "The World Bank returned no figures." })),
   },
   quotes("EQ", "Shares", "stocks", "Tokens on Kraken that follow company shares. They are not the shares, and trade when exchanges are closed."),
   {
@@ -181,4 +238,11 @@ export const PANELS: readonly Panel[] = [
   },
 ];
 
-export const loadCandles = async (pair: string, signal: AbortSignal) => data.parseCandles(await readFeed(await apiFeed(`/api/map/candles?pair=${encodeURIComponent(pair)}`, signal)), pair);
+const candles = (feed: "candles" | "candles-daily", minutes: number) => (pair: string) => queryOptions({
+  queryKey: [feed, pair],
+  queryFn: async ({ signal }) => data.parseCandles(await readFeed(await apiFeed(`/api/map/${feed}?pair=${encodeURIComponent(pair)}`, signal)), pair),
+  staleTime: minutes * 60_000, refetchInterval: minutes * 60_000, retry: false,
+});
+export const hourlyQuery = candles("candles", 5);
+/** Up to two years. */
+export const dailyQuery = candles("candles-daily", 60);

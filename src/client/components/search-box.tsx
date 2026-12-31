@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { destination, suggest } from "../find/suggest";
+import { destination, suggest, type Suggestion } from "../find/suggest";
 import { placesQuery } from "../lib/queries";
+import { recent, remember } from "../lib/saved";
 
 function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || target.matches("input, textarea, select"));
@@ -18,9 +19,11 @@ export function SearchBox() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const places = useQuery({ ...placesQuery, enabled: open });
-  const options = open ? suggest(text, places.data ?? []) : [];
+  const before = recent.use();
+  const options: Suggestion[] = !open ? [] : text.trim() ? suggest(text, places.data ?? []) : before.map((link) => ({ kind: "Recent", ...link }));
 
-  const go = (to: string) => {
+  const go = (to: string, title: string) => {
+    remember({ to, title: title.slice(0, 120) });
     setProblem(undefined);
     setText("");
     setOpen(false);
@@ -59,9 +62,9 @@ export function SearchBox() {
         onSubmit={(event) => {
           event.preventDefault();
           const chosen = options[active];
-          const target = chosen ? { to: chosen.to } : destination(text);
+          const target = chosen ?? destination(text, places.data ?? []);
           if ("to" in target) {
-            go(target.to);
+            go(target.to, chosen?.title ?? text.trim());
             return;
           }
           setProblem(target.problem);
@@ -109,7 +112,7 @@ export function SearchBox() {
           <ul id={`${id}-options`} role="listbox" aria-label="Suggestions" hidden={options.length === 0} className="absolute inset-x-0 top-full z-20 max-h-96 overflow-y-auto border border-t-0 border-muted bg-panel shadow-lg">
             {options.map(({ kind, title, to }, index) => (
               // Pressing keeps the focus in the box, so that the list stays until the click arrives.
-              <li key={`${kind} ${to}`} id={`${id}-${index}`} role="option" aria-selected={index === active} onPointerDown={(event) => { event.preventDefault(); }} onClick={() => { go(to); }} className="flex cursor-pointer gap-3 px-3 py-1.5 text-sm hover:bg-accent-soft aria-selected:bg-accent-soft">
+              <li key={`${kind} ${to}`} id={`${id}-${index}`} role="option" aria-selected={index === active} onPointerDown={(event) => { event.preventDefault(); }} onClick={() => { go(to, title); }} className="flex cursor-pointer gap-3 px-3 py-1.5 text-sm hover:bg-accent-soft aria-selected:bg-accent-soft">
                 <span className="w-16 shrink-0 text-muted">{kind}</span>
                 <span className="min-w-0 wrap-anywhere">{title}</span>
               </li>

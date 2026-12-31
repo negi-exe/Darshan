@@ -1,28 +1,24 @@
 import { z } from "zod";
 import { detectIndicator } from "../../shared/indicator";
 import { INSTRUMENTS } from "../../shared/markets";
-import { COMMANDS, findCommand } from "../lib/commands";
+import { COMMANDS, countryLink, findCommand, findCountry, findView } from "../lib/commands";
 import { describeType } from "../lib/indicator-names";
 import { resultsLink } from "../lib/results-link";
 import { layerOf, type LayerId } from "../map/layers";
 import { parseJson, type FeedFile } from "../map/read";
 import { REGIONS } from "../map/view";
 import { keywords, singular, words } from "./match";
+import { findLink, readScope, SCOPES, type Place } from "./places";
 
 export interface Suggestion {
-  kind: "Page" | "Chart" | "Map" | "Look up" | "Search";
+  kind: "Page" | "Chart" | "Country" | "View" | "Map" | "Look up" | "Search" | "Recent";
   title: string;
   to: string;
 }
-export interface Place {
-  name: string;
-  lat: number;
-  lon: number;
-  zoom: number;
-}
+export { findLink };
+export type { Place };
 
 const LIMIT = 8;
-export const findLink = (text: string) => `/find#${encodeURIComponent(text.trim())}`;
 
 /** Everyday words for the map's layers. */
 const TOPICS: readonly [LayerId[], string[]][] = [
@@ -48,7 +44,7 @@ export function parsePlaces(file: FeedFile): Place[] {
   const { countries } = parseJson(file.text, z.object({ countries: z.record(z.string(), z.tuple([z.number(), z.number()])) }));
   return Object.entries(countries).flatMap(([code, [lat, lon]]) => {
     const name = /^[A-Z]{2}$/.test(code) ? regionName.of(code) : undefined;
-    return name ? [{ name, lat, lon, zoom: 4.5 }] : [];
+    return name ? [{ code, name, lat, lon, zoom: 4.5 }] : [];
   });
 }
 
@@ -73,14 +69,20 @@ function score(typed: readonly string[], name: string): number {
 /** What the text could mean, best first. Selecting nothing and pressing Enter still works as before. */
 export function suggest(text: string, countries: readonly Place[]): Suggestion[] {
   const typed = words(text);
+  const scoped = readScope(text);
+  if (scoped.scope !== "all") return scoped.text ? [{ kind: "Search", title: `${SCOPES[scoped.scope].name}: ${scoped.text.slice(0, 80)}`, to: findLink(text) }] : [];
+  // ">" lists codes only.
+  if (text.trim().startsWith(">")) return COMMANDS.filter(({ code, label }) => code.toLowerCase().startsWith(typed.join(" ")) || score(typed, label) > 0).slice(0, 12).map(({ code, label, path }) => ({ kind: "Page", title: `${label} (${code})`, to: path }));
   if (typed.length === 0 && text.trim() !== "?") return [];
   const ranked: { rank: number; suggestion: Suggestion }[] = [];
-  const add = (rank: number, suggestion: Suggestion) => { if (rank > 0) ranked.push({ rank, suggestion }); };
+  const add = (rank: number, suggestion: Suggestion, skip = false) => { if (rank > 0 && !skip) ranked.push({ rank, suggestion }); };
 
   const detected = detectIndicator(text);
   if (detected.ok && detected.indicator.type !== "org") {
     add(5, { kind: "Look up", title: `${detected.indicator.value.slice(0, 80)} (${describeType(detected.indicator)})`, to: resultsLink(detected.indicator) });
   }
+  const view = findView(text, countries);
+  if (view) add(6, { kind: "View", ...view });
   const exact = findCommand(text);
   for (const { code, label, path } of COMMANDS) {
     const rank = path === exact ? 4 : code.toLowerCase().startsWith(typed.join(" ")) ? 2.5 : score(typed, label);
@@ -103,6 +105,9 @@ export function suggest(text: string, countries: readonly Place[]): Suggestion[]
   for (const { name, lat, lon, zoom } of places) {
     add(score(rest, name), { kind: "Map", title: topicName ? `${topicName}: ${name}` : name, to: `/#lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&zoom=${zoom.toFixed(2)}${layerPart}` });
   }
+  if (layers.length === 0) {
+    for (const { code, name } of countries) if (code) add(score(rest, name) + (code === text.trim() ? 3 : 0.1), { kind: "Country", title: `${name}: economy, weather and events`, to: countryLink(code) }, score(rest, name) === 0 && code !== text.trim());
+  }
   if (layers.length > 0 && rest.length === 0) add(3, { kind: "Map", title: `Only ${topicName}`, to: `/#${layerPart.slice(1)}` });
 
   const best = ranked.sort((a, b) => b.rank - a.rank).slice(0, LIMIT - 1).map(({ suggestion }) => suggestion);
@@ -110,9 +115,16 @@ export function suggest(text: string, countries: readonly Place[]): Suggestion[]
 }
 
 /** Where Enter goes when no suggestion is chosen, or what is wrong with the text. */
-export function destination(text: string): { to: string } | { problem: string } {
+export function destination(text: string, countries: readonly Place[] = []): { to: string } | { problem: string } {
   const command = findCommand(text);
   if (command) return { to: command };
+  const scoped = readScope(text);
+  if (scoped.scope !== "all") return scoped.text.length >= 2 ? { to: findLink(text) } : { problem: `Type what to search for after ${SCOPES[scoped.scope].prefix}.` };
+  if (text.trim().startsWith(">")) return { problem: "No page has that code. Type HELP for the list." };
+  const view = findView(text, countries);
+  if (view) return { to: view.to };
+  const country = text.trim().length > 2 ? findCountry(text.trim(), countries) : undefined;
+  if (country?.code) return { to: countryLink(country.code) };
   const detected = detectIndicator(text);
   if (detected.ok) return { to: detected.indicator.type === "org" ? findLink(detected.indicator.value) : resultsLink(detected.indicator) };
   // A sentence can look like a broken indicator. A single word that does needs the explanation.

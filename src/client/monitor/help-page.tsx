@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { INSTRUMENTS } from "../../shared/markets";
-import { COMMANDS } from "../lib/commands";
+import { SCOPES } from "../find/places";
+import { COMMANDS, VIEWS } from "../lib/commands";
 
 const code = "font-mono text-[0.875em]";
 export function HelpPage() {
@@ -23,9 +24,25 @@ export function HelpPage() {
             ))}
           </ul>
         </section>
-        <section aria-labelledby="symbols">
+        <div className="space-y-8">
+          <section aria-labelledby="views">
+            <h2 id="views" className="font-semibold">Views of something</h2>
+            <p className="mt-1 max-w-prose text-sm text-muted">Type a country, city, company or symbol and a view, in either order.</p>
+            <ul className="mt-2 border-b border-line bg-panel">
+              {VIEWS.map((view) => <li key={view.code} className="flex flex-wrap gap-x-4 border-t border-line px-3 py-1.5"><span className="w-12 font-mono text-accent">{view.code}</span><span className="flex-1">{view.label}</span><span className="font-mono text-sm text-muted">{view.example}</span></li>)}
+            </ul>
+          </section>
+          <section aria-labelledby="scopes">
+            <h2 id="scopes" className="font-semibold">Search one kind of thing</h2>
+            <p className="mt-1 max-w-prose text-sm text-muted">Start with one of these signs, such as “@Siemens” or “!fortinet”. “&gt;” lists the codes.</p>
+            <ul className="mt-2 border-b border-line bg-panel">
+              {Object.values(SCOPES).filter(({ prefix }) => prefix).map(({ prefix, name }) => <li key={name} className="flex gap-4 border-t border-line px-3 py-1.5"><span className="w-12 font-mono text-accent">{prefix}</span>{name}</li>)}
+            </ul>
+          </section>
+        </div>
+        <section aria-labelledby="symbols" className="lg:col-span-2">
           <h2 id="symbols" className="font-semibold">Symbols</h2>
-          <ul className="mt-2 grid border-b border-line bg-panel sm:grid-cols-2">
+          <ul className="mt-2 grid border-b border-line bg-panel sm:grid-cols-2 lg:grid-cols-4">
             {INSTRUMENTS.map(({ symbol, name }) => (
               <li key={symbol} className="border-t border-line">
                 <Link to={`/chart/${symbol}`} className="flex gap-4 px-3 py-1.5 hover:bg-accent-soft"><span className="w-16 font-mono text-accent">{symbol}</span>{name}</Link>

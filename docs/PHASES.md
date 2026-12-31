@@ -30,7 +30,9 @@ Built from the owner's request for as much free live data as possible, presented
 
 Possible addition, free with a key the owner would have to create: real exchange prices for US shares.
 
-Added after it, also at the owner's request: the smart search and Mistral (decisions 31 and 32), then the opening eye, war fronts, satellite pictures and more map data (33 to 35). Decision 36 notes what the planned voice assistant would need.
+Added after it, also at the owner's request: the smart search and Mistral (decisions 31 and 32), then the opening eye, war fronts, satellite pictures and more map data (33 to 35). Decision 36 notes what the planned voice assistant would need. Then commands with a subject, weather, country pages, outside searches, comparison and a watchlist in the browser (37 to 41). NVD and GLEIF moved here from phase 6.
+
+Possible next, all free: price and weather alerts (needs the daily check of phase 9), an archive of headlines, and company accounts from the SEC (needs a contact email from the owner).
 
 ## Phase 5: infrastructure sources and pivoting
 
@@ -41,7 +43,7 @@ Build phase 5: adapters for crt.sh, Cert Spotter (fallback for crt.sh), RIPEstat
 ## Phase 6: vulnerabilities and organizations
 
 ```text
-Build phase 6: adapters for NVD, GLEIF and SEC EDGAR. Load CISA KEV (phase 4 only shows it live) and the OFAC list through scheduled GitHub Actions into new D1 tables: organizations and vessels only, and drop every individual before anything is stored. Use a Cloudflare token limited to this database. An import that fails or looks too small must keep the old data and show its age. EDGAR needs a contact email in its User-Agent: add a CONTACT_EMAIL secret and never put the address in the repository. Read each source's documentation first, test live, then stop.
+Build phase 6: an adapter for SEC EDGAR (NVD and GLEIF exist). Load CISA KEV (phase 4 only shows it live) and the OFAC list through scheduled GitHub Actions into new D1 tables: organizations and vessels only, and drop every individual before anything is stored. Use a Cloudflare token limited to this database. An import that fails or looks too small must keep the old data and show its age. EDGAR needs a contact email in its User-Agent: add a CONTACT_EMAIL secret and never put the address in the repository. Read each source's documentation first, test live, then stop.
 ```
 
 ## Phase 7: cases, ratings and reports
@@ -59,7 +61,7 @@ Build phase 8: adapters for urlscan.io Search (search only, never submit), abuse
 ## Phase 9: graph and watchlist
 
 ```text
-Build phase 9: the relationship graph with Cytoscape.js (typed nodes, sourced edges, expand on click, 300-node cap, equivalent table view) and the watchlist (25 items, checked daily for DNS, certificate and KEV changes, with before and after). Spread the checks so no cron run passes 10 ms of CPU or 50 outbound requests. A source that fails must not be recorded as a change. Then stop.
+Build phase 9: the relationship graph with Cytoscape.js (typed nodes, sourced edges, expand on click, 300-node cap, equivalent table view) and move the watchlist from the browser to D1 (25 items, checked daily for DNS, certificate and KEV changes, with before and after). Spread the checks so no cron run passes 10 ms of CPU or 50 outbound requests. A source that fails must not be recorded as a change. Then stop.
 ```
 
 ## Phase 10: command menu and final audit

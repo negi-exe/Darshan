@@ -28,7 +28,8 @@ describe("map feeds", () => {
   });
 
   it.each(FEED_IDS)("asks only the hosts listed for %s, over https", (id) => {
-    const urls = FEEDS[id].urls(new Date("2026-01-01T00:00:00Z"), FEEDS[id].choice?.required ? "SPYxUSD" : undefined);
+    const { choice } = FEEDS[id];
+    const urls = FEEDS[id].urls(new Date("2026-01-01T00:00:00Z"), choice?.required ? (choice.name === "country" ? "JP" : "SPYxUSD") : undefined);
     expect(urls.length).toBeGreaterThan(0);
     for (const url of urls) expect([new URL(url).protocol, FEEDS[id].hosts.has(new URL(url).hostname)]).toEqual(["https:", true]);
   });

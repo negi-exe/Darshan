@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { apiErrorSchema } from "../../shared/api";
+import type { SearchId } from "../../shared/map";
 
 export type ApiFailure = "signed_out" | "offline" | "refused" | "server" | "unexpected_response";
 
@@ -37,6 +38,11 @@ async function readBody<T>(response: Response, schema: z.ZodType<T>): Promise<T>
 /** Reads a map feed: other people's data, passed through unread. The caller must check it. */
 export async function apiFeed(path: `/api/map/${string}`, signal?: AbortSignal): Promise<Response> {
   return send(path, "GET", { signal });
+}
+
+/** Asks a search source. The text goes in the body, so it stays out of addresses and logs. */
+export async function apiSearch(source: SearchId, text: string, signal?: AbortSignal): Promise<Response> {
+  return send(`/api/search/${source}`, "POST", { signal, body: { text } });
 }
 
 /** Reads a file that ships with the app. */

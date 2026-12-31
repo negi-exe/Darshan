@@ -1,11 +1,12 @@
 import type { FeatureCollection, Geometry } from "geojson";
-import { AttributionControl, Map as MapLibre, NavigationControl, setWorkerUrl, type GeoJSONSource, type MapLayerMouseEvent } from "maplibre-gl";
+import { AttributionControl, Map as MapLibre, NavigationControl, setWorkerUrl, type GeoJSONSource, type MapLayerMouseEvent, type RasterTileSource } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import { LAYER_IDS, layerOf, type LayerId } from "./layers";
 import type { MapItem } from "./parse";
 import { nightArea } from "./night";
+import type { OverlayPicture } from "./overlay";
 import type { Background, View } from "./view";
 import { type WarState } from "./wars";
 
@@ -21,6 +22,9 @@ interface Props {
   start: Pick<View, "lat" | "lon" | "zoom">;
   dark: boolean;
   background: Background;
+  overlay: OverlayPicture | undefined;
+  /** Called with true when part of the weather picture did not load. */
+  onOverlay: (broken: boolean) => void;
   /** Shades the half of the world where the sun is down. */
   showNight: boolean;
   wars: readonly WarState[];
@@ -67,7 +71,7 @@ function pictures(background: Exclude<Background, "map">) {
     : { tiles: [`${GIBS}/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png`], maxzoom: 8 };
 }
 
-export function WorldMap({ start, dark, background, showNight, wars, shown, selected, target, onMove, onSelect, onWar }: Props) {
+export function WorldMap({ start, dark, background, overlay, onOverlay, showNight, wars, shown, selected, target, onMove, onSelect, onWar }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre>();
   const [problem, setProblem] = useState<string>();
@@ -142,7 +146,17 @@ export function WorldMap({ start, dark, background, showNight, wars, shown, sele
     if (!map || styled === 0 || background === "map") return;
     map.addSource("picture", { type: "raster", tileSize: 256, attribution: "NASA GIBS", ...pictures(background) });
     map.addLayer({ id: "picture", type: "raster", source: "picture" }, map.getLayer("night") ? "night" : firstLabel(map));
-    // Names are made for the plain map, so they need more contrast on a picture.
+    return () => {
+      // A new style has already removed them.
+      if (map.style as unknown && map.getLayer("picture")) map.removeLayer("picture");
+      if (map.style as unknown && map.getSource("picture")) map.removeSource("picture");
+    };
+  }, [map, styled, background]);
+
+  // Names are made for the plain map, so they need more contrast on a picture.
+  const onPicture = background !== "map" || (overlay !== undefined && overlay.id !== "radar");
+  useEffect(() => {
+    if (!map || styled === 0 || !onPicture) return;
     const before = map.getStyle().layers.flatMap(({ id, type }) => (type === "symbol" && id !== WAR_NAMES ? [{ id, color: map.getPaintProperty(id, "text-color"), halo: map.getPaintProperty(id, "text-halo-color") }] : []));
     for (const { id } of before) {
       map.setPaintProperty(id, "text-color", "#ffffff");
@@ -154,11 +168,33 @@ export function WorldMap({ start, dark, background, showNight, wars, shown, sele
         map.setPaintProperty(id, "text-color", color);
         map.setPaintProperty(id, "text-halo-color", halo);
       }
-      // A new style has already removed them.
-      if (map.style as unknown && map.getLayer("picture")) map.removeLayer("picture");
-      if (map.style as unknown && map.getSource("picture")) map.removeSource("picture");
     };
-  }, [map, styled, background]);
+  }, [map, styled, onPicture]);
+
+  const { id: overlayId, tiles, maxzoom, tileSize, attribution, opacity } = overlay ?? {};
+  useEffect(() => {
+    if (!map || styled === 0 || !overlayId) return;
+    // The library adds the source to the event, but not to its types.
+    const failed = (event: object) => { if ("sourceId" in event && event.sourceId === "overlay") onOverlay(true); };
+    map.on("error", failed);
+    return () => {
+      map.off("error", failed);
+      if (map.style as unknown && map.getLayer("overlay")) map.removeLayer("overlay");
+      if (map.style as unknown && map.getSource("overlay")) map.removeSource("overlay");
+    };
+  }, [map, styled, overlayId, onOverlay]);
+  // Another moment of the same picture only swaps the tiles.
+  useEffect(() => {
+    if (!map || styled === 0 || !tiles) return;
+    onOverlay(false);
+    const source = map.getSource<RasterTileSource>("overlay");
+    if (source) {
+      source.setTiles([tiles]);
+      return;
+    }
+    map.addSource("overlay", { type: "raster", tiles: [tiles], tileSize: tileSize ?? 256, maxzoom: maxzoom ?? 9, attribution: attribution ?? "" });
+    map.addLayer({ id: "overlay", type: "raster", source: "overlay", paint: { "raster-opacity": opacity ?? 1, "raster-fade-duration": 0 } }, firstLabel(map));
+  }, [map, styled, overlayId, tiles, maxzoom, tileSize, attribution, opacity, onOverlay]);
 
   useEffect(() => {
     if (!map || styled === 0) return;
