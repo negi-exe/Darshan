@@ -1,0 +1,20 @@
+{
+  "searches": "<?xml version=\"1.0\"?><rss xmlns:ht=\"https://trends.google.com/trending/rss\" version=\"2.0\"><channel><title>Daily Search Trends</title><item><title>small search</title><ht:approx_traffic>200+</ht:approx_traffic><pubDate>Thu, 31 Dec 2026 11:30:00 -0800</pubDate></item><item><title>atlantis storm</title><ht:approx_traffic>10000+</ht:approx_traffic><pubDate>Thu, 31 Dec 2026 11:30:00 -0800</pubDate><ht:news_item><ht:news_item_title>Storm nears Atlantis &amp; its islands</ht:news_item_title><ht:news_item_url>https://news.example/storm</ht:news_item_url><ht:news_item_source>Example News</ht:news_item_source></ht:news_item></item></channel></rss>",
+  "wikiNewest": { "items": [{ "year": "2026", "month": "12", "day": "30", "articles": [
+    { "article": "Main_Page", "views": 900000, "rank": 1 }, { "article": "Special:Search", "views": 800000, "rank": 2 }, { "article": ".xxx", "views": 700000, "rank": 3 },
+    { "article": "Atlantis", "views": 50000, "rank": 4 }, { "article": "Jane_Example", "views": 40000, "rank": 5 }, { "article": "King_(2026_film)", "views": 30000, "rank": 6 }, { "article": "New_Topic", "views": 25000, "rank": 7 }] }] },
+  "wikiBefore": { "items": [{ "year": "2026", "month": "12", "day": "29", "articles": [
+    { "article": "Main_Page", "views": 890000, "rank": 1 }, { "article": "Atlantis", "views": 20000, "rank": 2 }, { "article": "Jane_Example", "views": 39000, "rank": 3 }, { "article": "King_(2026_film)", "views": 45000, "rank": 4 }, { "article": "Last", "views": 5000, "rank": 5 }] }] },
+  "bluesky": { "topics": [
+    { "topic": "a1", "displayName": "Flooding in Atlantis after storm", "description": "King tides hit the coast, says Jane Example.", "link": "/profile/did:plc:x/feed/a1" },
+    { "topic": "a2", "displayName": "John Sample leaves", "description": "", "link": "/profile/did:plc:x/feed/a2" }], "suggested": [] },
+  "tags": [{ "id": "1", "name": "NewTopic", "url": "https://mastodon.social/tags/newtopic", "history": [{ "day": "1798675200", "accounts": "70", "uses": "90" }, { "day": "1798588800", "accounts": "5", "uses": "9" }, { "day": "1798502400", "accounts": "900", "uses": "900" }] }],
+  "links": [{ "url": "https://news.example/john", "title": "John Other wins a prize", "description": "A prize was given.", "language": "en", "provider_name": "Example News", "author_name": "PRIVATE AUTHOR", "authors": [{ "name": "PRIVATE AUTHOR" }], "image": "https://files.example/x.png", "history": [{ "day": "1798675200", "accounts": "91", "uses": "93" }] }],
+  "stories": { "hits": [
+    { "objectID": "2", "title": "A quiet story", "points": 10, "num_comments": 1, "created_at": "2026-12-30T22:47:32Z", "author": "PRIVATE AUTHOR" },
+    { "objectID": "1", "title": "Mapping Atlantis with old software", "url": "https://blog.example/atlantis", "points": 691, "num_comments": 431, "created_at": "2026-12-30T22:47:32Z", "author": "PRIVATE AUTHOR" }] },
+  "memes": { "success": true, "data": { "memes": [{ "id": "181913649", "name": "Drake Hotline Bling", "url": "https://i.imgflip.com/30b1gx.jpg", "captions": 1593500 }] } },
+  "coins": { "coins": [{ "item": { "id": "zcash", "name": "Zcash", "symbol": "ZEC", "market_cap_rank": 10, "data": { "price_change_percentage_24h": { "usd": 9.111 } } } }, { "item": { "id": "new", "name": "New Coin", "symbol": "new", "market_cap_rank": null, "data": {} } }] },
+  "categories": { "query": { "redirects": [{ "from": "Atlantis", "to": "Atlantis (island)" }], "pages": [
+    { "title": "Atlantis (island)", "categories": [{ "title": "Category:Islands" }] }, { "title": "Jane Example", "categories": [{ "title": "Category:Living people" }] }] } }
+}

@@ -8,6 +8,7 @@ import { gzipSync } from "node:zlib";
 import { convertV4MiniflareOptions, Miniflare, Response } from "miniflare";
 import { unstable_getMiniflareWorkerOptions, unstable_splitSqlQuery } from "wrangler";
 import feeds from "../test/fixtures/map.json" with { type: "json" };
+import buzz from "../test/fixtures/buzz.json" with { type: "json" };
 import terminal from "../test/fixtures/terminal.json" with { type: "json" };
 import monitor from "../test/fixtures/monitor.json" with { type: "json" };
 import { CLIENT_ID, CLIENT_SECRET, OTHER_SESSION, OWNER_ID, OWNER_LOGIN, OWNER_SESSION, PORT } from "./settings.mjs";
@@ -42,6 +43,21 @@ function sources(request) {
   if (url.hostname === "geocoding-api.open-meteo.com") return Response.json(terminal.places);
   if (url.hostname === "air-quality-api.open-meteo.com") return Response.json(terminal.air);
   if (url.hostname === "api.open-meteo.com") return Response.json(url.searchParams.has("hourly") ? terminal.forecast : (url.searchParams.get("latitude") ?? "").split(",").map((_, index) => ({ current: { ...terminal.forecast.current, temperature_2m: index }, daily: terminal.forecast.daily })));
+  if (url.hostname === "trends.google.com") return new Response(buzz.searches);
+  if (url.hostname === "wikimedia.org") {
+    // The newest list is a day late, so the page must take the one before.
+    const day = (/** @type {number} */ days) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10).split("-");
+    const [asked, two] = [url.pathname.split("/").slice(-3), day(2)];
+    if (asked.join() === day(1).join()) return new Response("not yet", { status: 404 });
+    const list = asked.join() === two.join() ? buzz.wikiNewest : buzz.wikiBefore;
+    return Response.json({ items: [{ ...list.items[0], year: asked[0], month: asked[1], day: asked[2] }] });
+  }
+  if (url.hostname === "public.api.bsky.app") return Response.json(buzz.bluesky);
+  if (url.hostname === "mastodon.social") return Response.json(url.pathname.endsWith("tags") ? buzz.tags : buzz.links);
+  if (url.hostname === "hn.algolia.com") return Response.json(buzz.stories);
+  if (url.hostname === "api.imgflip.com") return Response.json(buzz.memes);
+  // Down on purpose: the page must say which list is missing.
+  if (url.hostname === "api.coingecko.com") return new Response("down", { status: 500 });
   if (url.hostname === "www.federalregister.gov") return Response.json(terminal.rules);
   if (url.hostname === "services.nvd.nist.gov") return Response.json(url.searchParams.has("keywordSearch") ? terminal.cves : { vulnerabilities: [] });
   if (url.hostname === "api.gleif.org") return Response.json({ data: [{ id: "W38RGI023J3WT1HWRP32", attributes: { entity: { legalName: { name: "Siemens Aktiengesellschaft" }, headquartersAddress: { city: "München", country: "DE" }, category: "GENERAL", status: "ACTIVE" }, registration: { status: "ISSUED" } } }], meta: { pagination: { total: 1 } } });

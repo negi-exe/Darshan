@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { alertsQuery } from "../alerts/data";
 import { saveQuery } from "../archive/data";
 import { headlinesQuery } from "../map/layers";
+import { ALERT_EVENT } from "../intro/mood";
 
 const opened = new Date().toISOString();
 const notified = new Set<string>();
@@ -20,6 +21,7 @@ export function Background() {
   useEffect(() => {
     if (!newest || notified.has(newest.id)) return;
     notified.add(newest.id);
+    window.dispatchEvent(new Event(ALERT_EVENT));
     try {
       if ("Notification" in window && Notification.permission === "granted") new Notification("Darshan alert", { body: newest.title, tag: newest.id });
     } catch {

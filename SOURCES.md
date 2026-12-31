@@ -122,6 +122,23 @@ Checked 2026-12-31. No keys. Tested live the same day, **except the forecast**.
 | Alerts | Kraken, Open-Meteo and USGS, as above, plus the USGS list of magnitude 4.5 and more | 15 min, forecasts 1 h | As above | At most four requests a check |
 | Headline archive | GDELT article lists, as above | 15 min while open | As above | Kept 90 days. Old lists stay available at GDELT |
 
+## Buzz
+
+Read on 2026-12-31. All work without a key or an account.
+
+| Data | Source | Refresh | Terms and limits | Good to know |
+|---|---|---|---|---|
+| Trending searches | [Google Trends](https://trends.google.com/trending) RSS, one country at a time | 15 min | [Usable with a citation](https://support.google.com/trends/answer/4365538): "Data source: Google Trends". No limit published | Ten searches per country. No documentation was found for the feed's fields |
+| Rising on Wikipedia | [Wikimedia Analytics API](https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/) | 1 h | CC0. Asks for a User-Agent with contact details; Darshan sends only its name, so it may be refused | One list a day, some hours late |
+| Trending topics | Bluesky `app.bsky.unspecced.getTrendingTopics` | 10 min | No key. Terms for this call: not found | "Unspecced" means Bluesky may change it without notice |
+| Trending topics, shared links | [Mastodon trends](https://docs.joinmastodon.org/methods/trends/) of mastodon.social | 10 min | Public by its documentation. [Rate limits](https://docs.joinmastodon.org/api/rate-limits/) per IP address | One server's view |
+| Popular memes | [Imgflip API](https://imgflip.com/api), `get_memes` | 6 h | Free, no key | Order is the last 30 days; the count is all time. Pictures are not shown |
+| Front page | [Hacker News Search](https://hn.algolia.com/api), by Algolia | 5 min | No key. Its page could not be read without a browser, so limits were not confirmed | The official API needs 31 requests for the same list |
+| Most searched coins | [CoinGecko keyless API](https://docs.coingecko.com/docs/keyless-public-api) | 15 min | Meant for testing and small projects. Shared limits by address. Credit "Powered by CoinGecko" | May be refused on Cloudflare. A free key would raise the limit |
+| Is a topic a person? | Wikipedia categories | 6 h | CC BY-SA 4.0 | Asked by the browser directly, like the war maps |
+
+**Looked at and not used:** Know Your Meme ([its terms](https://knowyourmeme.com/terms-of-service) forbid collecting its feed in another site), Reddit (refuses requests without an account), Steam (its terms are written for holders of a key, and the list has no names of games), Lemmy pictures (posted by anyone, unfiltered). X, TikTok and Instagram were not tested.
+
 **Looked at and not used:** live share prices from exchanges (none free without a key), live oil (none found), Feodo Tracker (five entries), and the US hurricane and tsunami centers (GDACS and USGS already cover these).
 
 **Waiting for the owner's decision:** SEC EDGAR for company accounts (every request must carry a contact email), MET Norway as a second forecast (must name the site), MeteoAlarm for Europe's weather warnings (terms not read), and Tiingo or Alpha Vantage for real share prices (a key). **Looked at and not used:** OpenCorporates (key and conditions), Yahoo Finance, Stooq and Nasdaq (no terms that allow this, or refused), and the BIS and US labor department calendars (refused or not found).

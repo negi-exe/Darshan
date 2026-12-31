@@ -51,15 +51,12 @@ export async function ownFile(path: `/map/${string}`, signal?: AbortSignal): Pro
 }
 
 /**
- * Wikipedia's war maps, asked straight from this browser. Wikipedia lets a browser ask 200 times a minute,
- * but a server that does not say who runs it only 10. The titles are fixed in map/wars.ts, never typed.
+ * Wikipedia, asked straight from this browser. It lets a browser ask 200 times a minute, but a server
+ * that does not say who runs it only 10. The titles are Darshan's own or a public trend, never typed.
  */
-export async function wikipediaPages(titles: readonly string[], signal?: AbortSignal): Promise<Response> {
+async function wikipedia(query: Record<string, string>, signal?: AbortSignal): Promise<Response> {
   const url = new URL("https://en.wikipedia.org/w/api.php");
-  url.search = new URLSearchParams({
-    action: "query", prop: "revisions", rvprop: "ids|timestamp|content", rvslots: "main", titles: titles.join("|"),
-    format: "json", formatversion: "2", origin: "*", maxage: "21600", smaxage: "21600",
-  }).toString();
+  url.search = new URLSearchParams({ action: "query", ...query, format: "json", formatversion: "2", origin: "*", maxage: "21600", smaxage: "21600" }).toString();
   let response: Response;
   try {
     response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", signal: signal ?? null });
@@ -71,6 +68,13 @@ export async function wikipediaPages(titles: readonly string[], signal?: AbortSi
   if (!response.ok) throw new ApiError("server", `Wikipedia answered with status ${response.status}.`);
   return response;
 }
+
+/** The text of the war map pages listed in map/wars.ts. */
+export const wikipediaPages = (titles: readonly string[], signal?: AbortSignal) =>
+  wikipedia({ prop: "revisions", rvprop: "ids|timestamp|content", rvslots: "main", titles: titles.join("|") }, signal);
+/** The categories of up to 50 articles. Long answers continue from the marker in the last one. */
+export const wikipediaCategories = (titles: readonly string[], from: Record<string, string>, signal?: AbortSignal) =>
+  wikipedia({ prop: "categories", clshow: "!hidden", cllimit: "500", redirects: "1", titles: titles.join("|"), ...from }, signal);
 
 /** Sends a change that has no answer beyond "done". */
 export async function apiPost(path: `/api/${string}`): Promise<void> {

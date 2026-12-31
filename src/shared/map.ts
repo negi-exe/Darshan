@@ -9,6 +9,7 @@ export const FEED_IDS = [
   "heat", "displaced", "displaced-countries",
   "exploited", "outbreaks", "space-scales", "space-kp",
   "candles-daily", "economies", "economy", "countries", "commodities", "calendar-fed", "calendar-us", "calendar-eu", "city-weather", "radar",
+  "searches", "wiki-top", "bluesky-topics", "mastodon-tags", "mastodon-links", "hacker-news", "meme-templates", "coin-searches",
 ] as const;
 export type FeedId = (typeof FEED_IDS)[number];
 

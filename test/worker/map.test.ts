@@ -56,6 +56,15 @@ describe("map feeds", () => {
     expect(FEEDS.conflicts.urls(new Date("2026-01-15T00:00:00Z"), undefined).map((url) => url.split("_v")[1])).toEqual(["26_0_1.csv", "25_0_12.csv", "25_0_11.csv", "25_0_10.csv"]);
   });
 
+  it("asks for trends only in listed countries, and for the last days of Wikipedia's lists", async () => {
+    for (const path of ["searches", "searches?country=XX", "searches?country=us", "searches?country=US%26x=1", "wiki-top?day=2020-01-01", "wiki-top?day=../../x", "bluesky-topics?limit=100"]) expect((await callAsOwner(`/api/map/${path}`)).status, path).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+    const now = new Date("2027-01-01T03:00:00Z");
+    expect(FEEDS["wiki-top"].urls(now, undefined).map((url) => url.split("all-access/")[1])).toEqual(["2026/12/31", "2026/12/30"]);
+    expect([FEEDS["wiki-top"].choice?.allows("2026-12-29", now), FEEDS["wiki-top"].choice?.allows("2026-12-28", now)]).toEqual([true, false]);
+    expect(FEEDS.searches.urls(now, "IN")).toEqual(["https://trends.google.com/trending/rss?geo=IN"]);
+  });
+
   it("answers 204 for a quarter-hour that is not out yet, and refuses any other time", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 404 }));
     expect((await callAsOwner(`/api/map/reports?slice=${recentSlices(Date.now())[0]}`)).status).toBe(204);

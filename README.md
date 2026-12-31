@@ -6,13 +6,15 @@ A passive OSINT workbench for one analyst. It runs on one Cloudflare Worker with
 
 Every page has a command line. Press `/`, type a code or symbol and press Enter: `MON` opens the monitor, `MKT` the markets, `NVDA` or `BTC` a price chart, and `HELP` the full list. A subject and a view work in either order: `JAPAN DES` is the country page, `WETR ROTTERDAM` a forecast, `SPY QQQ BTC COMP` a comparison, `SUDAN MAP` the map. Domains and other indicators are looked up. Fund and share prices are for tokens that follow them, not exchange prices.
 
-A pixel eye opens the site each time it loads. Press it, or press twice to skip the animation. The smaller eye at the top right follows your cursor or finger. The whole site has a 16-bit look; figures and long text stay in plain type so they can be read.
+A pixel eye opens the site each time it loads. Press it, or press twice to skip the animation. The smaller eye at the top right follows your cursor or finger, and has moods: stroke it, poke it, or leave it alone for two minutes. The whole site has a 16-bit look; figures and long text stay in plain type so they can be read.
 
 The map has 19 layers: who holds each town in 14 wars, heat seen by satellite near fighting, displaced people, reported fighting, recorded conflict, earthquakes, storms and fires, disaster alerts, US weather warnings, volcanoes, internet disruption, military aircraft, Baltic Sea ships, road cameras in Finland, London and Singapore, straits, nuclear plants, military bases, launch sites and upcoming launches. Pages update by themselves. Click a dot or a list entry for its source and raw value. The address keeps your view, so you can bookmark it.
 
 Zoom in to a war to see its towns, shaded areas and front lines, or open the **Wars** tab and press **Show**. The towns come from Wikipedia’s maps, which volunteers keep up to date from news reports. Darshan estimates the lines from the nearest towns, so do not rely on them for exact positions. **Background** switches to yesterday’s satellite picture or city lights. **Weather** lays rain radar, temperature or clouds over the map.
 
 **Alerts** watch a price, a forecast, earthquakes or words in headlines. The server checks prices and earthquakes every 15 minutes and forecasts every hour, even when the site is closed. **Archive** keeps matching headlines for 90 days and searches them. It fills while Darshan is open, and one button fetches what the last day missed.
+
+**Buzz** shows what is popular online: trending searches in 28 countries, articles rising on Wikipedia, topics on Bluesky and Mastodon, memes, Hacker News and coins, and which topics are in several places at once. Popular does not mean true.
 
 **Weather** has a 7-day forecast for any place and 48 world cities at a glance. A country’s page puts its economy, its capital’s weather and everything the live sources say about it on one screen. **Watchlist** keeps prices, countries and places in this browser.
 
