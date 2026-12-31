@@ -48,7 +48,7 @@ app.use(async (c, next) => {
 });
 
 app.use(async (c, next) => {
-  if (!isSameOriginRequest(c.req.raw)) {
+  if (!isSameOriginRequest(c.req.raw, c.req.path)) {
     return refuse(c, 403, "cross_origin", "This request did not come from Darshan, so it was refused.");
   }
   await next();

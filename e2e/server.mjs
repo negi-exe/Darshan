@@ -1,7 +1,7 @@
 // Serves the production build from dist/ in the real Workers runtime, with the same
 // sign-in code that is deployed. The only stand-in is Cloudflare's signing-key address,
 // which answers with a throwaway key made at start-up.
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { convertV4MiniflareOptions, Miniflare, Response } from "miniflare";
@@ -44,7 +44,7 @@ const mf = new Miniflare(convertV4MiniflareOptions({
 
 const db = await mf.getD1Database("DB");
 await db.exec("CREATE TABLE d1_migrations (id INTEGER PRIMARY KEY, name TEXT UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)");
-for (const name of ["0001_cases.sql", "0002_lookups.sql", "0003_watchlist.sql"]) {
+for (const name of readdirSync(path.join(root, "migrations")).filter((file) => file.endsWith(".sql")).sort()) {
   const sql = readFileSync(path.join(root, "migrations", name), "utf8");
   await db.batch(unstable_splitSqlQuery(sql).map((statement) => db.prepare(statement)));
   await db.prepare("INSERT INTO d1_migrations (name) VALUES (?)").bind(name).run();

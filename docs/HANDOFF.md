@@ -1,10 +1,10 @@
 # Handoff
 
-State on 2026-12-30, at the end of phase 1.
+State on 2026-12-31, at the end of phase 1.
 
 ## Start here
 
-1. Unzip, open a terminal in the `darshan` folder and run `claude`. It reads `CLAUDE.md` by itself.
+1. Clone the repository, open a terminal in its folder and run `claude`. It reads `CLAUDE.md` by itself.
 2. Settle the open decision below, then paste the matching phase 1b prompt from `docs/PHASES.md`.
 3. After that, paste one phase prompt at a time.
 
@@ -26,9 +26,9 @@ Do not deploy without one of them.
 ## What exists
 
 - **Worker:** token check on every page, file and API route; refuses everything when a setting is missing; admits only `OWNER_EMAIL`. Security headers, same-origin rule for writes, `/api/session`, `/api/system`.
-- **Database:** `0001_cases`, `0002_lookups`, `0003_watchlist`. Only the migration status is read by the app today. The other tables are tested but unused.
+- **Database:** `0001_cases`, `0002_lookups`, `0003_watchlist`, `0004_case_integrity`. Only the migration status is read by the app today. The other tables are tested but unused.
 - **Client:** shell, themes, System status page, not-found page, and error handling that covers an ended session.
-- **Tooling:** 108 Vitest tests, 34 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
+- **Tooling:** 111 Vitest tests, 34 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
 
 ## What has not been tested
 

@@ -51,6 +51,31 @@ describe("case findings", () => {
     await expect(run(`UPDATE case_findings SET ${column} = '{}' WHERE id = 'f1'`)).rejects.toThrow(/fixed snapshots/);
   });
 
+  it("cannot be overwritten by inserting the same id again", async () => {
+    await expect(
+      run(
+        `INSERT OR REPLACE INTO case_findings (id, case_id, indicator_type, indicator_value, title, source_id, source_name, source_url, retrieved_at, raw_json, saved_at)
+         VALUES ('f1', 'c1', 'domain', 'example.com', 'Altered', 'doh', 'DNS', 'https://source.example/', ?, '{}', ?)`,
+        NOW, NOW,
+      ),
+    ).rejects.toThrow(/fixed snapshots/);
+    expect(await env.DB.prepare("SELECT title FROM case_findings WHERE id = 'f1'").first("title")).toBe("A record");
+  });
+
+  it("can only be noted from its own case", async () => {
+    const note = (id: string, caseId: string, findingId: string | null) =>
+      run("INSERT INTO case_notes (id, case_id, finding_id, body, created_at, updated_at) VALUES (?, ?, ?, 'note', ?, ?)", id, caseId, findingId, NOW, NOW);
+    await addCase("c2", "second@example.com");
+    await expect(note("n1", "c2", "f1")).rejects.toThrow(/same case/);
+    await note("n2", "c2", null);
+    await expect(run("UPDATE case_notes SET finding_id = 'f1' WHERE id = 'n2'")).rejects.toThrow(/same case/);
+    await note("n3", "c1", "f1");
+    await expect(run("UPDATE case_notes SET case_id = 'c2' WHERE id = 'n3'")).rejects.toThrow(/same case/);
+    // Deleting a finding keeps the note and clears the link.
+    await run("DELETE FROM case_findings WHERE id = 'f1'");
+    expect(await env.DB.prepare("SELECT finding_id FROM case_notes WHERE id = 'n3'").first()).toEqual({ finding_id: null });
+  });
+
   it("starts unrated and records when a rating is set", async () => {
     const row = await env.DB.prepare("SELECT source_reliability, info_credibility, rated_at FROM case_findings").first();
     expect(row).toEqual({ source_reliability: null, info_credibility: null, rated_at: null });

@@ -46,7 +46,7 @@ test("shows the owner and a migrated database", async ({ signedIn: page }) => {
   await expect(page.getByRole("heading", { name: "System status" })).toBeVisible();
   await expect(page.getByText("Protected")).toBeVisible();
   await expect(page.getByText("Up to date")).toBeVisible();
-  await expect(page.getByText("0003_watchlist.sql")).toBeVisible();
+  await expect(page.getByText("0004_case_integrity.sql")).toBeVisible();
   await expect(page.getByText(OWNER).first()).toBeVisible();
 });
 

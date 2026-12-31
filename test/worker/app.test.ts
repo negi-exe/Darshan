@@ -47,6 +47,11 @@ describe("same-origin rule", () => {
     expect((await callAsOwner("/api/session", { headers })).status).toBe(403);
     expect((await callAsOwner("/system", { headers })).status).toBe(200);
   });
+
+  it("is not fooled by an encoded address that still routes to the API", async () => {
+    expect((await callAsOwner("/%61pi/session")).headers.get("content-type")).toContain("application/json");
+    expect((await callAsOwner("/%61pi/session", { headers: { "sec-fetch-site": "cross-site" } })).status).toBe(403);
+  });
 });
 
 describe("responses", () => {

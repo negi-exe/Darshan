@@ -36,6 +36,8 @@ The specification asks for expired cache rows to be deleted daily, and also to b
 
 Triggers and checks stop edits to a saved finding, blank or invalid ratings, a 26th watchlist item, and failures cached as results. These hold even if application code has a bug. Child tables of `cases` carry no owner, so every query on them must join to `cases` and filter on `owner_email`.
 
+`0004_case_integrity` closes two gaps found in review: `INSERT OR REPLACE` could rewrite a saved finding, and a note could point at a finding in another case. It is a new migration rather than an edit to `0001`, because local databases may already have applied `0001`.
+
 ## 9. Cloudflare's own request logs are off
 
 Cloudflare's [invocation logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) record the full URL, which would include search terms. They are disabled, and the Worker writes one line per API request with the route, status and duration.
@@ -53,3 +55,7 @@ Search, cases and the rest get a navigation entry when they work. TanStack Table
 ## 12. Tables for KEV and OFAC wait
 
 Their columns depend on the source formats, and the rule is to read each source's documentation before coding it.
+
+## 13. Security checks use the router's path (2026-12-31)
+
+Hono decodes the address before matching, so `/%61pi/session` reaches `/api/session`. A check that reads the raw URL would miss it. Any check that depends on the path uses `c.req.path`.
