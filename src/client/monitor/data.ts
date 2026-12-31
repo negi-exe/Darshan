@@ -134,6 +134,19 @@ export function parseCandles(file: FeedFile, pair: string): { candles: Candle[];
   return { candles: rows.map(([time, , high, low, close]) => ({ time: time * 1_000, high, low, close })), skipped, ...from(file) };
 }
 
+/** What one of each currency buys of the others, from rates against the dollar. */
+export function parseCross(file: FeedFile, codes: readonly string[]): Row[] {
+  const [day, rowOf] = Object.entries(parseJson(file.text, rates).rates).sort(([a], [b]) => b.localeCompare(a))[0] ?? [];
+  if (!day || !rowOf) return [];
+  const perDollar = (code: string) => (code === "USD" ? 1 : rowOf[code]);
+  return codes.flatMap((code): Row[] => {
+    const own = perDollar(code);
+    if (!own) return [];
+    const cells = codes.map((other) => { const rate = perDollar(other); return other === code ? "—" : rate === undefined ? "None" : (rate / own).toLocaleString("en", { minimumSignificantDigits: 4, maximumSignificantDigits: 4 }); });
+    return [{ id: code, title: `One ${currencyName.of(code) ?? code} buys`, cells: [code, ...cells], facts: [["Day", day], ...codes.flatMap((other, index): [string, string][] => (other === code ? [] : [[other, cells[index] ?? ""]]))], ...from(file), raw: { day, perDollar: own } }];
+  });
+}
+
 const rates = z.object({ base: z.literal("USD"), rates: z.record(z.string().regex(/^\d{4}-\d\d-\d\d$/), z.record(z.string(), z.number())) });
 const currencyName = new Intl.DisplayNames(["en"], { type: "currency" });
 /** One row for each currency, with about a month of daily rates. */

@@ -1,13 +1,16 @@
 import { recentSlices, sliceName, type FeedId } from "../../shared/map";
+import { COMMODITIES, ECONOMIES, ECONOMY_MEASURES, WORLD_MEASURES } from "../../shared/economy";
 import { INSTRUMENTS } from "../../shared/markets";
+import { CITIES } from "../../shared/weather";
+import { cityWeatherUrl } from "./search";
 
 export interface Feed {
   hosts: ReadonlySet<string>;
   /** Addresses to try in order while the answer is 404. Built here. Of what the browser sends, only an allowed choice is used. */
   urls: (now: Date, choice: string | undefined) => string[];
   /** One extra value the browser may send, and which ones are accepted. */
-  choice?: { name: "slice" | "pair"; required: boolean; allows: (value: string, now: Date) => boolean };
-  contentType: "application/json" | "application/xml" | "text/csv; charset=utf-8" | "application/octet-stream";
+  choice?: { name: "slice" | "pair" | "country"; required: boolean; allows: (value: string, now: Date) => boolean };
+  contentType: "application/json" | "application/xml" | "text/csv; charset=utf-8" | "application/octet-stream" | "text/calendar; charset=utf-8";
   /** How long the browser may reuse the answer. */
   maxAgeSeconds: number;
 }
@@ -88,16 +91,8 @@ export const FEEDS: Readonly<Record<FeedId, Feed>> = {
   "displaced-countries": json("https://api.unhcr.org/population/v1/countries/?limit=400", 24 * 60 * MINUTE),
   quotes: json(`${KRAKEN}/Ticker?pair=${pairs(false)}`, 10),
   "stock-quotes": json(`${KRAKEN}/Ticker?asset_class=tokenized_asset&pair=${pairs(true)}`, 10),
-  candles: {
-    hosts: new Set(["api.kraken.com"]),
-    urls: (_now, pair) => {
-      const instrument = INSTRUMENTS.find((candidate) => candidate.pair === pair);
-      return instrument ? [`${KRAKEN}/OHLC?interval=60&pair=${instrument.pair}${instrument.token ? "&asset_class=tokenized_asset" : ""}`] : [];
-    },
-    choice: { name: "pair", required: true, allows: (value) => INSTRUMENTS.some(({ pair }) => pair === value) },
-    contentType: "application/json",
-    maxAgeSeconds: 4 * MINUTE,
-  },
+  candles: candles(60, 4 * MINUTE),
+  "candles-daily": candles(1_440, 30 * MINUTE),
   "fx-rates": dated((now) => `https://api.frankfurter.dev/v1/${daysAgo(now, 35)}..?base=USD`, 60 * MINUTE),
   yields: dated((now) => `${TREASURY}${month(now, 0)}`, 60 * MINUTE, "application/xml"),
   "yields-previous": dated((now) => `${TREASURY}${month(now, 1)}`, 12 * 60 * MINUTE, "application/xml"),
@@ -105,7 +100,38 @@ export const FEEDS: Readonly<Record<FeedId, Feed>> = {
   outbreaks: json("https://www.who.int/api/news/diseaseoutbreaknews?$orderby=PublicationDateAndTime%20desc&$top=30&$select=Title,OverrideTitle,UseOverrideTitle,PublicationDateAndTime,ItemDefaultUrl", 60 * MINUTE),
   "space-scales": json(`${SPACE_WEATHER}/noaa-scales.json`, 4 * MINUTE),
   "space-kp": json(`${SPACE_WEATHER}/noaa-planetary-k-index.json`, 15 * MINUTE),
+  economies: json(worldBank(ECONOMIES.join(";"), Object.keys(WORLD_MEASURES), 4), 24 * 60 * MINUTE),
+  economy: {
+    ...json(worldBank("XX", [], 1), 24 * 60 * MINUTE),
+    urls: (_now, country = "") => [worldBank(country, Object.keys(ECONOMY_MEASURES), 15)],
+    choice: { name: "country", required: true, allows: (value) => /^[A-Z]{2}$/.test(value) },
+  },
+  countries: json("https://api.worldbank.org/v2/country?format=json&per_page=400", 24 * 60 * MINUTE),
+  commodities: json(`https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.RES/PCPS/+/G001.${COMMODITIES.map(({ id }) => id).join("+")}.USD.M?lastNObservations=13`, 12 * 60 * MINUTE),
+  "calendar-fed": json("https://www.federalreserve.gov/json/calendar.json", 6 * 60 * MINUTE),
+  "calendar-us": json("https://apps.bea.gov/API/signup/release_dates.json", 6 * 60 * MINUTE),
+  "calendar-eu": { ...json("https://ec.europa.eu/eurostat/o/calendars/eventsIcal?theme=0&category=0", 12 * 60 * MINUTE), contentType: "text/calendar; charset=utf-8" },
+  // One request for every city. Each city counts as one call of the 10,000 a day.
+  "city-weather": json(cityWeatherUrl(CITIES), 30 * MINUTE),
+  radar: json("https://api.rainviewer.com/public/weather-maps.json", 5 * MINUTE),
 };
+
+function candles(minutes: number, maxAgeSeconds: number): Feed {
+  return {
+    hosts: new Set(["api.kraken.com"]),
+    urls: (_now, pair) => {
+      const instrument = INSTRUMENTS.find((candidate) => candidate.pair === pair);
+      return instrument ? [`${KRAKEN}/OHLC?interval=${minutes}&pair=${instrument.pair}${instrument.token ? "&asset_class=tokenized_asset" : ""}`] : [];
+    },
+    choice: { name: "pair", required: true, allows: (value) => INSTRUMENTS.some(({ pair }) => pair === value) },
+    contentType: "application/json",
+    maxAgeSeconds,
+  };
+}
+
+function worldBank(countries: string, measures: readonly string[], years: number): string {
+  return `https://api.worldbank.org/v2/country/${countries}/indicator/${measures.join(";")}?source=2&format=json&per_page=1000&mrv=${years}`;
+}
 
 /** UCDP names each monthly file by year and month. The newest is up to a few months old. */
 function conflictUrls(now: Date): string[] {

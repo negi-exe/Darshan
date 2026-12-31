@@ -38,7 +38,10 @@ Read before planning work:
 - `src/worker/auth/` is the only code that knows how sign-in works. The rest of the app sees `c.var.identity`.
 - `src/worker/sources/`: `run.ts` handles cache, limits and failures for every source; `http.ts` is the only way out to the internet and enforces each source's hostnames; `registry.ts` lists the sources; one folder per source.
 - `src/worker/map/feeds.ts` lists the map's feeds. `routes/map.ts` passes them through unread; `src/client/map/parse.ts` checks and parses them in the browser. `routes/briefing.ts` checks AI answers, and `ai.ts` is the only code that calls Mistral or Workers AI.
-- `src/client/monitor/panels.tsx` defines the terminal's panels, `monitor/data.ts` parses them, `lib/commands.ts` lists the command codes, and `src/shared/markets.ts` the instruments the Worker may ask prices for.
+- `src/client/monitor/panels.tsx` defines the terminal's panels, `monitor/data.ts` parses them, `lib/commands.ts` lists the command codes and reads "subject view" commands, and `src/shared/markets.ts` the instruments the Worker may ask prices for.
+- `src/worker/map/search.ts` builds the address for each typed search and forecast. `routes/map.ts` serves both.
+- `src/client/weather/`, `country/` (also the economy panels' parsers) and `lib/saved.ts` (watchlist and recent searches, in the browser only). `map/overlay.tsx` is the weather on the map.
+- `find/places.ts` holds the search signs, `find/remote.tsx` the outside results, `find/live.ts` the loaded data that search and country pages share.
 - `src/client/find/suggest.ts` turns typed text into suggestions and decides what Enter does. `find/match.ts` searches the live data.
 - `src/client/map/wars.ts` lists the wars and reads Wikipedia's maps; `map/fronts.ts` estimates the front lines. `src/client/intro/` is the opening eye.
 - `src/client/map/layers.ts` defines the map layers. `public/map/sites.json` comes from `npm run map:sites`; do not edit it by hand.
@@ -61,7 +64,7 @@ Read before planning work:
 ## Things that will trip you up
 
 - Free plan: 10 ms CPU per request, 50 outbound requests, 6 at once. One source per API request. Sort and filter large results in the browser.
-- The CSP allows this origin only. OpenFreeMap, NASA GIBS, Wikipedia and the camera hosts are the exceptions. A new library or image host that needs more means a deliberate change in `security/headers.ts` plus a browser test.
+- The CSP allows this origin only. OpenFreeMap, NASA GIBS, Wikipedia, RainViewer, DWD and the camera hosts are the exceptions. A new library or image host that needs more means a deliberate change in `security/headers.ts` plus a browser test.
 - Workers AI does not answer in local development or tests. Tests pass in a stand-in.
 - `import.meta.env.DEV` is true in Vitest and false in the build. Only the browser tests exercise the production sign-in path.
 - Keep `@cloudflare/vite-plugin` on 1.x and TypeScript on 6.0. See decision 10.

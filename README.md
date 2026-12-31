@@ -2,21 +2,23 @@
 
 A passive OSINT workbench for one analyst. It runs on one Cloudflare Worker with a D1 database. Only the owner can sign in, with GitHub.
 
-**Built so far (phases 1 to 4):** GitHub sign-in, a live world map with AI briefings, a monitor with 15 live panels, price charts, and search with three sources: DNS records, RDAP registration data and EPSS attack estimates for CVEs. No cases, graph or reports yet. [SOURCES.md](SOURCES.md) has each source's terms and limits.
+**Built so far (phases 1 to 4):** GitHub sign-in, a live world map with AI briefings, a monitor with 20 live panels, price charts and comparison, weather, country pages, a watchlist, and lookups in five sources: DNS, RDAP registrations, NVD and EPSS for CVEs, and GLEIF for companies. No cases, graph or reports yet. [SOURCES.md](SOURCES.md) has each source's terms and limits.
 
-Every page has a command line. Press `/`, type a code or symbol and press Enter: `MON` opens the monitor, `MKT` the markets, `NVDA` or `BTC` a price chart, and `HELP` the full list. Domains and other indicators are looked up. Fund and share prices are for tokens that follow them, not exchange prices.
+Every page has a command line. Press `/`, type a code or symbol and press Enter: `MON` opens the monitor, `MKT` the markets, `NVDA` or `BTC` a price chart, and `HELP` the full list. A subject and a view work in either order: `JAPAN DES` is the country page, `WETR ROTTERDAM` a forecast, `SPY QQQ BTC COMP` a comparison, `SUDAN MAP` the map. Domains and other indicators are looked up. Fund and share prices are for tokens that follow them, not exchange prices.
 
 A pixel eye opens the site once per tab. Press it, or press twice to skip the animation.
 
 The map has 19 layers: who holds each town in 14 wars, heat seen by satellite near fighting, displaced people, reported fighting, recorded conflict, earthquakes, storms and fires, disaster alerts, US weather warnings, volcanoes, internet disruption, military aircraft, Baltic Sea ships, road cameras in Finland, London and Singapore, straits, nuclear plants, military bases, launch sites and upcoming launches. Pages update by themselves. Click a dot or a list entry for its source and raw value. The address keeps your view, so you can bookmark it.
 
-Zoom in to a war to see its towns, shaded areas and front lines, or open the **Wars** tab and press **Show**. The towns come from Wikipedia’s maps, which volunteers keep up to date from news reports. Darshan estimates the lines from the nearest towns, so do not rely on them for exact positions. **Background** switches to yesterday’s satellite picture or city lights.
+Zoom in to a war to see its towns, shaded areas and front lines, or open the **Wars** tab and press **Show**. The towns come from Wikipedia’s maps, which volunteers keep up to date from news reports. Darshan estimates the lines from the nearest towns, so do not rely on them for exact positions. **Background** switches to yesterday’s satellite picture or city lights. **Weather** lays rain radar, temperature or clouds over the map.
 
-The search box suggests as you type and forgives one wrong letter. Try `nvidia`, `earthquakes in Japan` or `what happened in Sudan today?`. Words and questions search everything the map and monitor have loaded. On that page, **Ask the AI this** answers from the matches, with a link to every source it used.
+**Weather** has a 7-day forecast for any place and 48 world cities at a glance. A country’s page puts its economy, its capital’s weather and everything the live sources say about it on one screen. **Watchlist** keeps prices, countries and places in this browser.
+
+The search box suggests as you type and forgives one wrong letter. Try `nvidia`, `earthquakes in Japan` or `what happened in Sudan today?`. Words and questions search everything the map and monitor have loaded, and short searches also ask for companies, places, recent vulnerabilities and US government notices. Start with `@`, `!`, `#` or `~` to search only one of those. On that page, **Ask the AI this** answers from the matches, with a link to every source it used.
 
 AI answers use Cloudflare Workers AI, which is free up to a daily limit and works only on the deployed site. To use Mistral first, see [Add Mistral](#add-mistral-optional).
 
-Domains, IP addresses, AS numbers, URLs, hashes, CVEs and organizations are recognised, including defanged ones like `example[.]com`. Domains, IP addresses, AS numbers and CVEs have sources so far.
+Domains, IP addresses, AS numbers, URLs, hashes, CVEs and organizations are recognised, including defanged ones like `example[.]com`. All but URLs and hashes have a source so far.
 
 ## Run it on your computer
 

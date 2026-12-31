@@ -8,6 +8,7 @@ import { gzipSync } from "node:zlib";
 import { convertV4MiniflareOptions, Miniflare, Response } from "miniflare";
 import { unstable_getMiniflareWorkerOptions, unstable_splitSqlQuery } from "wrangler";
 import feeds from "../test/fixtures/map.json" with { type: "json" };
+import terminal from "../test/fixtures/terminal.json" with { type: "json" };
 import monitor from "../test/fixtures/monitor.json" with { type: "json" };
 import { CLIENT_ID, CLIENT_SECRET, OTHER_SESSION, OWNER_ID, OWNER_LOGIN, OWNER_SESSION, PORT } from "./settings.mjs";
 
@@ -31,6 +32,23 @@ function sources(request) {
   if (url.hostname === "api.tfl.gov.uk") return Response.json(feeds.camerasLondon);
   if (url.pathname.includes("/gdeltv3/gal/")) return new Response(headlines);
   if (url.hostname === "storage.googleapis.com") return new Response("missing", { status: 404 });
+  if (url.hostname === "api.worldbank.org") return Response.json(url.pathname.includes(";") && url.pathname.includes("US") ? terminal.economies : url.pathname.includes("indicator") ? terminal.economy : terminal.countries);
+  if (url.hostname === "api.imf.org") return Response.json(terminal.commodities);
+  if (url.hostname === "www.federalreserve.gov") return Response.json(terminal.calendarFed);
+  if (url.hostname === "apps.bea.gov") return Response.json({ "Gross Domestic Product": { release_dates: [new Date(Date.now() + 86_400_000).toISOString()] } });
+  // Down on purpose: the calendar must say what is missing.
+  if (url.hostname === "ec.europa.eu") return new Response("down", { status: 500 });
+  if (url.hostname === "api.rainviewer.com") return Response.json(terminal.radar);
+  if (url.hostname === "geocoding-api.open-meteo.com") return Response.json(terminal.places);
+  if (url.hostname === "air-quality-api.open-meteo.com") return Response.json(terminal.air);
+  if (url.hostname === "api.open-meteo.com") return Response.json(url.searchParams.has("hourly") ? terminal.forecast : (url.searchParams.get("latitude") ?? "").split(",").map((_, index) => ({ current: { ...terminal.forecast.current, temperature_2m: index }, daily: terminal.forecast.daily })));
+  if (url.hostname === "www.federalregister.gov") return Response.json(terminal.rules);
+  if (url.hostname === "services.nvd.nist.gov") return Response.json(url.searchParams.has("keywordSearch") ? terminal.cves : { vulnerabilities: [] });
+  if (url.hostname === "api.gleif.org") return Response.json({ data: [{ id: "W38RGI023J3WT1HWRP32", attributes: { entity: { legalName: { name: "Siemens Aktiengesellschaft" }, headquartersAddress: { city: "München", country: "DE" }, category: "GENERAL", status: "ACTIVE" }, registration: { status: "ISSUED" } } }], meta: { pagination: { total: 1 } } });
+  if (url.hostname === "api.kraken.com" && url.searchParams.get("interval") === "1440") {
+    const day = Math.floor(Date.now() / 86_400_000) * 86_400;
+    return Response.json({ error: [], result: { [url.searchParams.get("pair") ?? ""]: Array.from({ length: 60 }, (_, index) => { const close = String(100 + index + 5 * Math.sin(index)); return [day - (59 - index) * 86_400, close, close, close, close, close, "1", 5]; }), last: day } });
+  }
   if (url.hostname === "api.kraken.com") return Response.json(url.pathname.endsWith("OHLC") ? monitor.candles : url.searchParams.has("asset_class") ? monitor.stockQuotes : monitor.quotes);
   if (url.hostname === "api.weather.gov") return Response.json(monitor.weather);
   if (url.hostname === "volcano.si.edu") return new Response(monitor.volcanoes);

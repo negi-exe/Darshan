@@ -167,7 +167,7 @@ describe("layers", () => {
 
 describe("addresses", () => {
   it("round-trips a view and repairs a bad one", () => {
-    const view = { lat: 28, lon: 45, zoom: 3.5, range: "24h" as const, background: "map" as const, layers: ["quakes" as const, "ships" as const] };
+    const view = { lat: 28, lon: 45, zoom: 3.5, range: "24h" as const, background: "map" as const, overlay: "radar" as const, layers: ["quakes" as const, "ships" as const] };
     expect(readView(writeView(view))).toEqual(view);
     expect(readView(writeView({ ...view, layers: [] })).layers).toEqual([]);
     expect(readView("#lat=999&zoom=abc&range=toString&layers=quakes,evil")).toEqual({ ...DEFAULT_VIEW, lat: 85, layers: ["quakes"] });

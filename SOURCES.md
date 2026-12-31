@@ -43,6 +43,14 @@ The [Public Suffix List](https://publicsuffix.org/) decides which part of a name
 
 Checked and tested live 2026-12-31. [Documentation](https://api.first.org/epss/). Free, no key. Gives a CVE's estimated chance of being attacked in the next 30 days. A new estimate comes out daily; answers are kept for 12 hours.
 
+### NVD
+
+Checked and tested live 2026-12-31. [Documentation](https://nvd.nist.gov/developers/vulnerabilities), [terms](https://nvd.nist.gov/developers/terms-of-use). Free, no key: 5 requests in 30 seconds per IP address. Used for one CVE's description, severity and weakness, and to search the text of CVEs from the last 120 days, the longest period one request may cover. Must show: "This product uses the NVD API but is not endorsed or certified by the NVD."
+
+### GLEIF
+
+Checked and tested live 2026-12-31. [Documentation](https://www.gleif.org/en/lei-data/gleif-api), [terms](https://www.gleif.org/en/meta/lei-data-terms-of-use). Free, no key, CC0, 60 requests a minute. The register of legal entity identifiers. A sole proprietor is a person, so those are dropped on the server, and only the city and country of an address are kept.
+
 ## Map sources
 
 Checked 2026-12-31, and tested live the same day through the production build. No keys. The Worker fetches these and the browser parses them. Refresh times are for an open page.
@@ -70,6 +78,9 @@ Camera pictures and map tiles go straight to the browser, so those services see 
 
 **Looked at and not used:** aisstream.io, the free worldwide ship feed, is reported to close on 31 December 2026 and takes no new sign-ups. No other free worldwide one was found. Windy webcams need a key and show ads.
 
+| Rain radar | [RainViewer](https://www.rainviewer.com/api.html) | 10 min | Personal use, 100 requests a minute per IP address. "Weather data by RainViewer" with a link | Pictures loaded by the browser directly. Five moments of the last two hours. No radar in much of the world |
+| Temperature, clouds | [Deutscher Wetterdienst map service](https://www.dwd.de/EN/service/copyright/copyright_node.html) | With the map | CC BY 4.0, credit DWD | Loaded by the browser directly. A picture can take 5 seconds |
+
 ### Looked at and not used
 
 | Source | Why not |
@@ -95,7 +106,23 @@ Checked 2026-12-31, and tested live the same day through the production build. N
 | Outbreaks | [World Health Organization](https://www.who.int/emergencies/disease-outbreak-news) | 1 h | Terms not read in full. Only titles and links are used | The feed's own documentation was not found |
 | Space weather | [NOAA SWPC](https://www.swpc.noaa.gov/) | 5 min | US government data. Its data page could not be read | |
 
-**Looked at and not used:** live share prices from exchanges (none free without a key), oil (none found), Feodo Tracker (five entries), and the US hurricane and tsunami centers (GDACS and USGS already cover these).
+### Weather, economies and search
+
+Checked 2026-12-31. No keys. Tested live the same day, **except the forecast**.
+
+| Data | Source | Refresh | Terms and limits | Good to know |
+|---|---|---|---|---|
+| Forecasts, city weather | [Open-Meteo](https://open-meteo.com/en/docs) | 30 min | CC BY 4.0, [non-commercial](https://open-meteo.com/en/terms). 10,000 calls a day; each city counts as one. "Weather data by Open-Meteo.com" must be a link beside the data | **Not tested live:** the build container's shared address had used up its day. Built from the documentation |
+| Air quality, place names | Open-Meteo [air quality](https://open-meteo.com/en/docs/air-quality-api) and [geocoding](https://open-meteo.com/en/docs/geocoding-api) | 1 h, on search | Same | Air quality comes from a model. Names come from GeoNames |
+| Economies, country facts | [World Bank](https://datahelpdesk.worldbank.org/knowledgebase/articles/889392) | 24 h | CC BY 4.0 | Yearly, so each figure shows its year |
+| Commodities | [IMF primary commodity prices](https://www.imf.org/en/Research/commodity-prices) | 12 h | Credit the IMF. No bulk download | Monthly averages. The only free source found for oil and gas |
+| Economic calendar | [Federal Reserve](https://www.federalreserve.gov/newsevents/calendar.htm), [BEA](https://www.bea.gov/news/schedule), [Eurostat](https://ec.europa.eu/eurostat/news/release-calendar) | 6 h | US government data; Eurostat with credit | The files behind their calendar pages, with no documentation found. The Fed's speeches are left out, because they are about people |
+| US government notices | [Federal Register](https://www.federalregister.gov/developers/documentation/api/v1) | On search | US government data | Rules, sanctions and orders |
+| Daily prices | Kraken, as above | 1 h | As above | Two years at most. Most share tokens began in 2025 |
+
+**Looked at and not used:** live share prices from exchanges (none free without a key), live oil (none found), Feodo Tracker (five entries), and the US hurricane and tsunami centers (GDACS and USGS already cover these).
+
+**Waiting for the owner's decision:** SEC EDGAR for company accounts (every request must carry a contact email), MET Norway as a second forecast (must name the site), MeteoAlarm for Europe's weather warnings (terms not read), and Tiingo or Alpha Vantage for real share prices (a key). **Looked at and not used:** OpenCorporates (key and conditions), Yahoo Finance, Stooq and Nasdaq (no terms that allow this, or refused), and the BIS and US labor department calendars (refused or not found).
 
 ### AI answers (Mistral, optional)
 

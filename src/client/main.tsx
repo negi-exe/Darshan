@@ -8,16 +8,20 @@ import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { Shell } from "./components/shell";
+import { CountryPage } from "./country/country-page";
 import { FindPage } from "./find/find-page";
 import { Intro } from "./intro/intro";
 import { queryClient } from "./lib/queries";
 import { ChartPage } from "./monitor/chart-page";
+import { ComparePage } from "./monitor/compare-page";
 import { HelpPage } from "./monitor/help-page";
 import { MonitorPage, PanelPage } from "./monitor/monitor-page";
 import { NotFoundPage } from "./pages/not-found-page";
 import { ResultsPage } from "./pages/results-page";
 import { SearchPage } from "./pages/search-page";
 import { SystemPage } from "./pages/system-page";
+import { WatchlistPage } from "./pages/watchlist-page";
+import { WeatherPage } from "./weather/weather-page";
 
 // The map library is large, so it loads only with the map.
 const MapPage = lazy(() => import("./map/map-page"));
@@ -37,6 +41,10 @@ createRoot(root).render(
               <Route path="markets" element={<MonitorPage group="markets" />} />
               <Route path="panel/:code" element={<PanelPage />} />
               <Route path="chart/:symbol" element={<ChartPage />} />
+              <Route path="compare" element={<ComparePage />} />
+              <Route path="country/:code" element={<CountryPage />} />
+              <Route path="weather" element={<WeatherPage />} />
+              <Route path="watchlist" element={<WatchlistPage />} />
               <Route path="help" element={<HelpPage />} />
               <Route path="search" element={<SearchPage />} />
               <Route path="find" element={<FindPage />} />

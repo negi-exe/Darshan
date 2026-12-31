@@ -1,4 +1,4 @@
-import { useMutation, useQueries, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { briefingSchema } from "../../shared/map";
@@ -8,45 +8,15 @@ import { describeAge } from "../components/time";
 import { ApiError, apiAsk } from "../lib/api";
 import { aiQuery, placesQuery } from "../lib/queries";
 import { Details } from "../map/details";
-import { headlinesQuery, LAYER_IDS, layerOf, layerQuery, type LayerId } from "../map/layers";
-import type { MapItem } from "../map/parse";
-import type { Row } from "../monitor/data";
-import { exploitedQuery, outbreaksQuery } from "../monitor/panels";
-import { findMatches, mix, type Found } from "./match";
+import { useLiveData } from "./live";
+import { findMatches, keywords, mix, type Found } from "./match";
+import { findLink, readScope, SCOPES, type Scope } from "./places";
+import { CompanyResults, RemoteResults } from "./remote";
 import { suggest } from "./suggest";
 
-const SEARCHED = LAYER_IDS.filter((id) => layerOf(id).group === "Events" || ["control", "displaced", "launches", "nuclear", "bases", "spaceports", "waterways"].includes(id));
 const SHOWN = 100;
 /** What the Worker accepts for one question. */
 const FOR_AI = 60;
-
-const fromRow = (row: Row, sourceName: string, day: string): MapItem => {
-  const time = Date.parse(day);
-  return { id: row.id, title: row.title, weight: 0, facts: row.facts, ...(row.link ? { link: row.link } : {}), ...(Number.isNaN(time) ? {} : { time }), sourceName, sourceUrl: row.sourceUrl, retrievedAt: row.retrievedAt, raw: row.raw };
-};
-const day = (row: Row) => (typeof row.cells[0] === "string" ? row.cells[0] : "");
-
-/** Everything the map and the monitor know, in one list. */
-function useLiveData() {
-  const layers = useQueries({ queries: SEARCHED.map((id) => layerQuery(id, "7d")) });
-  const headlines = useQuery(headlinesQuery);
-  const exploited = useQuery(exploitedQuery);
-  const outbreaks = useQuery(outbreaksQuery);
-  const sources = [
-    ...layers.map((query, index) => ({ name: layerOf(SEARCHED[index] as LayerId).label, query })),
-    { name: "News headlines", query: headlines }, { name: "Exploited vulnerabilities", query: exploited }, { name: "Disease outbreaks", query: outbreaks },
-  ];
-  const updated = sources.map(({ query }) => query.dataUpdatedAt).join();
-  const all = useMemo((): Found[] => [
-    ...SEARCHED.flatMap((layer, index) => (layers[index]?.data?.items ?? []).map((item) => ({ label: layerOf(layer).label, layer, item }))),
-    ...(headlines.data?.items ?? []).map((item) => ({ label: "News headlines", item })),
-    ...(exploited.data?.rows ?? []).map((row) => ({ label: "Exploited vulnerabilities", item: { ...fromRow(row, "CISA", day(row)), title: `${row.id}, ${row.title}` } })),
-    ...(outbreaks.data?.rows ?? []).map((row) => ({ label: "Disease outbreaks", item: fromRow(row, "World Health Organization", day(row)) })),
-    // "updated" stands for the query results, which are new objects on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], [updated]);
-  return { all, waiting: sources.filter(({ query }) => query.isPending).map(({ name }) => name), failed: sources.filter(({ query }) => query.error) };
-}
 
 export function FindPage() {
   const { hash } = useLocation();
@@ -56,12 +26,39 @@ export function FindPage() {
   } catch {
     // A damaged link is the same as no search.
   }
+  const { scope, text: words } = readScope(text);
+  if (text && scope !== "all") return <Scoped key={text} scope={scope} text={words} />;
   return text ? <Results key={text} text={text} /> : (
     <>
       <title>Live search | Darshan</title>
       <h1 className="text-2xl font-semibold">Search the live data</h1>
       <p className="mt-2 max-w-prose">Type a place, topic or question in the box above, such as “earthquakes in Japan” or “what happened in Sudan today?”.</p>
     </>
+  );
+}
+
+/** Narrows or widens the same words. */
+function ScopeBar({ scope, text }: { scope: Scope; text: string }) {
+  return (
+    <nav aria-label="Where to search" className="mt-3">
+      <ul className="flex flex-wrap gap-1">
+        {(Object.keys(SCOPES) as Scope[]).map((id) => (
+          <li key={id}><Link to={findLink(`${SCOPES[id].prefix}${text}`)} aria-current={id === scope ? "page" : undefined} className="flex min-h-8 items-center gap-1.5 border border-line bg-panel px-2.5 text-sm hover:bg-accent-soft aria-[current=page]:border-accent aria-[current=page]:text-accent">{SCOPES[id].prefix ? <span className="font-mono text-xs text-muted">{SCOPES[id].prefix}</span> : null}{SCOPES[id].name}</Link></li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function Scoped({ scope, text }: { scope: Exclude<Scope, "all">; text: string }) {
+  return (
+    <div className="max-w-5xl">
+      <title>Search | Darshan</title>
+      <p className="text-sm text-muted">{SCOPES[scope].name}</p>
+      <h1 className="text-xl font-medium wrap-anywhere">{text}</h1>
+      <ScopeBar scope={scope} text={text} />
+      <div className="mt-5">{scope === "companies" ? <CompanyResults text={text} /> : <RemoteResults scope={scope} text={text} />}</div>
+    </div>
   );
 }
 
@@ -77,6 +74,7 @@ function Results({ text }: { text: string }) {
       <title>Live search | Darshan</title>
       <p className="text-sm text-muted">Live data</p>
       <h1 className="text-xl font-medium wrap-anywhere">{text}</h1>
+      <ScopeBar scope="all" text={text} />
       {direct.length > 0 ? (
         <nav aria-label="Go to" className="mt-3">
           <ul className="flex flex-wrap gap-2">
@@ -113,7 +111,28 @@ function Results({ text }: { text: string }) {
           <p className="mt-2 max-w-prose">Nothing in the live data matches. It covers only what the map and the monitor load: about a week of events and the newest quarter-hour of news.</p>
         ) : null}
       </section>
+      <Elsewhere text={text} />
     </div>
+  );
+}
+
+/** Asks the outside sources by itself for a name. A sentence is sent only when the analyst says so. */
+function Elsewhere({ text }: { text: string }) {
+  const [asked, setAsked] = useState(!text.includes("?") && text.length >= 2 && text.split(/\s+/).length <= 4 && keywords(text).length > 0);
+  return (
+    <section aria-label="Other sources" className="mt-8 space-y-4">
+      <h2 className="font-semibold">Companies, places, vulnerabilities and notices</h2>
+      {asked ? (
+        <>
+          <CompanyResults text={text} />
+          <RemoteResults scope="places" text={text} />
+          <RemoteResults scope="vulnerabilities" text={text} />
+          <RemoteResults scope="rules" text={text} />
+        </>
+      ) : (
+        <p className="text-sm"><button type="button" onClick={() => { setAsked(true); }} className="mr-2 min-h-8 border border-line bg-panel px-2.5 font-medium text-accent hover:bg-accent-soft">Search these too</button> Sends your text to GLEIF, Open-Meteo, NVD and the US Federal Register.</p>
+      )}
+    </section>
   );
 }
 
