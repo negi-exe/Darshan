@@ -1,20 +1,44 @@
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { detectIndicator } from "../../shared/indicator";
-import { findCommand } from "../lib/commands";
-import { resultsLink } from "../lib/results-link";
+import { destination, suggest } from "../find/suggest";
+import { placesQuery } from "../lib/queries";
 
 function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || target.matches("input, textarea, select"));
 }
 
-/** The command line: a function code, a market symbol, or something to look up. */
+/** The command line: a code, a symbol, something to look up, or words to search the live data for. */
 export function SearchBox() {
   const [text, setText] = useState("");
   const [problem, setProblem] = useState<string>();
   const input = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const id = useId();
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const places = useQuery({ ...placesQuery, enabled: open });
+  const options = open ? suggest(text, places.data ?? []) : [];
+
+  const go = (to: string) => {
+    setProblem(undefined);
+    setText("");
+    setOpen(false);
+    setActive(-1);
+    input.current?.blur();
+    void navigate(to);
+  };
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === "Escape") {
+      setOpen(false);
+      setActive(-1);
+    } else if ((event.key === "ArrowDown" || event.key === "ArrowUp") && options.length > 0) {
+      event.preventDefault();
+      // One place before the first option is the text itself.
+      const places = options.length + 1;
+      setActive((active + 1 + (event.key === "ArrowDown" ? 1 : -1) + places) % places - 1);
+    }
+  };
 
   useEffect(() => {
     const focus = (event: KeyboardEvent) => {
@@ -34,30 +58,21 @@ export function SearchBox() {
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          const command = findCommand(text);
-          if (command) {
-            setProblem(undefined);
-            setText("");
-            input.current?.blur();
-            void navigate(command);
+          const chosen = options[active];
+          const target = chosen ? { to: chosen.to } : destination(text);
+          if ("to" in target) {
+            go(target.to);
             return;
           }
-          const detected = detectIndicator(text);
-          if (!detected.ok) {
-            setProblem(detected.message);
-            input.current?.focus();
-            return;
-          }
-          setProblem(undefined);
-          setText("");
-          input.current?.blur();
-          void navigate(resultsLink(detected.indicator));
+          setProblem(target.problem);
+          setOpen(false);
+          input.current?.focus();
         }}
       >
         <label htmlFor={id} className="sr-only">
           Command or search
         </label>
-        <div className="flex">
+        <div className="relative flex">
           <input
             ref={input}
             id={id}
@@ -66,9 +81,19 @@ export function SearchBox() {
             onChange={(event) => {
               setText(event.target.value);
               setProblem(undefined);
+              setOpen(true);
+              setActive(-1);
             }}
+            onFocus={() => { setOpen(true); }}
+            onBlur={() => { setOpen(false); }}
+            onKeyDown={onKeyDown}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={options.length > 0}
+            aria-controls={`${id}-options`}
+            aria-activedescendant={options[active] ? `${id}-${active}` : undefined}
             maxLength={2_048}
-            placeholder="Press / then a code, symbol, domain or IP"
+            placeholder="Press / to search, ask or enter a code"
             autoComplete="off"
             autoCapitalize="none"
             autoCorrect="off"
@@ -81,6 +106,15 @@ export function SearchBox() {
           <button type="submit" className="min-h-9 border border-l-0 border-accent bg-accent px-4 font-medium text-panel hover:underline">
             Go
           </button>
+          <ul id={`${id}-options`} role="listbox" aria-label="Suggestions" hidden={options.length === 0} className="absolute inset-x-0 top-full z-20 max-h-96 overflow-y-auto border border-t-0 border-muted bg-panel shadow-lg">
+            {options.map(({ kind, title, to }, index) => (
+              // Pressing keeps the focus in the box, so that the list stays until the click arrives.
+              <li key={`${kind} ${to}`} id={`${id}-${index}`} role="option" aria-selected={index === active} onPointerDown={(event) => { event.preventDefault(); }} onClick={() => { go(to); }} className="flex cursor-pointer gap-3 px-3 py-1.5 text-sm hover:bg-accent-soft aria-selected:bg-accent-soft">
+                <span className="w-16 shrink-0 text-muted">{kind}</span>
+                <span className="min-w-0 wrap-anywhere">{title}</span>
+              </li>
+            ))}
+          </ul>
         </div>
         {problem === undefined ? null : (
           <p id={`${id}-problem`} role="alert" className="mt-1.5 text-bad">

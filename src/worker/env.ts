@@ -5,6 +5,8 @@ export interface Env {
   AI?: Pick<Ai, "run">;
   // Secrets are optional here because a deployment can be missing them.
   // Whatever reads them must fail closed when they are absent.
+  /** Optional. With it, Mistral answers AI questions before Workers AI is asked. */
+  MISTRAL_API_KEY?: string;
   GITHUB_CLIENT_ID?: string;
   GITHUB_CLIENT_SECRET?: string;
   GITHUB_OWNER_ID?: string;

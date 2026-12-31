@@ -27,7 +27,15 @@ export function recentSlices(now: number, count = REPORT_SLICES): string[] {
   return Array.from({ length: count }, (_, index) => sliceName(now - index * QUARTER_MS));
 }
 
+/** The names shown to the analyst. */
+export const AI_SERVICES = { mistral: "Mistral", cloudflare: "Cloudflare Workers AI" } as const;
+/** Which AI services are set up, first choice first. */
+export const aiInfoSchema = z.object({ services: z.array(z.string()) });
+export type AiInfo = z.infer<typeof aiInfoSchema>;
+
 export const briefingRequestSchema = z.object({
+  /** Without one, the answer is a general briefing. */
+  question: z.string().trim().min(1).max(300).optional(),
   items: z.array(z.object({ id: z.int().min(1).max(999), text: z.string().trim().min(1).max(300) })).min(1).max(60),
 });
 export type BriefingRequest = z.infer<typeof briefingRequestSchema>;
@@ -36,7 +44,10 @@ export const briefingSchema = z.object({
   /** Each point names the items it rests on. Points without a valid one are dropped by the Worker. */
   points: z.array(z.object({ text: z.string(), sources: z.array(z.int()) })),
   dropped: z.int(),
+  service: z.string(),
   model: z.string(),
+  /** Why the first choice did not answer, when another service did. */
+  note: z.string().nullable(),
   writtenAt: z.string(),
   remainingToday: z.int(),
 });

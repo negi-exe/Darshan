@@ -3,7 +3,9 @@ import { Link, useLocation } from "react-router";
 import { hostOf, type Indicator } from "../../shared/indicator";
 import type { SourceInfo } from "../../shared/lookup";
 import { ErrorNotice } from "../components/error-notice";
+import { ExploitedCheck } from "../components/exploited-check";
 import { SourcePanel } from "../components/source-panel";
+import { findLink } from "../find/suggest";
 import { describeType } from "../lib/indicator-names";
 import { lookupQuery, sourcesQuery } from "../lib/queries";
 import { readResultsHash, resultsLink } from "../lib/results-link";
@@ -48,9 +50,11 @@ function Results({ indicator }: { indicator: Indicator }) {
         <div className="mt-5 space-y-4">
           {sources.error ? <ErrorNotice title="Sources could not be loaded" error={sources.error} onRetry={() => void sources.refetch()} /> : null}
           {sources.isPending ? <p role="status" className="text-muted">Loading sources…</p> : null}
-          {relevant?.length === 0 ? (
+          {indicator.type === "cve" ? <ExploitedCheck cve={indicator.value} /> : null}
+          {relevant?.length === 0 && indicator.type !== "cve" ? (
             <p className="max-w-prose border border-line bg-panel px-4 py-3">
-              No source in Darshan covers this kind of search yet, so nothing was asked. That says nothing about the target.
+              No source in Darshan covers this kind of search yet, so nothing was asked. That says nothing about the target.{" "}
+              {indicator.type === "org" ? <Link to={findLink(indicator.value)} className="text-accent underline">Search the live data instead</Link> : null}
             </p>
           ) : null}
           {relevant?.map((source) => <SourcePanel key={source.id} source={source} indicator={indicator} />)}

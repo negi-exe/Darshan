@@ -1,6 +1,6 @@
 # Handoff
 
-State on 2026-12-31, at the end of phase 4 (the terminal). Phases 1 and 2 are deployed at https://darshan.darshandarshan.workers.dev, as reported by the owner. Phases 3 and 4 are not known to be deployed. They add the Workers AI binding and no migration.
+State on 2026-12-31, after phase 4 (the terminal) and the smart search. Phases 1 and 2 are deployed at https://darshan.darshandarshan.workers.dev, as reported by the owner. Phases 3 and 4 are not known to be deployed. They add the Workers AI binding and no migration.
 
 ## Start here
 
@@ -17,9 +17,10 @@ Before `npm run dev`, copy `.dev.vars.example` to `.dev.vars` and set `DEV_USER_
 - **Database:** `0001_cases`, `0002_lookups`, `0003_watchlist`, `0004_case_integrity`, `0005_github_sign_in`, `0006_source_limits`. The case and watchlist tables are tested but unused.
 - **Lookups:** indicator detection, `/api/sources`, `/api/lookup/:source`, the adapter framework, and the DNS and RDAP adapters. A daily clean-up at 08:17 UTC.
 - **Terminal:** command line, clocks and price strip on every page; `/monitor`, `/markets`, `/panel/:code`, `/chart/:symbol` and `/help`. 15 panels, 50 instruments.
+- **Smart search:** suggestions, `/find` across the live data, a CVE check against CISA's list, and AI answers to questions. Mistral with an optional key, otherwise Workers AI.
 - **Map:** 16 layers, news headlines and AI briefings. `/api/map/:feed` and `/api/briefing`. MapLibre loads only on the map page (about 280 KB compressed).
 - **Client:** shell, results page with one panel per source, sign-out, themes, System status page, not-found page, and error handling that covers an ended session.
-- **Tooling:** 405 Vitest tests, 92 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
+- **Tooling:** 421 Vitest tests, 100 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
 
 ## Checked on the live site
 
@@ -38,7 +39,7 @@ For phases 3 and 4, every panel, chart and map layer, the headlines, the backgro
 
 ## What has not been tested
 
-- **AI briefings with the real model.** They need the deployed site. Tests cover the rules around the model, not how good its writing is.
+- **AI answers with a real model,** from Mistral or Cloudflare. They need a key or the deployed site. Tests cover the rules around the model, not how good its writing is.
 - **Phases 2 to 4 on Cloudflare.** Check that CPU time stays under 10 ms, above all for `conflicts` and `cameras-london`, the largest feeds, and `exploited` and `weather-us`. Check whether sources refuse Cloudflare's shared addresses; adsb.lol allows 500 requests a day per address, Launch Library 15 an hour, and Kraken about one a second.
 - **The map feeds under `npm run dev`.** In the build container only GDELT answered in development mode; the others failed there, and the cause was not confirmed. The page and background map worked. Try it on a normal computer.
 - **The other registries**, including APNIC, LACNIC and AFRINIC.
@@ -47,4 +48,4 @@ For phases 3 and 4, every panel, chart and map layer, the headlines, the backgro
 
 ## What does not exist yet
 
-Sources for hashes, CVEs and organizations, pivoting, graph, cases, ratings, watchlist, reports, the source health page (the counts are being recorded), other keyboard shortcuts, and tables for KEV and OFAC (the KEV panel reads the live file). Real exchange prices and oil (no free source without a key). On the map: worldwide ships (no free feed), sanctions, and a time range for recorded conflict.
+Sources for hashes and organizations, CVE details beyond CISA's list, pivoting, graph, cases, ratings, watchlist, reports, the source health page (the counts are being recorded), other keyboard shortcuts, and tables for KEV and OFAC (the KEV panel reads the live file). Real exchange prices and oil (no free source without a key). On the map: worldwide ships (no free feed), sanctions, and a time range for recorded conflict.

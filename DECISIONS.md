@@ -129,9 +129,9 @@ GDELT's events are read from news by software. Darshan keeps only the main event
 
 The browser sends up to 60 titles from the map's own sources, chosen so that one busy source cannot crowd out the rest. The Worker asks Workers AI for points that each name the numbered items they rest on, and removes any point without a valid one. The page says it was written by AI and links each number to its item. A valid number shows where a point claims to come from, not that the point is right.
 
-- 15 a day, counted in D1 before the model runs, to stay within the free allowance. If the count fails, no briefing is written.
+- A daily limit, counted in D1 before the model runs, keeps it within the free allowance. If the count fails, nothing is asked. See decision 32 for the numbers.
 - Titles are untrusted text. They cannot trigger anything: the answer is shown as text, and only known item numbers become links.
-- Searches are never sent.
+- A briefing never includes a search. Asking a question does send its text: see decision 32.
 
 ## 24. The security policy was opened for the map only as far as needed
 
@@ -172,3 +172,22 @@ On the map, items that appear after the page was opened are marked "New" for 15 
 - Weather warnings for whole counties come without an outline. They are listed, not drawn.
 - An internet disruption is drawn in the middle of its country, and its details say so. Only a signal that is still low is shown, and signals under 100 units are skipped as noise.
 - A headline dated in the future loses its time. Some sites date their pages wrongly.
+
+## 31. The search box suggests, and free text searches the live data (2026-12-31)
+
+Suggestions cover codes, symbols, company and fund names, countries, regions and map topics, in any mix ("earthquakes in Japan"), and forgive one wrong letter. They are worked out in the browser, so typing sends nothing. Enter without choosing one still opens an exact code or looks up an indicator. Anything else, which used to be "an organization" with no source to ask, now opens `/find`.
+
+`/find` matches words against everything the map and monitor load. It uses rules, not AI: filler words are dropped, simple word forms match, and when nothing has every word it says so and shows the closest. Sources that failed are named as not searched. The text stays after the `#`, as in decision 16.
+
+A CVE is checked against CISA's list of exploited vulnerabilities. "Not listed" says that this does not mean safe.
+
+## 32. Mistral answers first when a key is set, Cloudflare otherwise
+
+The owner has Mistral's Student plan, which includes a monthly API allowance. The key is optional. Without it nothing changes, and no paid service is needed.
+
+- **Cost:** with pay-as-you-go off, Mistral refuses requests (402) once the allowance is used, and Darshan lets Cloudflare answer. The owner must keep it off: Darshan cannot check. Darshan's own limits are 100 questions a day to Mistral and 20 to Cloudflare. At Mistral's listed prices, 100 a day is about 3 US dollars a month of the allowance.
+- **What is sent:** the question and up to 60 titles, only when the button is pressed. The page names the service first. Lookups of domains, addresses and hashes never go to AI.
+- **What comes back:** the rules of decision 23. A question may also have no answer in the list, and the page says that.
+- When Cloudflare answers in Mistral's place, the page says why, so a wrong key does not go unnoticed.
+
+`ai.ts` makes this one request itself instead of using `sources/http.ts`, which is for reading public data without credentials.

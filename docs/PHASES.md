@@ -30,6 +30,8 @@ Built from the owner's request for as much free live data as possible, presented
 
 Possible addition, free with a key the owner would have to create: real exchange prices for US shares.
 
+Added after it, also at the owner's request: the smart search and Mistral (decisions 31 and 32).
+
 ## Phase 5: infrastructure sources and pivoting
 
 ```text

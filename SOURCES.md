@@ -81,7 +81,19 @@ Checked 2026-12-31, and tested live the same day through the production build. N
 
 **Looked at and not used:** live share prices from exchanges (none free without a key), oil (none found), Feodo Tracker (five entries), and the US hurricane and tsunami centers (GDACS and USGS already cover these).
 
-### AI briefings (Cloudflare Workers AI)
+### AI answers (Mistral, optional)
+
+Read 2026-12-31. **Not tested with a real key.** Without one, the address answered 401 as documented.
+
+| What | Finding | Documentation |
+|---|---|---|
+| Plans | Free mode has no API use (402, code 2314). Pro, Max and Team include a monthly allowance. The pricing page lists Student with 25.50 US dollars a month of API credits, seen in search results only | [Usage and rate limits](https://docs.mistral.ai/admin/billing-usage/usage-limits), [pricing](https://mistral.ai/pricing/) |
+| At the limit | 402, code 2303, when pay-as-you-go is off. When it is on, prepaid credits are used | [Error glossary](https://docs.mistral.ai/resources/error-glossary) |
+| Request | `POST /v1/chat/completions`, `response_format` with a JSON schema | [Structured outputs](https://docs.mistral.ai/inference/conversations/structured-output/custom) |
+| Model | `mistral-small-latest`, now Mistral Small 4. 0.15 US dollars per million tokens in, 0.60 out | [Model page](https://docs.mistral.ai/models/mistral-small-4-0-26-03) |
+| Training on your data | May be on by default. The API has its own switch, under Privacy in the admin panel. Seen in search results only | [Help center](https://help.mistral.ai/en/articles/455207-can-i-opt-out-of-my-input-or-output-data-being-used-for-training) |
+
+### AI answers (Cloudflare Workers AI)
 
 Read 2026-12-31 from the source of Cloudflare's documentation. **Not tested live:** it needs the deployed site.
 
