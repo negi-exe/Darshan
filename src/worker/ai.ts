@@ -24,6 +24,14 @@ export type ModelAnswer =
   | { ok: true; content: unknown; service: string; model: string; remainingToday: number; note: string | null }
   | { ok: false; status: 429 | 502 | 503; code: string; message: string };
 
+/**
+ * Pasting into a terminal can add invisible characters, or save only one of those and no key.
+ * Returns null when what is left cannot be a key.
+ */
+function mistralKey(env: Env): string | null {
+  const key = (env.MISTRAL_API_KEY ?? "").replace(/[^\x21-\x7e]/g, "");
+  return key.length >= 16 ? key : null;
+}
 const hasMistral = (env: Env) => Boolean(env.MISTRAL_API_KEY?.trim());
 /** Where questions go, first choice first. */
 export const aiServices = (env: Env): string[] => [...(hasMistral(env) ? [AI_SERVICES.mistral] : []), ...(env.AI ? [AI_SERVICES.cloudflare] : [])];
@@ -31,10 +39,14 @@ export const aiServices = (env: Env): string[] => [...(hasMistral(env) ? [AI_SER
 /** Asks Mistral when a key is set, and Cloudflare when there is none or Mistral does not answer. */
 export async function askModel(env: Env, prompt: Prompt, now: Date): Promise<ModelAnswer> {
   let note: string | null = null;
-  if (hasMistral(env)) {
+  const key = mistralKey(env);
+  if (hasMistral(env) && key === null) {
+    note = "The saved Mistral key is damaged or incomplete. Save it again with wrangler secret put.";
+    console.error(JSON.stringify({ event: "mistral_failed", name: "unusable_key" }));
+  } else if (key !== null) {
     const used = await count(env.DB, "ai-mistral", now);
     if (used !== null && used <= MISTRAL_DAILY_LIMIT) {
-      const answer = await askMistral(env.MISTRAL_API_KEY?.trim() ?? "", prompt);
+      const answer = await askMistral(key, prompt);
       if ("content" in answer) return { ok: true, ...answer, service: AI_SERVICES.mistral, remainingToday: MISTRAL_DAILY_LIMIT - used, note: null };
       note = answer.problem;
     } else {
@@ -75,14 +87,15 @@ async function askMistral(key: string, { system, user, schema }: Prompt): Promis
       await response.body?.cancel();
       // Only the status is logged: the body can quote the question.
       console.error(JSON.stringify({ event: "mistral_failed", status: response.status }));
-      return { problem: MISTRAL_PROBLEMS[response.status] ?? "Mistral did not answer." };
+      return { problem: MISTRAL_PROBLEMS[response.status] ?? `Mistral answered with status ${response.status}.` };
     }
     const answer = mistralSchema.safeParse(await response.json());
     const content = answer.data?.choices[0]?.message.content;
     return answer.success && content !== undefined ? { content, model: answer.data.model } : { problem: "Mistral’s answer could not be read." };
   } catch (error) {
-    console.error(JSON.stringify({ event: "mistral_failed", name: error instanceof Error ? error.name : "unknown" }));
-    return { problem: "Mistral did not answer." };
+    const name = error instanceof Error ? error.name : "unknown";
+    console.error(JSON.stringify({ event: "mistral_failed", name }));
+    return { problem: name === "TimeoutError" ? `Mistral did not answer within ${MISTRAL_TIMEOUT_MS / 1_000} seconds.` : "Mistral could not be reached." };
   }
 }
 

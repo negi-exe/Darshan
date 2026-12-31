@@ -21,8 +21,10 @@ ${RULES}`;
 
 const QUESTION = `You answer an analyst's question from a numbered list of headlines and event records.
 Rules:
-- Write 1 to 6 points that answer the question.
-- If the list does not answer the question, return an empty list of points. Do not guess.
+- Write 1 to 6 points. Report what the list says about the place or topic asked about, even if that is only part of an answer.
+- "What happened in X" is answered by summarizing the items about X. Group similar items into one point.
+- Each item gives its time. When the question asks about today or now, use the items from the last 24 hours first, and give the date of anything older.
+- Return an empty list of points only when no item is about the subject of the question. Do not guess.
 ${RULES}`;
 
 const answerSchema = z.object({ points: z.array(z.object({ text: z.string().trim().min(1).max(600), sources: z.array(z.int()) })).max(20) });
@@ -60,7 +62,7 @@ briefingRoutes.post(
     const list = items.map(({ id, text }) => `[${id}] ${oneLine(text)}`).join("\n");
     const output = await askModel(c.env, {
       system: question ? QUESTION : BRIEFING,
-      user: question ? `Today is ${now.toISOString().slice(0, 10)}.\nQuestion: ${oneLine(question)}\n\nList:\n${list}` : list,
+      user: question ? `It is now ${now.toISOString().slice(0, 16)} UTC.\nQuestion: ${oneLine(question)}\n\nList:\n${list}` : list,
       schema: JSON_SCHEMA,
     }, now);
     if (!output.ok) return problem(c, output.status, output.code, output.message);
