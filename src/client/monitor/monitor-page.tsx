@@ -3,9 +3,9 @@ import { NotFoundPage } from "../pages/not-found-page";
 import { PanelFrame } from "./panel-frame";
 import { PANELS } from "./panels";
 
-/** Every panel at once, or only one group. */
+/** The markets and the world at once, or only the markets. The buzz has its own page. */
 export function MonitorPage({ group }: { group?: "markets" }) {
-  const shown = PANELS.filter((panel) => group === undefined || panel.group === group);
+  const shown = PANELS.filter((panel) => (group ? panel.group === group : panel.group !== "buzz"));
   // News and events first when everything is shown.
   const panels = group ? shown : [...shown].sort((a, b) => Number(a.group === "markets") - Number(b.group === "markets"));
   const title = group ? "Markets" : "Monitor";

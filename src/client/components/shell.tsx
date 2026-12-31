@@ -16,6 +16,7 @@ const SECTIONS = [
   { to: "/monitor", label: "Monitor" },
   { to: "/markets", label: "Markets" },
   { to: "/weather", label: "Weather" },
+  { to: "/buzz", label: "Buzz" },
   { to: "/watchlist", label: "Watchlist" },
   { to: "/alerts", label: "Alerts" },
   { to: "/archive", label: "Archive" },
@@ -24,7 +25,7 @@ const SECTIONS = [
   { to: "/help", label: "Help" },
 ];
 /** Pages that use the whole width and set their own spacing. */
-const DENSE = /^\/(?:$|monitor$|markets$|panel\/|chart\/|country\/|weather$|compare$)/;
+const DENSE = /^\/(?:$|monitor$|markets$|buzz$|panel\/|chart\/|country\/|weather$|compare$)/;
 
 export function Shell() {
   const session = useQuery(sessionQuery);

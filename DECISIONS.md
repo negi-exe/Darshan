@@ -272,3 +272,15 @@ Unpacking and reading one GDELT list took 5 to 24 ms of CPU when measured, and t
 ## 45. The logo is an eye that follows the cursor
 
 It is at the top right, as the owner asked, and leads to the map. It looks at the mouse, or at a finger, through touch events, because pointer events stop when a finger scrolls. For people who ask for less motion it keeps still.
+
+## 46. The Buzz page (2026-12-31)
+
+The owner asked for memes, hype and trends. Trends are full of people's names, and Darshan does not cover people. The owner agreed to show a name as a plain topic only:
+
+- No account names, authors or pictures are read into the page. Bluesky's `getTrends` lists the people posting, so its plainer sister `getTrendingTopics` is used.
+- Nothing on the page is stored, so no name is followed over time.
+- **Archive and alert links appear only when Wikipedia has an article on the topic and its categories do not point to a person.** Anything it cannot tell gets no link. Guessing "this looks like a name" would miss some.
+
+**In several places at once** compares the lists word for word. Names are picked out of Bluesky and Mastodon sentences by their capital letters. Parts of longer names do not count, because "John" and "National" matched by chance on real data. It is a hint, not a measurement, and the page says so.
+
+The panels reuse the monitor's, with their own group, so they are not on Monitor. The chosen country stays in the browser.

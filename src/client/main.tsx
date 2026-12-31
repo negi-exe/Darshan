@@ -9,6 +9,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { AlertsPage } from "./alerts/alerts-page";
 import { ArchivePage } from "./archive/archive-page";
+import { BuzzPage } from "./buzz/buzz-page";
 import { Shell } from "./components/shell";
 import { CountryPage } from "./country/country-page";
 import { FindPage } from "./find/find-page";
@@ -41,6 +42,7 @@ createRoot(root).render(
               <Route index element={<Suspense fallback={<p role="status" className="p-6 text-muted">Loading the map…</p>}><MapPage /></Suspense>} />
               <Route path="monitor" element={<MonitorPage />} />
               <Route path="markets" element={<MonitorPage group="markets" />} />
+              <Route path="buzz" element={<BuzzPage />} />
               <Route path="panel/:code" element={<PanelPage />} />
               <Route path="chart/:symbol" element={<ChartPage />} />
               <Route path="compare" element={<ComparePage />} />

@@ -1,6 +1,7 @@
 import { recentSlices, sliceName, type FeedId } from "../../shared/map";
 import { COMMODITIES, ECONOMIES, ECONOMY_MEASURES, WORLD_MEASURES } from "../../shared/economy";
 import { INSTRUMENTS } from "../../shared/markets";
+import { isTrendCountry, recentDays } from "../../shared/trends";
 import { CITIES } from "../../shared/weather";
 import { cityWeatherUrl } from "./search";
 
@@ -9,7 +10,7 @@ export interface Feed {
   /** Addresses to try in order while the answer is 404. Built here. Of what the browser sends, only an allowed choice is used. */
   urls: (now: Date, choice: string | undefined) => string[];
   /** One extra value the browser may send, and which ones are accepted. */
-  choice?: { name: "slice" | "pair" | "country"; required: boolean; allows: (value: string, now: Date) => boolean };
+  choice?: { name: "slice" | "pair" | "country" | "day"; required: boolean; allows: (value: string, now: Date) => boolean };
   contentType: "application/json" | "application/xml" | "text/csv; charset=utf-8" | "application/octet-stream" | "text/calendar; charset=utf-8";
   /** How long the browser may reuse the answer. */
   maxAgeSeconds: number;
@@ -42,6 +43,7 @@ export const USGS = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary";
 // GDELT's bucket. Its own hostname does not offer a valid certificate for https.
 const GDELT = "https://storage.googleapis.com/data.gdeltproject.org";
 const GDELT_HOSTS = new Set(["storage.googleapis.com"]);
+const WIKI_TOP = "https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia/all-access";
 const MINUTE = 60;
 
 export const FEEDS: Readonly<Record<FeedId, Feed>> = {
@@ -117,6 +119,25 @@ export const FEEDS: Readonly<Record<FeedId, Feed>> = {
   // One request for every city. Each city counts as one call of the 10,000 a day.
   "city-weather": json(cityWeatherUrl(CITIES), 30 * MINUTE),
   radar: json("https://api.rainviewer.com/public/weather-maps.json", 5 * MINUTE),
+  searches: {
+    ...xml("https://trends.google.com/trending/rss", 15 * MINUTE),
+    urls: (_now, country = "") => [`https://trends.google.com/trending/rss?geo=${country}`],
+    choice: { name: "country", required: true, allows: isTrendCountry },
+  },
+  "wiki-top": {
+    ...json(WIKI_TOP, 60 * MINUTE),
+    urls: (now, day) => (day ? [day] : recentDays(now.getTime(), 1, 2)).map((date) => `${WIKI_TOP}/${date.replaceAll("-", "/")}`),
+    // The day before the newest list, to see what has jumped.
+    choice: { name: "day", required: false, allows: (value, now) => recentDays(now.getTime(), 1, 3).includes(value) },
+  },
+  // Topics only. Its sister, getTrends, also lists the people posting, which Darshan does not want.
+  "bluesky-topics": json("https://public.api.bsky.app/xrpc/app.bsky.unspecced.getTrendingTopics?limit=25", 10 * MINUTE),
+  "mastodon-tags": json("https://mastodon.social/api/v1/trends/tags?limit=20", 10 * MINUTE),
+  "mastodon-links": json("https://mastodon.social/api/v1/trends/links?limit=20", 10 * MINUTE),
+  "hacker-news": json("https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=30&attributesToRetrieve=title,url,points,num_comments,created_at&attributesToHighlight=none", 5 * MINUTE),
+  "meme-templates": json("https://api.imgflip.com/get_memes", 6 * 60 * MINUTE),
+  // CoinGecko's keyless limit is shared by address, so this refreshes slowly.
+  "coin-searches": json("https://api.coingecko.com/api/v3/search/trending", 15 * MINUTE),
 };
 
 function candles(minutes: number, maxAgeSeconds: number): Feed {

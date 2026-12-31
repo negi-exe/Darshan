@@ -9,8 +9,10 @@ import type { MapItem } from "../map/parse";
 import { readFeed } from "../map/read";
 import { calendarRows, parseCommodities, parseEconomies, parseEuReleases, parseFed, parseUsReleases } from "../country/data";
 import { Chart } from "./chart";
+import { BUZZ_PANELS } from "../buzz/panels";
 import * as data from "./data";
 import type { Row } from "./data";
+import { live, source } from "./live";
 
 export interface PanelView {
   rows: Row[];
@@ -30,7 +32,7 @@ export interface PanelState {
 export interface Panel {
   code: string;
   title: string;
-  group: "markets" | "world";
+  group: "markets" | "world" | "buzz";
   /** "wide" takes the space left over. "fullOnly" shows only on the panel's own page. */
   columns: { name: string; numeric?: boolean; wide?: boolean; fullOnly?: boolean }[];
   about: string;
@@ -38,27 +40,9 @@ export interface Panel {
   useData: () => PanelState;
 }
 
-function live<T>(key: string, minutes: number, load: (signal: AbortSignal) => Promise<T>) {
-  return queryOptions({
-    queryKey: ["panel", key],
-    queryFn: ({ signal }) => load(signal),
-    staleTime: minutes * 60_000,
-    refetchInterval: minutes * 60_000,
-    refetchOnWindowFocus: true,
-    retry: false,
-  });
-}
 /** Also used by the live search and by a CVE's page. */
 export const exploitedQuery = live("exploited", 60, async (signal) => data.parseExploited(await file("exploited", signal)));
 export const outbreaksQuery = live("outbreaks", 60, async (signal) => data.parseOutbreaks(await file("outbreaks", signal)));
-
-/** Ties what a panel loads to how it is shown, without losing the type in between. */
-function source<T>(options: ReturnType<typeof live<T>>, show: (value: T) => PanelView): () => PanelState {
-  return function useData() {
-    const query = useQuery(options);
-    return { view: query.data === undefined ? undefined : show(query.data), error: query.error, isFetching: query.isFetching, updatedAt: query.dataUpdatedAt, retry: () => void query.refetch() };
-  };
-}
 
 const KRAKEN = { text: "Kraken public market data", url: "https://docs.kraken.com/" };
 const QUOTE_COLUMNS = [{ name: "Symbol" }, { name: "Name", wide: true }, { name: "Last", numeric: true }, { name: "Today", numeric: true }, { name: "24h high", numeric: true, fullOnly: true }, { name: "24h low", numeric: true, fullOnly: true }];
@@ -236,6 +220,7 @@ export const PANELS: readonly Panel[] = [
     credit: { text: "The Space Devs, Launch Library 2", url: "https://thespacedevs.com/llapi" },
     useData: source(live("launches", 60, async (signal) => finish([parse.parseLaunches(await one("launches", signal))])), ({ items, problems }) => ({ problems, empty: "No launches are planned.", rows: items.map((item) => data.itemRow(item, [value(item, "Planned for").slice(5, 16), item.title, value(item, "Status")], "launches")) })),
   },
+  ...BUZZ_PANELS,
 ];
 
 const candles = (feed: "candles" | "candles-daily", minutes: number) => (pair: string) => queryOptions({

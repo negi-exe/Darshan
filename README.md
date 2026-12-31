@@ -14,6 +14,8 @@ Zoom in to a war to see its towns, shaded areas and front lines, or open the **W
 
 **Alerts** watch a price, a forecast, earthquakes or words in headlines. The server checks prices and earthquakes every 15 minutes and forecasts every hour, even when the site is closed. **Archive** keeps matching headlines for 90 days and searches them. It fills while Darshan is open, and one button fetches what the last day missed.
 
+**Buzz** shows what is popular online: trending searches in 28 countries, articles rising on Wikipedia, topics on Bluesky and Mastodon, memes, Hacker News and coins, and which topics are in several places at once. Popular does not mean true.
+
 **Weather** has a 7-day forecast for any place and 48 world cities at a glance. A country’s page puts its economy, its capital’s weather and everything the live sources say about it on one screen. **Watchlist** keeps prices, countries and places in this browser.
 
 The search box suggests as you type and forgives one wrong letter. Try `nvidia`, `earthquakes in Japan` or `what happened in Sudan today?`. Words and questions search everything the map and monitor have loaded, and short searches also ask for companies, places, recent vulnerabilities and US government notices. Start with `@`, `!`, `#` or `~` to search only one of those. On that page, **Ask the AI this** answers from the matches, with a link to every source it used.

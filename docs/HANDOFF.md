@@ -23,6 +23,7 @@ Before `npm run dev`, copy `.dev.vars.example` to `.dev.vars` and set `DEV_USER_
 - **Opening eye:** `src/client/intro/`, on every page load. `components/eye-logo.tsx` is the small one that follows the cursor or finger.
 - **Alerts:** `/alerts`, `routes/alerts.ts`, and `jobs/check-alerts.ts` on a trigger every 15 minutes. At most 25.
 - **Headline archive:** `/archive`, `routes/headlines.ts`. The browser picks and saves; `components/background.tsx` does it on every page.
+- **Buzz:** `/buzz`, `src/client/buzz/`. Seven panels, and `hype.ts`, which finds topics on several lists and asks Wikipedia which are not people.
 - **16-bit look:** in `src/client/index.css`, outside any layer: `.frame`, `.title-bar` and the rules for buttons and inputs.
 - **War maps:** 14 wars, towns by side, estimated fronts, a Wars tab, satellite and city lights backgrounds, night shading.
 - **Map:** 19 layers, news headlines and AI briefings. `/api/map/:feed` and `/api/briefing`. MapLibre loads only on the map page (about 280 KB compressed).
@@ -46,8 +47,12 @@ For phases 3 and 4, every panel, chart and map layer, the headlines, the backgro
 
 The heat, displaced, EPSS and NASA picture sources did too. Wikipedia's maps were read live with the same request and code, outside the browser: all 14 wars. The browser itself used a saved copy, because Wikipedia limits the shared address of the build container.
 
+The Buzz page's eight lists loaded the same way on 2026-12-31.
+
 ## What has not been tested
 
+- **The "is it a person" check on the Buzz page with real answers.** Wikipedia limits the build container's address, so it is tested with made-up answers. In your browser, a famous person in "In several places at once" should have no archive or alert link. If one does, note the name.
+- **The Buzz sources from Cloudflare's shared addresses.** Google, Wikimedia and CoinGecko are the likeliest to refuse. The panel would say so.
 - **Forecasts and city weather with real data.** Open-Meteo refused the build container's shared address all day. The code follows its documentation and is tested with made-up answers of that shape. Open `/weather` after deploying; if it says unavailable, note the message.
 - **CPU time of `calendar-eu` and `cves`,** close to 1 MB each, on Cloudflare.
 - **Wikipedia's maps in the owner's browser.** If the layer says unavailable, wait a minute and try again.

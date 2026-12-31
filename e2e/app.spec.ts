@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
+import buzz from "../test/fixtures/buzz.json" with { type: "json" };
 import fixtures from "../test/fixtures/map.json" with { type: "json" };
 import monitor from "../test/fixtures/monitor.json" with { type: "json" };
 import wars from "../test/fixtures/wars.json" with { type: "json" };
@@ -23,7 +24,7 @@ const useSession = async (page: Page, session: string, { opened = true } = {}) =
       }).observe(document, { childList: true, subtree: true, attributes: true });
     });
   }
-  await page.route("https://en.wikipedia.org/**", (route) => route.fulfill({ json: wars, headers: { "access-control-allow-origin": "*" } }));
+  await page.route("https://en.wikipedia.org/**", (route) => route.fulfill({ json: route.request().url().includes("prop=categories") ? buzz.categories : wars, headers: { "access-control-allow-origin": "*" } }));
 };
 
 /** The price strip is on every page. Only the tests about prices need the real answer. */
@@ -545,6 +546,38 @@ test("sets a price alert from a chart, shows that it went off, and deletes it", 
   await expect(page.getByText(`BTC rises above ${Number(line)}`, { exact: true })).toHaveCount(0);
 });
 
+test("shows what is popular, and follows only what is not a person", async ({ page }) => {
+  const blocked: string[] = [];
+  page.on("pageerror", (error) => blocked.push(error.message));
+  page.on("console", (message) => { if (message.text().includes("Content Security Policy")) blocked.push(message.text()); });
+  await stubPrices(page);
+  await useSession(page, OWNER_SESSION);
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Buzz" }).click();
+  const hype = page.getByRole("region", { name: "In several places at once" });
+  const topic = (name: string) => hype.getByRole("listitem").filter({ has: page.locator("summary", { hasText: new RegExp(`^${name} \\d`) }) });
+  await expect(topic("Atlantis")).toContainText("4 places: Google, Wikipedia, Bluesky, Hacker News");
+  await expect(hype).toContainText("Missing: CoinGecko.");
+  await expect(page.getByRole("region", { name: "Most searched coins" }).getByText("Unavailable")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Rising on Wikipedia" })).toContainText("+30,000");
+  await topic("Atlantis").locator("summary").first().click();
+  await expect(topic("Atlantis")).toContainText("wikimedia.org/api/rest_v1/metrics/pageviews/top");
+  // A person's name is only a topic.
+  await expect(topic("Jane Example")).toBeVisible();
+  await expect(topic("Jane Example").getByRole("link", { name: /alert|archive/ })).toHaveCount(0);
+
+  const asked = page.waitForRequest("**/api/map/searches?country=IN");
+  await page.getByLabel("Searches in").selectOption("India");
+  await asked;
+  await expect(page.getByRole("region", { name: "Trending searches" })).toContainText("India");
+  await page.reload();
+  await expect(page.getByLabel("Searches in")).toHaveValue("IN");
+  await topic("Atlantis").getByRole("link", { name: "Set an alert for Atlantis" }).click();
+  await expect(page.getByRole("form", { name: "New alert" })).toBeVisible();
+  await expect(page.locator("input[value='Atlantis']").first()).toBeVisible();
+  expect(blocked).toEqual([]);
+});
+
 test("saves headlines while open, fills gaps and searches them", async ({ signedIn: page }) => {
   const saved = page.waitForResponse("**/api/headlines");
   await page.goto("/archive");
@@ -815,7 +848,7 @@ test.describe("terminal", () => {
       await stubPrices(page);
       await useSession(page, OWNER_SESSION);
       await useTheme(page, theme);
-      for (const path of ["/monitor", "/chart/SPY", "/help", "/compare", "/country/JP", "/weather", "/watchlist", "/find#Siemens", "/alerts", "/archive"]) {
+      for (const path of ["/monitor", "/chart/SPY", "/help", "/compare", "/country/JP", "/weather", "/watchlist", "/find#Siemens", "/alerts", "/archive", "/buzz"]) {
         await page.goto(path);
         await expect(page.getByRole("region", { name: "Prices" }).getByText("BTC")).toBeVisible();
         if (path === "/monitor") await panel(page, "Exploited vulnerabilities").getByRole("button").first().click();
@@ -824,6 +857,7 @@ test.describe("terminal", () => {
         if (path === "/compare") await expect(page.getByRole("img", { name: /^Change in percent/ })).toBeVisible();
         if (path.startsWith("/country")) await expect(page.getByText(/^Air quality: 26|^26$/).first()).toBeVisible();
         if (path === "/weather") await expect(page.getByRole("link", { name: "Auckland" })).toBeVisible();
+        if (path === "/buzz") await expect(page.getByRole("link", { name: "Set an alert for Atlantis" })).toBeVisible();
         if (path === "/alerts") await expect(page.getByRole("heading", { name: /^Alerts you have set/ })).toBeVisible();
         if (path === "/archive") await expect(page.getByRole("region", { name: "Archive results" }).getByRole("listitem").first()).toBeVisible();
         if (path.startsWith("/find")) {
