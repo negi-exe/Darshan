@@ -59,6 +59,10 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--muted) transparent;
+  }
   button,
   select {
     cursor: pointer;

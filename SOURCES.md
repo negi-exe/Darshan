@@ -83,7 +83,7 @@ Checked 2026-12-31, and tested live the same day through the production build. N
 
 ### AI answers (Mistral, optional)
 
-Read 2026-12-31. **Not tested with a real key.** Without one, the address answered 401 as documented.
+Read 2026-12-31 and tested the same day with the owner's key: a structured answer in about 1 second, and a question over 60 real items in about 3. The free fallback was tested by the owner on the live site.
 
 | What | Finding | Documentation |
 |---|---|---|

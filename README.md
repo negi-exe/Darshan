@@ -94,6 +94,12 @@ You need a Mistral plan that includes API use. Free mode does not.
    npx wrangler secret put MISTRAL_API_KEY
    ```
 
+On Windows, `Ctrl+V` may save a stray character instead of the key. Copy the key and use this:
+
+   ```sh
+   powershell -command "Get-Clipboard" | npx wrangler secret put MISTRAL_API_KEY
+   ```
+
 Every answer names the service that wrote it. If Mistral fails, Cloudflare answers and the page says why. To stop using Mistral, run `npx wrangler secret delete MISTRAL_API_KEY`.
 
 ## Commands

@@ -21,8 +21,8 @@ export function AiPoints({ label, answer, titles, onSource }: { label: string; a
       </ul>
       <p className="mt-3 text-xs text-muted">
         {answer.dropped > 0 ? `${answer.dropped} left out because they named no source. ` : ""}
-        {answer.note ? `${answer.note} ${answer.service} answered instead. ` : `${answer.service}, `}
-        model <span className="font-mono wrap-anywhere">{answer.model}</span>, <Time iso={answer.writtenAt} />. {answer.remainingToday} left today.
+        {answer.note ? `${answer.note} ${answer.service} answered instead. ` : `Answered by ${answer.service}. `}
+        Model <span className="font-mono wrap-anywhere">{answer.model}</span>, <Time iso={answer.writtenAt} />. {answer.remainingToday} left today.
       </p>
     </article>
   );
