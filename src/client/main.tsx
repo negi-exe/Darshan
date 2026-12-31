@@ -11,6 +11,7 @@ import { AlertsPage } from "./alerts/alerts-page";
 import { ArchivePage } from "./archive/archive-page";
 import { BuzzPage } from "./buzz/buzz-page";
 import { Shell } from "./components/shell";
+import { OwnerOnly } from "./guests/guests";
 import { CountryPage } from "./country/country-page";
 import { FindPage } from "./find/find-page";
 import { Intro } from "./intro/intro";
@@ -49,13 +50,13 @@ createRoot(root).render(
               <Route path="country/:code" element={<CountryPage />} />
               <Route path="weather" element={<WeatherPage />} />
               <Route path="watchlist" element={<WatchlistPage />} />
-              <Route path="alerts" element={<AlertsPage />} />
-              <Route path="archive" element={<ArchivePage />} />
+              <Route path="alerts" element={<OwnerOnly><AlertsPage /></OwnerOnly>} />
+              <Route path="archive" element={<OwnerOnly><ArchivePage /></OwnerOnly>} />
               <Route path="help" element={<HelpPage />} />
               <Route path="search" element={<SearchPage />} />
               <Route path="find" element={<FindPage />} />
               <Route path="results" element={<ResultsPage />} />
-              <Route path="system" element={<SystemPage />} />
+              <Route path="system" element={<OwnerOnly><SystemPage /></OwnerOnly>} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>

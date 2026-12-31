@@ -563,6 +563,49 @@ test("sets a price alert from a chart, shows that it went off, and deletes it", 
   await expect(page.getByText(`BTC rises above ${Number(line)}`, { exact: true })).toHaveCount(0);
 });
 
+test("lets a guest in with a pass, shows only what is theirs, and ends it", async ({ page, browser, baseURL }) => {
+  await stubPrices(page);
+  await useSession(page, OWNER_SESSION);
+  const name = `guest-${Date.now().toString(36)}`;
+  await page.goto("/system");
+  await page.getByRole("form", { name: "New guest pass" }).getByLabel("Id").fill(name);
+  await page.getByRole("button", { name: "Make pass" }).click();
+  const code = await page.getByText(/^[0-9a-z]{5}(-[0-9a-z]{5}){3}$/).innerText();
+
+  const context = await browser.newContext(baseURL ? { baseURL } : {});
+  const visitor = await context.newPage();
+  const problems: string[] = [];
+  visitor.on("pageerror", (error) => problems.push(error.message));
+  visitor.on("response", (response) => { if (response.status() === 403) problems.push(response.url()); });
+  await stubPrices(visitor);
+  await visitor.goto("/");
+  const { violations } = await new AxeBuilder({ page: visitor }).analyze();
+  expect(violations.map(({ id }) => id).filter((id) => id !== "region")).toEqual([]);
+  await visitor.getByLabel("Id").fill(name);
+  await visitor.getByLabel("Code").fill("00000-00000-00000-00000");
+  await visitor.getByRole("button", { name: "Sign in as a guest" }).click();
+  await expect(visitor.getByText("do not match a guest pass")).toBeVisible();
+  await visitor.getByLabel("Id").fill(name);
+  await visitor.getByLabel("Code").fill(code);
+  await visitor.getByRole("button", { name: "Sign in as a guest" }).click();
+  const opening = visitor.getByRole("button", { name: "Open Darshan" });
+  await opening.click();
+  await visitor.getByRole("button", { name: "Skip the opening" }).click();
+  const menu = visitor.getByRole("navigation", { name: "Main" });
+  await expect(menu.getByRole("link", { name: "Buzz" })).toBeVisible();
+  for (const hidden of ["Alerts", "Archive", "System status"]) await expect(menu.getByRole("link", { name: hidden })).toHaveCount(0);
+  await expect(visitor.getByRole("button", { name: "AI briefing" })).toHaveCount(0);
+  await menu.getByRole("link", { name: "Monitor" }).click();
+  await expect(visitor.getByRole("region", { name: "Crypto" })).toContainText("Bitcoin");
+  expect(problems).toEqual([]);
+
+  await page.getByRole("button", { name: `End pass for ${name}` }).click();
+  await expect(page.getByRole("button", { name: `End pass for ${name}` })).toHaveCount(0);
+  await visitor.reload();
+  await expect(visitor.getByRole("link", { name: "Sign in with GitHub" })).toBeVisible();
+  await context.close();
+});
+
 test("shows what is popular, and follows only what is not a person", async ({ page }) => {
   const blocked: string[] = [];
   page.on("pageerror", (error) => blocked.push(error.message));
@@ -865,7 +908,7 @@ test.describe("terminal", () => {
       await stubPrices(page);
       await useSession(page, OWNER_SESSION);
       await useTheme(page, theme);
-      for (const path of ["/monitor", "/chart/SPY", "/help", "/compare", "/country/JP", "/weather", "/watchlist", "/find#Siemens", "/alerts", "/archive", "/buzz"]) {
+      for (const path of ["/monitor", "/chart/SPY", "/help", "/compare", "/country/JP", "/weather", "/watchlist", "/find#Siemens", "/alerts", "/archive", "/buzz", "/system"]) {
         await page.goto(path);
         await expect(page.getByRole("region", { name: "Prices" }).getByText("BTC")).toBeVisible();
         if (path === "/monitor") await panel(page, "Exploited vulnerabilities").getByRole("button").first().click();
@@ -875,6 +918,7 @@ test.describe("terminal", () => {
         if (path.startsWith("/country")) await expect(page.getByText(/^Air quality: 26|^26$/).first()).toBeVisible();
         if (path === "/weather") await expect(page.getByRole("link", { name: "Auckland" })).toBeVisible();
         if (path === "/buzz") await expect(page.getByRole("link", { name: "Set an alert for Atlantis" })).toBeVisible();
+        if (path === "/system") await expect(page.getByRole("form", { name: "New guest pass" })).toBeVisible();
         if (path === "/alerts") await expect(page.getByRole("heading", { name: /^Alerts you have set/ })).toBeVisible();
         if (path === "/archive") await expect(page.getByRole("region", { name: "Archive results" }).getByRole("listitem").first()).toBeVisible();
         if (path.startsWith("/find")) {

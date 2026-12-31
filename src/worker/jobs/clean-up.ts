@@ -14,6 +14,8 @@ export async function cleanUp(db: D1Database, now: Date): Promise<Record<string,
     user_rate_limits: db.prepare("DELETE FROM user_rate_limits WHERE window_start < ?").bind(Math.floor((now.getTime() - DAY_MS) / 1_000)),
     alert_hits: db.prepare("DELETE FROM alert_hits WHERE retrieved_at < ?").bind(new Date(now.getTime() - KEEP_DAYS * DAY_MS).toISOString()),
     headline_slices: db.prepare("DELETE FROM headline_slices WHERE slice < ?").bind(sliceName(now.getTime() - KEEP_DAYS * DAY_MS)),
+    guest_sessions: db.prepare("DELETE FROM guest_sessions WHERE expires_at <= ?").bind(at),
+    guest_passes: db.prepare("DELETE FROM guest_passes WHERE expires_at <= ?").bind(at),
     sessions: db.prepare("DELETE FROM sessions WHERE expires_at <= ?").bind(at),
   };
   const results = await db.batch(Object.values(jobs));

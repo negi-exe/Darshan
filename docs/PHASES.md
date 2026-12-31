@@ -32,7 +32,7 @@ Possible addition, free with a key the owner would have to create: real exchange
 
 Added after it, also at the owner's request: the smart search and Mistral (decisions 31 and 32), then the opening eye, war fronts, satellite pictures and more map data (33 to 35). Decision 36 notes what the planned voice assistant would need. Then commands with a subject, weather, country pages, outside searches, comparison and a watchlist in the browser (37 to 41). NVD and GLEIF moved here from phase 6.
 
-Then alerts, the headline archive and the 16-bit look (42 to 45), and the Buzz page and the eye’s moods (46, 47).
+Then alerts, the headline archive and the 16-bit look (42 to 45), and the Buzz page and the eye’s moods (46, 47), and guest passes (48).
 
 Possible next, all free: notifications while the site is closed (web push), and company accounts from the SEC (needs a contact email from the owner).
 

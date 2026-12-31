@@ -4,6 +4,7 @@ import { useLocation } from "react-router";
 import { StatusLabel } from "../components/status";
 import { describeAge } from "../components/time";
 import { ApiError } from "../lib/api";
+import { useOwner } from "../guests/guests";
 import { Briefing, chooseItems } from "./briefing";
 import { Details } from "./details";
 import { headlinesQuery, inRange, LAYER_IDS, layerOf, layerQuery, RANGES, type LayerId, type Range } from "./layers";
@@ -68,6 +69,7 @@ export default function MapPage() {
   }, [key, position, range, layers, background, overlay]);
 
   const queries = useQueries({ queries: LAYER_IDS.map((id) => ({ ...layerQuery(id, range), enabled: layers.includes(id), placeholderData: keepPreviousData })) });
+  const owner = useOwner();
   const headlines = useQuery({ ...headlinesQuery, enabled: tab === "news" || tab === "briefing" });
   const wars = (layers.includes("control") && queries[CONTROL]?.data?.wars) || NO_WARS;
 
@@ -194,7 +196,7 @@ export default function MapPage() {
         <aside aria-label="Reports" className="order-2 min-h-0 overflow-y-auto border-line bg-panel max-lg:border-t lg:order-3 lg:border-l">
           {selected ? <Details key={`${selected.layer} ${selected.item.id}`} item={selected.item} label={selected.layer === "headlines" ? "News headline" : layerOf(selected.layer).label} canLookUp={selected.layer === "reports" || selected.layer === "headlines"} onClose={() => { setSelected(undefined); }} /> : null}
           <div role="group" aria-label="Show" className="sticky top-0 z-1 flex gap-1 border-b border-line bg-panel px-3 py-2">
-            {(Object.keys(TABS) as Tab[]).map((id) => <Choice key={id} pressed={tab === id} onClick={() => { setTab(id); }}>{TABS[id]}</Choice>)}
+            {(Object.keys(TABS) as Tab[]).filter((id) => owner || id !== "briefing").map((id) => <Choice key={id} pressed={tab === id} onClick={() => { setTab(id); }}>{TABS[id]}</Choice>)}
           </div>
           {tab === "events" ? (
             <>

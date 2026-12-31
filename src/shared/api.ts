@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** The newest file in migrations/. A test fails if this falls behind. */
-export const LATEST_MIGRATION = "0007_alerts_and_headlines.sql";
+export const LATEST_MIGRATION = "0008_guest_passes.sql";
 
 export const apiErrorSchema = z.object({
   error: z.object({
@@ -14,7 +14,7 @@ export type ApiErrorBody = z.infer<typeof apiErrorSchema>;
 
 export const sessionSchema = z.object({
   login: z.string(),
-  signInMethod: z.enum(["github", "local_development"]),
+  signInMethod: z.enum(["github", "guest", "local_development"]),
 });
 export type Session = z.infer<typeof sessionSchema>;
 

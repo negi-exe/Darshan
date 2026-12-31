@@ -4,11 +4,13 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { ApiErrorBody } from "../shared/api";
 import type { AuthResult, Identity } from "./auth/config";
 import { devIdentity } from "./auth/dev-bypass";
+import { guestMay } from "./auth/guest";
 import { publicSignInRoutes, refusePage } from "./auth/routes";
 import { endSession, verifySession } from "./auth/session";
 import type { Env } from "./env";
 import { alertRoutes } from "./routes/alerts";
 import { briefingRoutes } from "./routes/briefing";
+import { guestRoutes } from "./routes/guests";
 import { headlineRoutes } from "./routes/headlines";
 import { lookupRoutes } from "./routes/lookup";
 import { mapRoutes } from "./routes/map";
@@ -43,7 +45,7 @@ app.use(async (c, next) => {
   }
 });
 
-// The way in: /auth/start, /auth/callback and one stylesheet. Nothing else may go above the check below.
+// The way in: /auth/start, /auth/callback, /auth/guest and one stylesheet. Nothing else may go above the check below.
 app.route("/auth", publicSignInRoutes);
 
 // Runs before everything else, including static files. Add no route above this line.
@@ -66,7 +68,14 @@ app.use(async (c, next) => {
   await next();
 });
 
+// Guests get a short list of routes. Anything not on it is the owner's, including what is added later.
+app.use(async (c, next) => {
+  if (c.var.identity.signInMethod === "guest" && !guestMay(c)) return refuse(c, 403, "owner_only", "This is not part of a guest pass.");
+  await next();
+});
+
 app.route("/api", systemRoutes);
+app.route("/api", guestRoutes);
 app.route("/api", lookupRoutes);
 app.route("/api", mapRoutes);
 app.route("/api", briefingRoutes);

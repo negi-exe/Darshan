@@ -4,6 +4,7 @@ import type { Session, SystemStatus } from "../../shared/api";
 import { ErrorNotice } from "../components/error-notice";
 import { StatusLabel } from "../components/status";
 import { Time } from "../components/time";
+import { GuestPasses } from "../guests/guests";
 import { sessionQuery, systemQuery } from "../lib/queries";
 
 function Row({ name, status, children }: { name: string; status: ReactNode; children: ReactNode }) {
@@ -20,7 +21,7 @@ function SignInRow({ session }: { session: Session }) {
   return session.signInMethod === "github" ? (
     <Row name="Sign-in" status={<StatusLabel tone="good">Protected</StatusLabel>}>
       GitHub confirmed that you are <span className="wrap-anywhere">{session.login}</span>, the owner. Every page, file and API route
-      needs this session.
+      needs a session, yours or a guest’s.
     </Row>
   ) : (
     <Row name="Sign-in" status={<StatusLabel tone="warn">Local only</StatusLabel>}>
@@ -118,6 +119,7 @@ export function SystemPage() {
           </>
         ) : null}
       </div>
+      {!error && session.data && system.data ? <GuestPasses /> : null}
     </>
   );
 }

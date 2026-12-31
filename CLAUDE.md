@@ -34,7 +34,8 @@ Read before planning work:
 ## Code map
 
 - `src/worker/index.ts` adds security headers to every response. `src/worker/app.ts` runs, in order: log line, the public `/auth` routes, sign-in check, same-origin check, routes, static files.
-- **Never register a route or middleware above the sign-in check in `app.ts`.** The only exceptions are the three in `src/worker/auth/routes.ts`: start, callback and the sign-in page's stylesheet.
+- **Never register a route or middleware above the sign-in check in `app.ts`.** The only exceptions are the four in `src/worker/auth/routes.ts`: start, callback, the guest sign-in and the sign-in page's stylesheet.
+- **Guests may use only the routes listed in `guestMay` in `src/worker/auth/guest.ts`.** Every other route is the owner's, also new ones. Hide what a guest cannot use with `useOwner` from `src/client/guests/guests.tsx`. Never write a guest's id in this public repository.
 - `src/worker/auth/` is the only code that knows how sign-in works. The rest of the app sees `c.var.identity`.
 - `src/worker/sources/`: `run.ts` handles cache, limits and failures for every source; `http.ts` is the only way out to the internet and enforces each source's hostnames; `registry.ts` lists the sources; one folder per source.
 - `src/worker/map/feeds.ts` lists the map's feeds. `routes/map.ts` passes them through unread; `src/client/map/parse.ts` checks and parses them in the browser. `routes/briefing.ts` checks AI answers, and `ai.ts` is the only code that calls Mistral or Workers AI.

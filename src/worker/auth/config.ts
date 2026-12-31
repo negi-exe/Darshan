@@ -2,11 +2,11 @@ import { z } from "zod";
 import type { Env } from "../env";
 
 export interface Identity {
-  /** Numeric GitHub user id. Never changes and is never reused, unlike a username or email. */
+  /** Numeric GitHub user id. Never changes and is never reused, unlike a username or email. Guests get one from auth/guest.ts. */
   userId: number;
   /** For display only. */
   login: string;
-  signInMethod: "github" | "local_development";
+  signInMethod: "github" | "guest" | "local_development";
 }
 
 export interface Refusal {

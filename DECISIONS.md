@@ -297,3 +297,16 @@ The owner asked for an eye with personality, like a pet. `src/client/intro/mood.
 | Surprised | It is woken up, or one of the owner's alerts goes off |
 
 **The moods never follow the news or a lookup.** An eye that looks worried about a result would be a threat score. They are for fun only, so screen readers are not told, and with reduced motion the eye stays as it is.
+
+## 48. Guest passes (2026-12-31)
+
+The owner asked for a way in for people without GitHub, with "a simple id". Darshan was built for one person, so this is deliberate and narrow.
+
+- **An id and a random code.** An id alone can be guessed by anyone who finds the site. The code has 100 random bits, which is too many to guess, so wrong tries need no counting. D1 holds only its SHA-256. It is shown once.
+- **The owner makes passes on System status**, for 7, 30 or 90 days, ten at most. The ids are in the database only: this repository is public.
+- **Guests get a list of allowed routes, and everything else is refused**, including routes added later. They can use pages, map feeds, markets, weather, searches and lookups. Alerts, the archive, AI, system status and passes are the owner's. AI is left out because the daily allowance is shared and the Mistral key is the owner's.
+- **Their own table and their own numbers.** Guest sessions are not in `sessions`, and their ids start above any number `GITHUB_OWNER_ID` accepts, so a mistake cannot make a guest the owner.
+- **Ending a pass works at once**, because the pass is checked on every request.
+- **A fourth public route**, `POST /auth/guest`. It accepts only forms the browser marks as same-origin. The usual check of `Origin` cannot be used: with `Referrer-Policy: no-referrer`, browsers send `Origin: null` with a form.
+
+What a guest could notice: lookups are cached for both, so a result's time can show that someone looked it up before. Guests also share the daily limits of the free sources.
