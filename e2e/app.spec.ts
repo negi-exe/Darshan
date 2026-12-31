@@ -195,7 +195,7 @@ test.describe("search", () => {
     await page.goto("/search");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.keyboard.press("/");
-    await expect(page.getByRole("textbox")).toBeFocused();
+    await expect(page.getByRole("combobox", { name: "Command or search" })).toBeFocused();
     await page.keyboard.type("hxxps://found[.]e2e-target[.]com/path");
     await page.keyboard.press("Enter");
     await page.getByRole("link", { name: "found.e2e-target.com" }).click();
@@ -218,10 +218,10 @@ test.describe("search", () => {
 
   test("explains what cannot be searched, and stays put", async ({ signedIn: page }) => {
     await page.goto("/search");
-    await page.getByRole("textbox").fill("192.168.1.1");
+    await page.getByRole("combobox", { name: "Command or search" }).fill("192.168.1.1");
     await page.getByRole("button", { name: "Go" }).click();
     await expect(page.getByRole("alert")).toContainText("reserved for a private network");
-    await expect(page.getByRole("textbox")).toBeFocused();
+    await expect(page.getByRole("combobox", { name: "Command or search" })).toBeFocused();
     await expect(page).toHaveURL(/\/search$/);
   });
 
@@ -288,8 +288,18 @@ test.describe("search", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   });
 
-  test("says when no source covers the search", async ({ signedIn: page }) => {
+  test("says whether a CVE is known to be exploited, without calling the rest safe", async ({ signedIn: page }) => {
+    const check = page.getByRole("region", { name: "CISA exploited vulnerabilities" });
+    await page.goto(`/results#${monitor.exploited.vulnerabilities[0]?.cveID}`);
+    await expect(check.getByText("Used by attackers")).toBeVisible();
+    await expect(check).toContainText("https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json");
     await page.goto("/results#CVE-2024-3094");
+    await expect(check.getByText("Not listed")).toBeVisible();
+    await expect(check).toContainText("That does not mean it is safe");
+  });
+
+  test("says when no source covers the search", async ({ signedIn: page }) => {
+    await page.goto("/results#d41d8cd98f00b204e9800998ecf8427e");
     await expect(page.getByText("No source in Darshan covers this kind of search yet")).toBeVisible();
   });
 });
@@ -376,8 +386,9 @@ test.describe("map", () => {
   test("shows a headline's text as text, and writes a briefing that links to its sources", async ({ page }) => {
     const sent: { items: { id: number; text: string }[] }[] = [];
     await page.route("**/api/briefing", (route) => {
+      if (route.request().method() === "GET") return route.fulfill({ json: { services: ["Test AI"] } });
       sent.push(route.request().postDataJSON() as (typeof sent)[number]);
-      return route.fulfill({ json: { points: [{ text: "A strong earthquake was <b>reported</b>.", sources: [1] }], dropped: 1, model: "test-model", writtenAt: new Date().toISOString(), remainingToday: 14 } });
+      return route.fulfill({ json: { points: [{ text: "A strong earthquake was <b>reported</b>.", sources: [1] }], dropped: 1, service: "Test AI", note: null, model: "test-model", writtenAt: new Date().toISOString(), remainingToday: 14 } });
     });
     await open(page);
     await page.getByRole("button", { name: "News" }).click();
@@ -419,6 +430,73 @@ test.describe("map", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     });
   }
+});
+
+test.describe("smart search", () => {
+  const box = (page: Page) => page.getByRole("combobox", { name: "Command or search" });
+  const start = async (page: Page, path: string) => {
+    await stubPrices(page);
+    await page.route("**/api/map/reports?*", (route) => route.fulfill({ status: 204 }));
+    await useSession(page, OWNER_SESSION);
+    await page.goto(path);
+    await expect(box(page)).toBeVisible();
+  };
+
+  test("suggests as you type, by keyboard and by mouse", async ({ page }) => {
+    await start(page, "/system");
+    await page.keyboard.press("/");
+    await page.keyboard.type("nvidia");
+    await expect(page.getByRole("option", { name: "Chart Nvidia (NVDA)" })).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map(({ id }) => id)).toEqual([]);
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("option", { name: "Chart Nvidia (NVDA)" })).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/chart\/NVDA$/);
+    await box(page).fill("japan");
+    await page.getByRole("option", { name: "Map Japan" }).click();
+    await expect(page).toHaveURL(/#lat=3\d\.\d+&lon=13\d\.\d+&zoom=4\.50/);
+  });
+
+  test("moves a map that is already open, and keeps its layers", async ({ page }) => {
+    await page.route("https://tiles.openfreemap.org/**", (route) => route.fulfill({ json: { version: 8, sources: {}, layers: [] }, headers: { "access-control-allow-origin": "*" } }));
+    await start(page, "/#lat=0&lon=0&zoom=2&range=24h&layers=quakes");
+    await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
+    await box(page).fill("japan");
+    await page.getByRole("option", { name: "Map Japan" }).click();
+    await expect(page).toHaveURL(/#lat=3\d\.\d+&lon=13\d\.\d+&zoom=4\.50&range=24h&layers=quakes$/);
+    await box(page).fill("volcanoes");
+    await page.getByRole("option", { name: "Map Only Volcanoes" }).click();
+    await expect(page).toHaveURL(/&zoom=4\.50&range=24h&layers=volcanoes$/);
+  });
+
+  test("searches the live data, says what it could not search, and answers a question from it", async ({ page }) => {
+    const sent: { question: string; items: unknown[] }[] = [];
+    await page.route("**/api/briefing", (route) => {
+      if (route.request().method() === "GET") return route.fulfill({ json: { services: ["Test AI"] } });
+      sent.push(route.request().postDataJSON() as (typeof sent)[number]);
+      return route.fulfill({ json: { points: [{ text: "Unrest was reported.", sources: [1] }], dropped: 0, service: "Test AI", note: null, model: "test-model", writtenAt: new Date().toISOString(), remainingToday: 9 } });
+    });
+    const urls: string[] = [];
+    page.on("request", (request) => urls.push(request.url()));
+    await start(page, "/system");
+    await box(page).fill("what happened at Kanlaon today?");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("what happened at Kanlaon today?");
+    const matches = page.getByRole("region", { name: "Matches" });
+    await expect(matches.getByText("1 found.")).toBeVisible();
+    await expect(matches.getByText("Disease outbreaks.")).toBeVisible();
+    await expect(matches.getByText("Not searched").first()).toBeVisible();
+    expect(sent).toEqual([]);
+    await page.getByRole("button", { name: "Ask the AI this" }).click();
+    await page.getByRole("article", { name: "AI answer" }).getByRole("button", { name: "Source 1" }).click();
+    expect(sent[0]).toMatchObject({ question: "what happened at Kanlaon today?", items: [{ id: 1 }] });
+    await expect(page.getByRole("region", { name: "Details" }).getByRole("link", { name: "Show on the map" })).toBeVisible();
+    expect(urls.filter((url) => /kanlaon/i.test(url))).toEqual([]);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map(({ id }) => id)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  });
 });
 
 test.describe("terminal", () => {

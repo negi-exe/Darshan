@@ -8,6 +8,7 @@ import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { Shell } from "./components/shell";
+import { FindPage } from "./find/find-page";
 import { queryClient } from "./lib/queries";
 import { ChartPage } from "./monitor/chart-page";
 import { HelpPage } from "./monitor/help-page";
@@ -36,6 +37,7 @@ createRoot(root).render(
             <Route path="chart/:symbol" element={<ChartPage />} />
             <Route path="help" element={<HelpPage />} />
             <Route path="search" element={<SearchPage />} />
+            <Route path="find" element={<FindPage />} />
             <Route path="results" element={<ResultsPage />} />
             <Route path="system" element={<SystemPage />} />
             <Route path="*" element={<NotFoundPage />} />

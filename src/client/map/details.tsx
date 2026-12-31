@@ -3,12 +3,20 @@ import { Link } from "react-router";
 import { detectIndicator } from "../../shared/indicator";
 import { describeAge, Time } from "../components/time";
 import { resultsLink } from "../lib/results-link";
-import { layerOf } from "./layers";
-import type { Selection } from "./world-map";
+import type { LayerId } from "./layers";
+import type { MapItem } from "./parse";
 
-export function Details({ selection: { layer, item }, onClose }: { selection: Selection; onClose: () => void }) {
-  const host = item.link && layer !== "bases" ? detectIndicator(new URL(item.link).hostname) : null;
-  const canLookUp = (layer === "reports" || layer === "headlines") && host?.ok;
+interface Props {
+  item: MapItem;
+  label: string;
+  /** Whether the link is to a news site, whose domain is worth looking up. */
+  canLookUp: boolean;
+  /** Adds a link to the item on the map. Leave out when already there. */
+  mapLayer?: LayerId | undefined;
+  onClose: () => void;
+}
+export function Details({ item, label, canLookUp, mapLayer, onClose }: Props) {
+  const host = item.link && canLookUp ? detectIndicator(new URL(item.link).hostname) : null;
   const heading = useRef<HTMLHeadingElement>(null);
   // Brings the details into view, and gives the place in the list back afterwards.
   useEffect(() => {
@@ -21,7 +29,7 @@ export function Details({ selection: { layer, item }, onClose }: { selection: Se
   return (
     <section aria-label="Details" className="border-b border-line">
       <div className="flex items-start justify-between gap-3 px-4 pt-3">
-        <p className="text-sm text-muted">{layer === "headlines" ? "News headline" : layerOf(layer).label}</p>
+        <p className="text-sm text-muted">{label}</p>
         <button type="button" onClick={onClose} className="min-h-8 border border-line px-2 text-sm text-accent hover:bg-accent-soft">Close</button>
       </div>
       <div className="px-4 pb-4">
@@ -34,7 +42,8 @@ export function Details({ selection: { layer, item }, onClose }: { selection: Se
         </dl>
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
           {item.link ? <a href={item.link} target="_blank" rel="noopener noreferrer" className="text-accent underline">Read at the source</a> : null}
-          {canLookUp ? <Link to={resultsLink(host.indicator)} className="text-accent underline">Look up {host.indicator.value}</Link> : null}
+          {item.at && mapLayer ? <Link to={`/#lat=${item.at.lat.toFixed(3)}&lon=${item.at.lon.toFixed(3)}&zoom=5.00&layers=${mapLayer}`} className="text-accent underline">Show on the map</Link> : null}
+          {host?.ok ? <Link to={resultsLink(host.indicator)} className="text-accent underline">Look up {host.indicator.value}</Link> : null}
         </p>
         <details className="mt-3 text-sm">
           <summary className="w-fit cursor-pointer text-accent hover:underline">Where this came from</summary>

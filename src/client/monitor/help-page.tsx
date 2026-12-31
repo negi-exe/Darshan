@@ -10,7 +10,7 @@ export function HelpPage() {
       <h1 className="text-2xl font-semibold">Codes and symbols</h1>
       <p className="mt-2 max-w-prose">
         Press <kbd className="border border-line px-1.5 font-mono text-xs">/</kbd> anywhere, type a code or symbol, and press Enter. Anything else, such as{" "}
-        <span className={code}>example.com</span> or <span className={code}>8.8.8.8</span>, is looked up.
+        <span className={code}>example.com</span> or <span className={code}>8.8.8.8</span>, is looked up. Places, topics and questions, such as “earthquakes in Japan”, search the live data. Suggestions appear as you type: choose one with the arrow keys.
       </p>
       <div className="mt-6 grid gap-8 lg:grid-cols-2">
         <section aria-labelledby="codes">

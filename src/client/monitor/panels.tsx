@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { INSTRUMENTS, type MarketGroup } from "../../shared/markets";
 import { apiFeed } from "../lib/api";
 import type { FeedId } from "../../shared/map";
@@ -37,17 +37,24 @@ export interface Panel {
   useData: () => PanelState;
 }
 
+function live<T>(key: string, minutes: number, load: (signal: AbortSignal) => Promise<T>) {
+  return queryOptions({
+    queryKey: ["panel", key],
+    queryFn: ({ signal }) => load(signal),
+    staleTime: minutes * 60_000,
+    refetchInterval: minutes * 60_000,
+    refetchOnWindowFocus: true,
+    retry: false,
+  });
+}
+/** Also used by the live search and by a CVE's page. */
+export const exploitedQuery = live("exploited", 60, async (signal) => data.parseExploited(await file("exploited", signal)));
+export const outbreaksQuery = live("outbreaks", 60, async (signal) => data.parseOutbreaks(await file("outbreaks", signal)));
+
 /** Ties what a panel loads to how it is shown, without losing the type in between. */
-function source<T>(key: string, minutes: number, load: (signal: AbortSignal) => Promise<T>, show: (value: T) => PanelView): () => PanelState {
+function source<T>(options: ReturnType<typeof live<T>>, show: (value: T) => PanelView): () => PanelState {
   return function useData() {
-    const query = useQuery({
-      queryKey: ["panel", key],
-      queryFn: ({ signal }) => load(signal),
-      staleTime: minutes * 60_000,
-      refetchInterval: minutes * 60_000,
-      refetchOnWindowFocus: true,
-      retry: false,
-    });
+    const query = useQuery(options);
     return { view: query.data === undefined ? undefined : show(query.data), error: query.error, isFetching: query.isFetching, updatedAt: query.dataUpdatedAt, retry: () => void query.refetch() };
   };
 }
@@ -108,7 +115,7 @@ export const PANELS: readonly Panel[] = [
     columns: [{ name: "Term" }, { name: "Yield", numeric: true }, { name: "1 day", numeric: true }, { name: "Since last month began", numeric: true }],
     about: "Daily par yields, published after US markets close. 100 bp (basis points) is one percentage point.",
     credit: { text: "US Department of the Treasury", url: "https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics" },
-    useData: source("yields", 60, async (signal) => data.parseYields(await Promise.all([one("yields-previous", signal), one("yields", signal)])), (yields) => ({
+    useData: source(live("yields", 60, async (signal) => data.parseYields(await Promise.all([one("yields-previous", signal), one("yields", signal)]))), (yields) => ({
       rows: yields?.rows ?? [], problems: [], empty: "The Treasury has published no yields for this month or last.",
       chart: yields ? <Chart points={yields.points} kind="line" height={90} name={`Yield by term, ${yields.day}. Terms are evenly spaced`} format={(number) => `${number.toFixed(2)}%`} /> : undefined,
     })),
@@ -118,59 +125,59 @@ export const PANELS: readonly Panel[] = [
     columns: [{ name: "Code" }, { name: "Currency", wide: true, fullOnly: true }, { name: "Per dollar", numeric: true }, { name: "1 day", numeric: true }, { name: "5 weeks", numeric: true }],
     about: "What one dollar buys. European Central Bank rates, once each working day.",
     credit: { text: "European Central Bank, through Frankfurter", url: "https://frankfurter.dev/v1/" },
-    useData: source("rates", 60, async (signal) => data.parseRates(await one("fx-rates", signal)), (rows) => ({ rows, problems: [], empty: "No rates have been published in the last five weeks." })),
+    useData: source(live("rates", 60, async (signal) => data.parseRates(await one("fx-rates", signal))), (rows) => ({ rows, problems: [], empty: "No rates have been published in the last five weeks." })),
   },
   quotes("EQ", "Shares", "stocks", "Tokens on Kraken that follow company shares. They are not the shares, and trade when exchanges are closed."),
   {
     code: "TOP", title: "News headlines", group: "world", columns: [{ name: "UTC" }, { name: "Headline", wide: true }, { name: "Outlet" }],
     about: "English headlines from the newest quarter-hour that match a list of security and disaster words.",
     credit: { text: "GDELT Project", url: "https://www.gdeltproject.org/" },
-    useData: source("news", 10, loadHeadlines, ({ items, problems }) => ({ problems, empty: "No headline in the newest quarter-hour matched.", rows: [...items].sort(newest).map((item) => data.itemRow(item, [clock(item.time), item.title, value(item, "Published by")])) })),
+    useData: source(live("news", 10, loadHeadlines), ({ items, problems }) => ({ problems, empty: "No headline in the newest quarter-hour matched.", rows: [...items].sort(newest).map((item) => data.itemRow(item, [clock(item.time), item.title, value(item, "Published by")])) })),
   },
   {
     code: "ALRT", title: "Serious events", group: "world", columns: [{ name: "UTC" }, { name: "Event", wide: true }, { name: "Source" }],
     about: "Orange and red disaster alerts, earthquakes from magnitude 4.5, new volcanic activity and extreme US weather, newest first.",
     credit: { text: "GDACS, USGS, Smithsonian, NWS", url: "https://www.gdacs.org/" },
-    useData: source("alerts", 3, loadAlerts, ({ items, problems }) => ({ problems, empty: "None of the sources has a serious event now.", rows: [...items].sort(newest).map((item) => data.itemRow(item, [clock(item.time), item.title, item.sourceName], item.id.split(" ")[0])) })),
+    useData: source(live("alerts", 3, loadAlerts), ({ items, problems }) => ({ problems, empty: "None of the sources has a serious event now.", rows: [...items].sort(newest).map((item) => data.itemRow(item, [clock(item.time), item.title, item.sourceName], item.id.split(" ")[0])) })),
   },
   {
     code: "KEV", title: "Exploited vulnerabilities", group: "world", columns: [{ name: "Added" }, { name: "CVE" }, { name: "Product", wide: true }],
     about: "Vulnerabilities that attackers are known to use. The newest 200.",
     credit: { text: "CISA", url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog" },
-    useData: source("exploited", 60, async (signal) => data.parseExploited(await one("exploited", signal)), ({ rows, skipped }) => ({ rows, problems: skippedNote(skipped), empty: "The catalog is empty." })),
+    useData: source(exploitedQuery, ({ rows, skipped }) => ({ rows: rows.slice(0, 200), problems: skippedNote(skipped), empty: "The catalog is empty." })),
   },
   {
     code: "NETS", title: "Internet disruption", group: "world", columns: [{ name: "Since, UTC" }, { name: "Country", wide: true }, { name: "Signal" }],
     about: "Countries where a measured signal is below normal now. A small drop is often routine.",
     credit: { text: "IODA, Georgia Institute of Technology", url: "https://ioda.inetintel.cc.gatech.edu/" },
-    useData: source("internet", 10, (signal) => loadInternet("7d", signal), ({ items, problems }) => ({ problems, empty: "No country has a signal below normal in the last 3 days’ alerts.", rows: [...items].sort((a, b) => b.weight - a.weight || newest(a, b)).map((item) => data.itemRow(item, [clock(item.time), item.title, value(item, "Signal")], "internet")) })),
+    useData: source(live("internet", 10, (signal) => loadInternet("7d", signal)), ({ items, problems }) => ({ problems, empty: "No country has a signal below normal in the last 3 days’ alerts.", rows: [...items].sort((a, b) => b.weight - a.weight || newest(a, b)).map((item) => data.itemRow(item, [clock(item.time), item.title, value(item, "Signal")], "internet")) })),
   },
   {
     code: "WX", title: "US weather warnings", group: "world", columns: [{ name: "Issued, UTC" }, { name: "Warning", wide: true }, { name: "Severity" }],
     about: "Severe and extreme warnings in force in the United States.",
     credit: { text: "US National Weather Service", url: "https://www.weather.gov/" },
-    useData: source("weather", 5, async (signal) => finish([parse.parseWeather(await one("weather-us", signal))]), ({ items, problems }) => ({ problems, empty: "No severe or extreme warning is in force.", rows: [...items].sort((a, b) => b.weight - a.weight || newest(a, b)).map((item) => data.itemRow(item, [clock(item.time), item.title, value(item, "Severity")], "weather")) })),
+    useData: source(live("weather", 5, async (signal) => finish([parse.parseWeather(await one("weather-us", signal))])), ({ items, problems }) => ({ problems, empty: "No severe or extreme warning is in force.", rows: [...items].sort((a, b) => b.weight - a.weight || newest(a, b)).map((item) => data.itemRow(item, [clock(item.time), item.title, value(item, "Severity")], "weather")) })),
   },
   {
     code: "DON", title: "Disease outbreaks", group: "world", columns: [{ name: "Published" }, { name: "Outbreak", wide: true }],
     about: "World Health Organization outbreak notices, newest 30.",
     credit: { text: "World Health Organization", url: "https://www.who.int/emergencies/disease-outbreak-news" },
-    useData: source("outbreaks", 60, async (signal) => data.parseOutbreaks(await one("outbreaks", signal)), ({ rows, skipped }) => ({ rows, problems: skippedNote(skipped), empty: "No outbreak notices were returned." })),
+    useData: source(outbreaksQuery, ({ rows, skipped }) => ({ rows, problems: skippedNote(skipped), empty: "No outbreak notices were returned." })),
   },
   {
     code: "SPWX", title: "Space weather", group: "world", columns: [{ name: "Scale, 0 to 5", wide: true }, { name: "Now" }, { name: "Tomorrow" }],
     about: "Storms on the sun can disturb radio, satellites and power grids. A Kp of 5 or more is a geomagnetic storm.",
     credit: { text: "NOAA Space Weather Prediction Center", url: "https://www.swpc.noaa.gov/" },
-    useData: source("space", 5, async (signal) => {
+    useData: source(live("space", 5, async (signal) => {
       const [scales, kp] = await Promise.all([one("space-scales", signal), one("space-kp", signal)]);
       return { rows: data.parseSpaceScales(scales), points: data.parseKp(kp) };
-    }, ({ rows, points }) => ({ rows, problems: [], empty: "", chart: <Chart points={points} kind="bars" height={70} min={0} max={9} name="Kp index, every 3 hours" format={(number) => number.toFixed(1)} /> })),
+    }), ({ rows, points }) => ({ rows, problems: [], empty: "", chart: <Chart points={points} kind="bars" height={70} min={0} max={9} name="Kp index, every 3 hours" format={(number) => number.toFixed(1)} /> })),
   },
   {
     code: "LNCH", title: "Rocket launches", group: "world", columns: [{ name: "Planned, UTC" }, { name: "Mission", wide: true }, { name: "Status" }],
     about: "The next 25 launches. Dates often move.",
     credit: { text: "The Space Devs, Launch Library 2", url: "https://thespacedevs.com/llapi" },
-    useData: source("launches", 60, async (signal) => finish([parse.parseLaunches(await one("launches", signal))]), ({ items, problems }) => ({ problems, empty: "No launches are planned.", rows: items.map((item) => data.itemRow(item, [value(item, "Planned for").slice(5, 16), item.title, value(item, "Status")], "launches")) })),
+    useData: source(live("launches", 60, async (signal) => finish([parse.parseLaunches(await one("launches", signal))])), ({ items, problems }) => ({ problems, empty: "No launches are planned.", rows: items.map((item) => data.itemRow(item, [value(item, "Planned for").slice(5, 16), item.title, value(item, "Status")], "launches")) })),
   },
 ];
 

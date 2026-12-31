@@ -1,16 +1,16 @@
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useLocation } from "react-router";
 import { StatusLabel } from "../components/status";
 import { describeAge } from "../components/time";
 import { ApiError } from "../lib/api";
 import { Briefing, chooseItems } from "./briefing";
 import { Details } from "./details";
-import { inRange, LAYER_IDS, layerOf, loadHeadlines, loadLayer, RANGES, type LayerId, type Range } from "./layers";
+import { headlinesQuery, inRange, LAYER_IDS, layerOf, layerQuery, RANGES, type LayerId, type Range } from "./layers";
 import type { MapItem } from "./parse";
 import { readView, REGIONS, writeView, type View } from "./view";
 import { WorldMap, type Bounds, type Selection } from "./world-map";
 
-const MINUTE_MS = 60_000;
 const LIST_LENGTH = 100;
 const TABS = { events: "Events", news: "News", briefing: "AI briefing" } as const;
 type Tab = keyof typeof TABS;
@@ -40,34 +40,23 @@ export default function MapPage() {
   const [inView, setInView] = useState(false);
   const dark = useSyncExternalStore(subscribeToTheme, isDark);
 
-  const save = (next: Partial<View>) => {
-    window.history.replaceState(window.history.state, "", writeView({ ...position, range, layers, ...next }));
-  };
+  // A link or a command while the map is open moves it. What the link leaves out stays as it is.
+  const { key } = useLocation();
+  const [followed, setFollowed] = useState(key);
+  if (key !== followed) {
+    setFollowed(key);
+    const asked = new URLSearchParams(window.location.hash.slice(1));
+    const view = readView(window.location.hash);
+    if (asked.has("lat")) setTarget({ lat: view.lat, lon: view.lon, zoom: view.zoom });
+    if (asked.has("layers")) setLayers(view.layers);
+    if (asked.has("range")) setRange(view.range);
+  }
+  useEffect(() => {
+    window.history.replaceState(window.history.state, "", writeView({ ...position, range, layers }));
+  }, [key, position, range, layers]);
 
-  const queries = useQueries({
-    queries: LAYER_IDS.map((id) => {
-      const { refreshMinutes } = layerOf(id);
-      return {
-        // Only earthquakes use another file for another range.
-        queryKey: ["map", id, id === "quakes" && range === "30d" ? "month" : "week"],
-        queryFn: ({ signal }: { signal: AbortSignal }) => loadLayer(id, range, signal),
-        enabled: layers.includes(id),
-        staleTime: refreshMinutes ? refreshMinutes * MINUTE_MS : Infinity,
-        refetchInterval: refreshMinutes ? refreshMinutes * MINUTE_MS : (false as const),
-        refetchOnWindowFocus: true,
-        retry: false,
-        placeholderData: keepPreviousData,
-      };
-    }),
-  });
-  const headlines = useQuery({
-    queryKey: ["map", "headlines"],
-    queryFn: ({ signal }) => loadHeadlines(signal),
-    enabled: tab !== "events",
-    staleTime: 15 * MINUTE_MS,
-    refetchInterval: 15 * MINUTE_MS,
-    retry: false,
-  });
+  const queries = useQueries({ queries: LAYER_IDS.map((id) => ({ ...layerQuery(id, range), enabled: layers.includes(id), placeholderData: keepPreviousData })) });
+  const headlines = useQuery({ ...headlinesQuery, enabled: tab !== "events" });
 
   const updated = queries.map((query) => query.dataUpdatedAt).join();
   // The time of the newest answer, so the list changes when data arrives and not on every render.
@@ -94,8 +83,6 @@ export default function MapPage() {
   const onMove = useCallback((next: Pick<View, "lat" | "lon" | "zoom">, nextBounds: Bounds) => {
     setPosition(next);
     setBounds(nextBounds);
-    const current = readView(window.location.hash);
-    window.history.replaceState(window.history.state, "", writeView({ ...current, ...next }));
   }, []);
   const onSelect = useCallback((layer: LayerId, id: string) => {
     const item = shown[layer].find((candidate) => candidate.id === id);
@@ -109,7 +96,6 @@ export default function MapPage() {
   const toggle = (id: LayerId) => {
     const next = layers.includes(id) ? layers.filter((layer) => layer !== id) : LAYER_IDS.filter((layer) => layer === id || layers.includes(layer));
     setLayers(next);
-    save({ layers: next });
     if (selected?.layer === id) setSelected(undefined);
   };
 
@@ -121,7 +107,7 @@ export default function MapPage() {
         <fieldset className="flex flex-wrap items-center gap-1">
           <legend className="sr-only">Time range</legend>
           {(Object.keys(RANGES) as Range[]).map((id) => (
-            <Choice key={id} pressed={range === id} onClick={() => { setRange(id); save({ range: id }); }}>{RANGES[id]}</Choice>
+            <Choice key={id} pressed={range === id} onClick={() => { setRange(id); }}>{RANGES[id]}</Choice>
           ))}
         </fieldset>
         <label className="flex items-center gap-2 text-sm text-muted">
@@ -171,7 +157,7 @@ export default function MapPage() {
         </div>
 
         <aside aria-label="Reports" className="order-2 min-h-0 overflow-y-auto border-line bg-panel max-lg:border-t lg:order-3 lg:border-l">
-          {selected ? <Details key={`${selected.layer} ${selected.item.id}`} selection={selected} onClose={() => { setSelected(undefined); }} /> : null}
+          {selected ? <Details key={`${selected.layer} ${selected.item.id}`} item={selected.item} label={selected.layer === "headlines" ? "News headline" : layerOf(selected.layer).label} canLookUp={selected.layer === "reports" || selected.layer === "headlines"} onClose={() => { setSelected(undefined); }} /> : null}
           <div role="group" aria-label="Show" className="sticky top-0 z-1 flex gap-1 border-b border-line bg-panel px-3 py-2">
             {(Object.keys(TABS) as Tab[]).map((id) => <Choice key={id} pressed={tab === id} onClick={() => { setTab(id); }}>{TABS[id]}</Choice>)}
           </div>

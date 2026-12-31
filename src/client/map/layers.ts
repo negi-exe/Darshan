@@ -1,3 +1,4 @@
+import { queryOptions } from "@tanstack/react-query";
 import { recentSlices, type FeedId } from "../../shared/map";
 import { apiFeed, ApiError, ownFile } from "../lib/api";
 import * as parse from "./parse";
@@ -214,3 +215,25 @@ export async function loadLayer(id: LayerId, range: Range, signal: AbortSignal):
   seen.set(key, times);
   return { ...data, fresh: new Set([...times].filter(([, time]) => now - time < NEW_FOR_MS).map(([item]) => item)) };
 }
+
+const MINUTE_MS = 60_000;
+/** Shared by the map and the live search, so neither asks twice. */
+export const layerQuery = (id: LayerId, range: Range) => {
+  const { refreshMinutes } = layerOf(id);
+  return queryOptions({
+    // Only earthquakes use another file for another range.
+    queryKey: ["map", id, id === "quakes" && range === "30d" ? "month" : "week"],
+    queryFn: ({ signal }) => loadLayer(id, range, signal),
+    staleTime: refreshMinutes ? refreshMinutes * MINUTE_MS : Infinity,
+    refetchInterval: refreshMinutes ? refreshMinutes * MINUTE_MS : (false as const),
+    refetchOnWindowFocus: true,
+    retry: false,
+  });
+};
+export const headlinesQuery = queryOptions({
+  queryKey: ["map", "headlines"],
+  queryFn: ({ signal }) => loadHeadlines(signal),
+  staleTime: 15 * MINUTE_MS,
+  refetchInterval: 15 * MINUTE_MS,
+  retry: false,
+});

@@ -37,8 +37,9 @@ Read before planning work:
 - **Never register a route or middleware above the sign-in check in `app.ts`.** The only exceptions are the three in `src/worker/auth/routes.ts`: start, callback and the sign-in page's stylesheet.
 - `src/worker/auth/` is the only code that knows how sign-in works. The rest of the app sees `c.var.identity`.
 - `src/worker/sources/`: `run.ts` handles cache, limits and failures for every source; `http.ts` is the only way out to the internet and enforces each source's hostnames; `registry.ts` lists the sources; one folder per source.
-- `src/worker/map/feeds.ts` lists the map's feeds. `routes/map.ts` passes them through unread; `src/client/map/parse.ts` checks and parses them in the browser. `routes/briefing.ts` is the only code that calls Workers AI.
+- `src/worker/map/feeds.ts` lists the map's feeds. `routes/map.ts` passes them through unread; `src/client/map/parse.ts` checks and parses them in the browser. `routes/briefing.ts` checks AI answers, and `ai.ts` is the only code that calls Mistral or Workers AI.
 - `src/client/monitor/panels.tsx` defines the terminal's panels, `monitor/data.ts` parses them, `lib/commands.ts` lists the command codes, and `src/shared/markets.ts` the instruments the Worker may ask prices for.
+- `src/client/find/suggest.ts` turns typed text into suggestions and decides what Enter does. `find/match.ts` searches the live data.
 - `src/client/map/layers.ts` defines the map layers. `public/map/sites.json` comes from `npm run map:sites`; do not edit it by hand.
 - `src/shared/indicator.ts` recognises what was typed. The browser and the Worker both use it.
 - `src/shared/api.ts` holds the Zod schemas used by both sides. The client checks every response with them.

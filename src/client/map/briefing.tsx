@@ -1,7 +1,8 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { briefingSchema, type BriefingRequest } from "../../shared/map";
-import { describeAge, Time } from "../components/time";
+import { AiPoints } from "../components/ai-points";
 import { ApiError, apiAsk } from "../lib/api";
+import { aiQuery } from "../lib/queries";
 import type { LayerId } from "./layers";
 import type { MapItem } from "./parse";
 import type { Selection } from "./world-map";
@@ -40,12 +41,13 @@ export function Briefing({ choices, waiting, onSelect }: { choices: Selection[];
     },
   });
   const { data, error, isPending } = briefing;
+  const services = useQuery(aiQuery).data?.services ?? [];
 
   return (
     <div className="px-4 py-3">
       <p className="text-sm text-muted">
-        An AI model summarizes what the map’s sources reported in the last 24 hours. It can be wrong, so open the numbered sources. Titles go to
-        Cloudflare Workers AI, never your searches.
+        An AI model summarizes what the map’s sources reported in the last 24 hours. It can be wrong, so open the numbered sources. Titles go to{" "}
+        {services.length > 0 ? services.join(", or if that fails to ") : "the AI service"}. Your searches are not included.
       </p>
       <button
         type="button"
@@ -60,28 +62,7 @@ export function Briefing({ choices, waiting, onSelect }: { choices: Selection[];
         {error ? <p className="border-l-4 border-bad pl-3">{error instanceof ApiError ? error.message : "The briefing could not be written."}</p> : null}
       </div>
       {data ? (
-        <article aria-label="AI briefing">
-          <p className="text-sm font-medium">Written by AI, {describeAge(data.answer.writtenAt)}. Not checked by a person.</p>
-          <ul className="mt-2 space-y-3">
-            {data.answer.points.map((point, index) => (
-              <li key={index} className="border-l-2 border-line pl-3">
-                {point.text}{" "}
-                {point.sources.map((id) => {
-                  const source = data.used[id - 1];
-                  return source ? (
-                    <button key={id} type="button" onClick={() => { onSelect(source); }} title={source.item.title} className="mx-0.5 min-h-6 min-w-6 border border-line px-1 text-xs text-accent hover:bg-accent-soft">
-                      <span className="sr-only">Source </span>{id}
-                    </button>
-                  ) : null;
-                })}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-3 text-xs text-muted">
-            {data.answer.dropped > 0 ? `${data.answer.dropped} left out because they named no source. ` : ""}
-            Model <span className="font-mono wrap-anywhere">{data.answer.model}</span>, <Time iso={data.answer.writtenAt} />. {data.answer.remainingToday} left today.
-          </p>
-        </article>
+        <AiPoints label="AI briefing" answer={data.answer} titles={data.used.map(({ item }) => item.title)} onSource={(index) => { const source = data.used[index]; if (source) onSelect(source); }} />
       ) : null}
     </div>
   );

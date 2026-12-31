@@ -4,11 +4,13 @@ A passive OSINT workbench for one analyst. It runs on one Cloudflare Worker with
 
 **Built so far (phases 1 to 4):** GitHub sign-in, a live world map with AI briefings, a monitor with 15 live panels, price charts, and search with two sources: DNS records and RDAP registration data. No cases, graph or reports yet. [SOURCES.md](SOURCES.md) has each source's terms and limits.
 
-Every page has a command line. Press `/`, type a code or symbol and press Enter: `MON` opens the monitor, `MKT` the markets, `NVDA` or `BTC` a price chart, and `HELP` the full list. Anything else is looked up. Fund and share prices are for tokens that follow them, not exchange prices.
+Every page has a command line. Press `/`, type a code or symbol and press Enter: `MON` opens the monitor, `MKT` the markets, `NVDA` or `BTC` a price chart, and `HELP` the full list. Domains and other indicators are looked up. Fund and share prices are for tokens that follow them, not exchange prices.
 
 The map has 16 layers: reported fighting, recorded conflict, earthquakes, storms and fires, disaster alerts, US weather warnings, volcanoes, internet disruption, military aircraft, Baltic Sea ships, road cameras in Finland, London and Singapore, straits, nuclear plants, military bases, launch sites and upcoming launches. Pages update by themselves. Click a dot or a list entry for its source and raw value. The address keeps your view, so you can bookmark it.
 
-AI briefings use Cloudflare Workers AI, which is free up to a daily limit. They work only on the deployed site, 15 times a day.
+The search box suggests as you type and forgives one wrong letter. Try `nvidia`, `earthquakes in Japan` or `what happened in Sudan today?`. Words and questions search everything the map and monitor have loaded. On that page, **Ask the AI this** answers from the matches, with a link to every source it used.
+
+AI answers use Cloudflare Workers AI, which is free up to a daily limit and works only on the deployed site. To use Mistral first, see [Add Mistral](#add-mistral-optional).
 
 Domains, IP addresses, AS numbers, URLs, hashes, CVEs and organizations are recognised, including defanged ones like `example[.]com`. Only domains, IP addresses and AS numbers have sources so far.
 
@@ -79,6 +81,20 @@ Your GitHub account is now the key to Darshan, so turn on two-factor authenticat
 | This GitHub account does not have access to Darshan | You signed in with another GitHub account, or `GITHUB_OWNER_ID` is not your numeric id. |
 | Your sign-in could not be checked | GitHub or the database did not answer, or the client id or secret is wrong. `npx wrangler tail` says which. |
 | GitHub says the `redirect_uri` is wrong | The callback URL in the GitHub app does not match this address exactly. |
+
+## Add Mistral (optional)
+
+You need a Mistral plan that includes API use. Free mode does not.
+
+1. In [Mistral's admin panel](https://admin.mistral.ai/subscription), check that **pay-as-you-go is off**. Use then stops at your allowance and never bills. Under Privacy, turn off training on API data if you want.
+2. Create a key at [console.mistral.ai/api-keys](https://console.mistral.ai/api-keys). Never put it in a file that Git tracks, or in a chat.
+3. Give it to the Worker. It takes effect at once, with no new deploy:
+
+   ```sh
+   npx wrangler secret put MISTRAL_API_KEY
+   ```
+
+Every answer names the service that wrote it. If Mistral fails, Cloudflare answers and the page says why. To stop using Mistral, run `npx wrangler secret delete MISTRAL_API_KEY`.
 
 ## Commands
 

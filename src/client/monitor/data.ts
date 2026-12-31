@@ -193,7 +193,7 @@ export function parseExploited(file: FeedFile): { rows: Row[]; skipped: number; 
   const { rows, skipped } = checkRows(vulnerabilities, exploited);
   return {
     skipped, total: rows.length,
-    rows: rows.sort((a, b) => b.dateAdded.localeCompare(a.dateAdded)).slice(0, 200).map((row) => ({
+    rows: rows.sort((a, b) => b.dateAdded.localeCompare(a.dateAdded)).map((row) => ({
       id: row.cveID, title: row.vulnerabilityName, cells: [row.dateAdded, row.cveID, row.product.startsWith(row.vendorProject) ? row.product : `${row.vendorProject} ${row.product}`],
       facts: facts(["What it is", row.shortDescription], ["US agencies must fix by", row.dueDate], ["Used in ransomware", row.knownRansomwareCampaignUse]),
       link: `https://nvd.nist.gov/vuln/detail/${row.cveID}`, ...from(file), raw: row,

@@ -3,7 +3,10 @@ import { sessionSchema, systemStatusSchema } from "../../shared/api";
 import type { Indicator } from "../../shared/indicator";
 import { lookupResponseSchema, sourceListSchema } from "../../shared/lookup";
 import { loadQuotes } from "../monitor/data";
-import { ApiError, apiAsk, apiGet } from "./api";
+import { parsePlaces } from "../find/suggest";
+import { aiInfoSchema } from "../../shared/map";
+import { readFeed } from "../map/read";
+import { ApiError, apiAsk, apiGet, ownFile } from "./api";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -23,6 +26,19 @@ export const quotesQuery = queryOptions({
   refetchInterval: 20_000,
   refetchOnWindowFocus: true,
   retry: false,
+});
+
+/** Countries, for suggestions. */
+export const placesQuery = queryOptions({
+  queryKey: ["places"],
+  queryFn: async ({ signal }) => parsePlaces(await readFeed(await ownFile("/map/sites.json", signal))),
+  staleTime: Infinity,
+});
+
+export const aiQuery = queryOptions({
+  queryKey: ["ai"],
+  queryFn: ({ signal }) => apiGet("/api/briefing", aiInfoSchema, signal),
+  staleTime: Infinity,
 });
 
 export const sessionQuery = queryOptions({
