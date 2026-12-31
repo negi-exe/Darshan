@@ -1,0 +1,281 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test as base, type Page } from "@playwright/test";
+import { OTHER_SESSION, OWNER_LOGIN, OWNER_SESSION } from "./settings.mjs";
+
+const COOKIE = "__Host-darshan-session";
+const cookie = (session: string) => ({ headers: { Cookie: `${COOKIE}=${session}` } });
+// Browsers accept __Host- cookies only from https addresses, except when localhost itself sets them.
+const useSession = (page: Page, session: string) =>
+  page.context().addCookies([{ name: COOKIE, value: session, url: "https://localhost", secure: true, httpOnly: true, sameSite: "Lax" }]);
+
+/** Fails the test if the browser reports an error, including anything the CSP blocks. */
+const test = base.extend<{ signedIn: Page }>({
+  signedIn: async ({ page }, use) => {
+    const problems: string[] = [];
+    page.on("console", (message) => {
+      if (message.type() === "error") problems.push(message.text());
+    });
+    page.on("pageerror", (error) => problems.push(error.message));
+    await useSession(page, OWNER_SESSION);
+    await use(page);
+    expect(problems).toEqual([]);
+  },
+});
+
+test.describe("signed out", () => {
+  for (const path of ["/", "/system", "/index.html", "/theme.js", "/favicon.svg", "/api/session", "/api/system", "/api/unknown", "/auth/unknown", "/results", "/api/sources"]) {
+    test(`cannot reach ${path}`, async ({ request }) => {
+      const response = await request.get(path);
+      expect(response.status()).toBe(401);
+      expect(await response.text()).not.toContain("<script");
+    });
+  }
+
+  test("cannot fetch the app's own script files", async ({ request }) => {
+    const html = await (await request.get("/", cookie(OWNER_SESSION))).text();
+    const script = /src="(\/assets\/[^"]+\.js)"/.exec(html)?.[1];
+    expect(script).toBeTruthy();
+    expect((await request.get(script ?? "")).status()).toBe(401);
+  });
+
+  test("another signed-in person is refused", async ({ request }) => {
+    expect((await request.get("/", cookie(OTHER_SESSION))).status()).toBe(403);
+  });
+});
+
+/**
+ * Plays GitHub's authorization page. Playwright cannot intercept the redirect to github.com,
+ * so this makes the real /auth/start request and swaps only where the browser goes next.
+ * The stand-in in server.mjs then checks the PKCE verifier against the challenge.
+ */
+async function answerAsGitHub(page: Page, answer: (sent: URLSearchParams) => Record<string, string>) {
+  await page.route("**/auth/start", async (route) => {
+    const response = await route.fetch({ maxRedirects: 0 });
+    const target = new URL(response.headers().location ?? "");
+    expect(target.origin + target.pathname).toBe("https://github.com/login/oauth/authorize");
+    const next = new URL(target.searchParams.get("redirect_uri") ?? "");
+    next.search = new URLSearchParams({ state: target.searchParams.get("state") ?? "", ...answer(target.searchParams) }).toString();
+    await route.fulfill({ response, headers: { ...response.headers(), location: next.href } });
+  });
+}
+const codeFor = (who: string) => (sent: URLSearchParams) => ({ code: `${who}.${sent.get("code_challenge") ?? ""}` });
+
+test("the owner signs in with GitHub, then signs out", async ({ page }) => {
+  await answerAsGitHub(page, codeFor("owner"));
+  expect((await page.goto("/"))?.status()).toBe(401);
+  await page.getByRole("link", { name: "Sign in with GitHub" }).click();
+  await expect(page.getByRole("heading", { name: "Search", exact: true })).toBeVisible();
+  const session = (await page.context().cookies()).find(({ name }) => name === COOKIE);
+  expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax", path: "/" });
+  expect(await page.evaluate(() => document.cookie)).toBe("");
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("link", { name: "Sign in with GitHub" })).toBeVisible();
+  expect((await page.context().cookies()).map(({ name }) => name)).not.toContain(COOKIE);
+  expect((await page.request.get("/api/session", cookie(session?.value ?? ""))).status()).toBe(401);
+});
+
+test("another GitHub user cannot sign in", async ({ page }) => {
+  await answerAsGitHub(page, codeFor("other"));
+  await page.goto("/");
+  await page.getByRole("link", { name: "Sign in with GitHub" }).click();
+  await expect(page.getByText("This GitHub account does not have access to Darshan.")).toBeVisible();
+  expect(await page.context().cookies()).toEqual([]);
+});
+
+test("a code stolen from another attempt is refused", async ({ page }) => {
+  await answerAsGitHub(page, () => ({ code: `owner.${"x".repeat(43)}` }));
+  await page.goto("/");
+  await page.getByRole("link", { name: "Sign in with GitHub" }).click();
+  await expect(page.getByText("That sign-in attempt expired. Sign in again.")).toBeVisible();
+  expect(await page.context().cookies()).toEqual([]);
+});
+
+for (const theme of ["light", "dark"] as const) {
+  test(`the sign-in page is styled and accessible in the ${theme} theme`, async ({ page }) => {
+    const problems: string[] = [];
+    // The browser logs the page's own 401 as an error. Anything else, such as a CSP block, is a problem.
+    page.on("console", (message) => {
+      if (message.type() === "error" && !message.text().includes("401")) problems.push(message.text());
+    });
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/");
+    await expect(page.getByRole("main")).toHaveCSS("border-top-width", "1px");
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(violations.map((violation) => violation.id)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    expect(problems).toEqual([]);
+    await page.screenshot({ path: `.tmp/shots/${test.info().project.name}-sign-in-${theme}.png`, fullPage: true });
+  });
+}
+
+test("shows the owner and a migrated database", async ({ signedIn: page }) => {
+  await page.goto("/system");
+  await expect(page.getByRole("heading", { name: "System status" })).toBeVisible();
+  await expect(page.getByText("Protected")).toBeVisible();
+  await expect(page.getByText("Up to date")).toBeVisible();
+  await expect(page.getByText("0006_source_limits.sql")).toBeVisible();
+  await expect(page.getByText(OWNER_LOGIN).first()).toBeVisible();
+});
+
+test("loads fonts from this site only", async ({ signedIn: page }) => {
+  const hosts = new Set<string>();
+  page.on("request", (request) => hosts.add(new URL(request.url()).host));
+  await page.goto("/system");
+  await expect(page.getByText("Up to date")).toBeVisible();
+  expect(await page.evaluate(async () => { await document.fonts.ready; return ['Sans', 'Mono'].every((face) => [...document.fonts].some((font) => font.family.includes('IBM Plex ' + face) && font.status === 'loaded')); })).toBe(true);
+  expect([...hosts]).toEqual([new URL(page.url()).host]);
+});
+
+test("remembers the chosen theme", async ({ signedIn: page }) => {
+  await page.goto("/system");
+  await page.getByLabel("Theme").selectOption("dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByLabel("Theme")).toHaveValue("dark");
+});
+
+for (const theme of ["light", "dark"] as const) {
+  test(`has no detectable accessibility problems in the ${theme} theme`, async ({ signedIn: page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/system");
+    await expect(page.getByText("Up to date")).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(violations.map((violation) => violation.id)).toEqual([]);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBe(0);
+    await page.screenshot({ path: `.tmp/shots/${test.info().project.name}-${theme}.png`, fullPage: true });
+  });
+}
+
+test("says so when the session has ended, and does not pretend the data is empty", async ({ page }) => {
+  await useSession(page, OWNER_SESSION);
+  await page.route("**/api/**", (route) => route.fulfill({ status: 401, json: { error: { code: "signed_out", message: "x", requestId: "r" } } }));
+  await page.goto("/system");
+  await expect(page.getByRole("alert")).toContainText("Your session has ended");
+  await expect(page.getByRole("button", { name: "Reload to sign in" })).toBeVisible();
+  await page.screenshot({ path: `.tmp/shots/${test.info().project.name}-signed-out.png`, fullPage: true });
+});
+
+test("an unknown address gets a real answer", async ({ signedIn: page }) => {
+  await page.goto("/no-such-page");
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+});
+
+test.describe("search", () => {
+  const RETRIEVED = "2026-01-02T03:04:05.000Z";
+  const finding = (title: string, value: string) => ({ title, value, sourceName: "Test source", sourceUrl: "https://source.example/q", retrievedAt: RETRIEVED, raw: { value } });
+  const answer = { status: "ok", findings: [finding("A", "192.0.2.1")], retrievedAt: RETRIEVED, sourceUrl: "https://source.example/q", warnings: [], notes: [], cached: false, stale: null };
+  const source = (id: string, over = {}) => ({ id, name: `Source ${id}`, description: "d", accepts: ["domain"], configured: true, manualOnly: false, termsUrl: "https://source.example/", linksOpen: true, ...over });
+  const panel = (page: Page, id: string) => page.getByRole("region", { name: `Source ${id}` });
+  /** Replaces our own API's answers, to reach states a real source rarely shows. */
+  const serve = async (page: Page, sources: Record<string, object>, over: Record<string, object> = {}) => {
+    await page.route("**/api/sources", (route) => route.fulfill({ json: { sources: Object.keys(sources).map((id) => source(id, over[id])) } }));
+    await page.route("**/api/lookup/*", (route) => route.fulfill({ json: sources[new URL(route.request().url()).pathname.split("/").at(-1) ?? ""] ?? {} }));
+  };
+
+  test("finds DNS records through the real Worker, and keeps the search out of every address", async ({ signedIn: page }) => {
+    const urls: string[] = [];
+    page.on("request", (request) => urls.push(request.url()));
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.keyboard.press("/");
+    await expect(page.getByRole("textbox")).toBeFocused();
+    await page.keyboard.type("hxxps://found[.]e2e-target[.]com/path");
+    await page.keyboard.press("Enter");
+    await page.getByRole("link", { name: "found.e2e-target.com" }).click();
+    const dns = page.getByRole("region", { name: "Cloudflare DNS" });
+    await expect(dns.getByText("198.51.100.7", { exact: true })).toBeVisible();
+    await expect(dns.getByRole("status")).toContainText("1 finding");
+    await dns.getByText("Source of A").click();
+    await expect(dns.getByText("https://cloudflare-dns.com/dns-query?name=found.e2e-target.com&type=A")).toBeVisible();
+    await expect(dns.getByRole("link")).toHaveCount(0);
+    const rdap = page.getByRole("region", { name: "RDAP" });
+    await expect(rdap.getByText("Example Registrar (IANA 292)", { exact: true })).toBeVisible();
+    await expect(rdap).toContainText("registration of e2e-target.com");
+    await expect(rdap.getByRole("link", { name: "Open at source" })).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(page.locator("body")).not.toContainText("PRIVATE");
+    expect(urls.filter((url) => url.includes("e2e-target"))).toEqual([]);
+
+    await page.goBack();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("https://found.e2e-target.com/path");
+  });
+
+  test("explains what cannot be searched, and stays put", async ({ signedIn: page }) => {
+    await page.goto("/");
+    await page.getByRole("textbox").fill("192.168.1.1");
+    await page.getByRole("button", { name: "Search" }).click();
+    await expect(page.getByRole("alert")).toContainText("reserved for a private network");
+    await expect(page.getByRole("textbox")).toBeFocused();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("shows every state in its own words", async ({ signedIn: page }) => {
+    await serve(
+      page,
+      {
+        found: answer,
+        empty: { ...answer, status: "empty", findings: [] },
+        partial: { ...answer, warnings: ["TXT records could not be fetched."] },
+        stale: { ...answer, cached: true, stale: { status: "unavailable", message: "The source could not be reached." } },
+        limited: { status: "rate_limited", message: "The source is limiting requests.", retryAt: "2030-01-01T00:00:00.000Z", sourceUrl: "https://source.example/q" },
+        down: { status: "unavailable", message: "No answer within 8 seconds." },
+        unset: { status: "not_configured", message: "This source needs a free key that has not been added." },
+        manual: answer,
+        hidden: answer,
+        other: answer,
+      },
+      { manual: { manualOnly: true }, hidden: { configured: false }, other: { accepts: ["ip"] } },
+    );
+    await page.goto("/results#example.com");
+    const expected = { found: "1 finding", empty: "Nothing found", partial: "Partial answer", stale: "Old answer", limited: "Rate limited", down: "Unavailable", unset: "Not set up", manual: "Not asked" };
+    for (const [id, words] of Object.entries(expected)) await expect(panel(page, id).getByRole("status")).toHaveText(words);
+    await expect(panel(page, "empty")).toContainText("does not mean it is safe");
+    await expect(panel(page, "down")).toContainText("says nothing about the target");
+    await expect(panel(page, "stale")).toContainText("may have changed");
+    await expect(panel(page, "limited")).toContainText("2030");
+    await expect(panel(page, "limited").getByRole("link", { name: "open it at the source" })).toBeVisible();
+    await expect(page.getByRole("region")).toHaveCount(8);
+    await expect(page.getByText("8 sources: 3 with findings, 1 with nothing, 3 did not answer, 1 not finished.")).toBeVisible();
+
+    for (const theme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: theme });
+      const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+      expect(violations.map((violation) => violation.id)).toEqual([]);
+      await page.screenshot({ path: `.tmp/shots/${test.info().project.name}-results-${theme}.png`, fullPage: true });
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    await panel(page, "manual").getByRole("button").click();
+    await expect(panel(page, "manual").getByRole("status")).toHaveText("1 finding");
+  });
+
+  test("a slow or broken source does not hold up the others", async ({ page }) => {
+    await useSession(page, OWNER_SESSION);
+    await serve(page, { fast: answer, slow: answer, broken: answer });
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/api/lookup/slow", async (route) => { await held; await route.fallback(); });
+    await page.route("**/api/lookup/broken", (route) => route.fulfill({ status: 500, body: "oops" }));
+    await page.goto("/results#example.com");
+    await expect(panel(page, "fast").getByRole("status")).toHaveText("1 finding");
+    await expect(panel(page, "broken").getByRole("status")).toHaveText("Failed");
+    await expect(panel(page, "slow").getByRole("status")).toHaveText("Asking…");
+    release();
+    await expect(panel(page, "slow").getByRole("status")).toHaveText("1 finding");
+  });
+
+  test("treats a source's text as text", async ({ signedIn: page }) => {
+    const hostile = "<img src=x onerror=alert(1)>" + "A".repeat(600);
+    await serve(page, { hostile: { ...answer, findings: [finding("TXT", hostile)] } });
+    await page.goto("/results#example.com");
+    await expect(panel(page, "hostile").getByText(hostile, { exact: true })).toBeVisible();
+    expect(await page.locator("img[src=x]").count()).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  });
+
+  test("says when no source covers the search", async ({ signedIn: page }) => {
+    await page.goto("/results#CVE-2024-3094");
+    await expect(page.getByText("No source in Darshan covers this kind of search yet")).toBeVisible();
+  });
+});

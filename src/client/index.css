@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"] *));
+
+@theme inline {
+  --color-*: initial;
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --page: #eef1f1;
+  --panel: #ffffff;
+  --line: #cdd5d6;
+  --ink: #182326;
+  --muted: #51605f;
+  --accent: #0f5a6e;
+  --accent-soft: #dbe9ec;
+  /* Status only. Never used for decoration, and always beside an icon and a word. */
+  --good: #1f6b3a;
+  --warn: #835000;
+  --bad: #a5281f;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #1a2124;
+  --panel: #222b2f;
+  --line: #3b484d;
+  --ink: #e4eaeb;
+  --muted: #a5b3b6;
+  --accent: #86c5d8;
+  --accent-soft: #2b4149;
+  --good: #86cf9d;
+  --warn: #e5b566;
+  --bad: #f2a199;
+}
+
+@layer base {
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  button,
+  select {
+    cursor: pointer;
+  }
+}

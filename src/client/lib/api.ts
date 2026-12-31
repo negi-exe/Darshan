@@ -1,0 +1,67 @@
+import type { z } from "zod";
+import { apiErrorSchema } from "../../shared/api";
+
+export type ApiFailure = "signed_out" | "offline" | "refused" | "server" | "unexpected_response";
+
+export class ApiError extends Error {
+  override readonly name = "ApiError";
+  constructor(
+    readonly kind: ApiFailure,
+    message: string,
+    readonly requestId?: string,
+  ) {
+    super(message);
+  }
+}
+
+const SIGNED_OUT = "Your session has ended. Reload the page to sign in again.";
+
+/** Reads from our own API and checks the shape of the answer. */
+export async function apiGet<T>(path: `/api/${string}`, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> {
+  return readBody(await send(path, "GET", { signal }), schema);
+}
+
+/** Asks a question whose subject must stay out of the address. */
+export async function apiAsk<T>(path: `/api/${string}`, body: unknown, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> {
+  return readBody(await send(path, "POST", { signal, body }), schema);
+}
+
+async function readBody<T>(response: Response, schema: z.ZodType<T>): Promise<T> {
+  const result = schema.safeParse(await response.json().catch(() => undefined));
+  if (!result.success) {
+    throw new ApiError("unexpected_response", "The server sent an answer this page does not understand. Reload to get the latest version.");
+  }
+  return result.data;
+}
+
+/** Sends a change that has no answer beyond "done". */
+export async function apiPost(path: `/api/${string}`): Promise<void> {
+  await send(path, "POST");
+}
+
+/** Returns a successful response, or throws an ApiError that says what went wrong. */
+async function send(path: `/api/${string}`, method: "GET" | "POST", { signal, body }: { signal?: AbortSignal | undefined; body?: unknown } = {}): Promise<Response> {
+  let response: Response;
+  try {
+    // Our API never redirects, so a redirect comes from something in front of it.
+    response = await fetch(path, {
+      method,
+      redirect: "manual",
+      headers: { Accept: "application/json", ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+      body: body === undefined ? null : JSON.stringify(body),
+      signal: signal ?? null,
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new ApiError("offline", "Darshan could not be reached. Check your connection and try again.");
+  }
+  if (response.type === "opaqueredirect" || response.status === 401) throw new ApiError("signed_out", SIGNED_OUT);
+
+  if (!response.ok) {
+    const parsed = apiErrorSchema.safeParse(await response.json().catch(() => undefined));
+    const kind = response.status < 500 ? "refused" : "server";
+    if (!parsed.success) throw new ApiError(kind, `The server answered with status ${response.status}.`);
+    throw new ApiError(kind, parsed.data.error.message, parsed.data.error.requestId);
+  }
+  return response;
+}

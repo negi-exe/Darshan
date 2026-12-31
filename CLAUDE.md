@@ -1,0 +1,72 @@
+# Darshan
+
+A passive OSINT workbench for one analyst, non-commercial. One Cloudflare Worker (Hono, D1, static assets) and a React app.
+
+Read before planning work:
+- `docs/HANDOFF.md`: what exists, what is untested
+- `docs/SPEC.md`: the full specification
+- `docs/PHASES.md`: what to build next. Do one phase at a time and stop at its end
+- `DECISIONS.md`: why things are the way they are
+
+## Rules that never bend
+
+1. **Zero cost.** No paid, trial or card-required service. If something can't be done free, say so and offer the closest free version.
+2. **No invented data.** No mock or sample results outside automated tests. A failed source shows as failed.
+3. **Provenance on every finding:** source name, source URL, time retrieved, raw value.
+4. **Passive only.** Never contact a target's own systems. Never fetch a URL the user typed. Never submit a target to a service that publishes it.
+5. **No people.** Infrastructure, organizations, vulnerabilities and events only. Strip personal registrant and contact fields from RDAP before storing or showing them.
+6. **Read a source's current official documentation before coding it.** If it conflicts with the spec, follow the documentation and tell me.
+7. **Secrets stay on the server.** Never in client code, Git, logs, error messages or displayed URLs.
+8. **"Empty" and "unavailable" never look the same.** No result does not mean safe. There is no threat score.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `npm run dev` | Local site on http://localhost:5173 with a local database. Needs `DEV_USER_ID` in `.dev.vars` |
+| `npm run check` | Type-check, lint, unit tests, build, browser tests. Run at the end of every phase |
+| `npm test` | Vitest only. One file: `npx vitest run test/worker/sign-in.test.ts` |
+| `npm run test:e2e` | Playwright against `dist/`, so build first. Needs `npx playwright install chromium` once |
+| `npm run db:local` | Apply new migrations locally |
+
+`npm run deploy`, `npm run db:remote` and `wrangler secret put` change the live site. Ask me first.
+
+## Code map
+
+- `src/worker/index.ts` adds security headers to every response. `src/worker/app.ts` runs, in order: log line, the public `/auth` routes, sign-in check, same-origin check, routes, static files.
+- **Never register a route or middleware above the sign-in check in `app.ts`.** The only exceptions are the three in `src/worker/auth/routes.ts`: start, callback and the sign-in page's stylesheet.
+- `src/worker/auth/` is the only code that knows how sign-in works. The rest of the app sees `c.var.identity`.
+- `src/worker/sources/`: `run.ts` handles cache, limits and failures for every source; `http.ts` is the only way out to the internet and enforces each source's hostnames; `registry.ts` lists the sources; one folder per source.
+- `src/shared/indicator.ts` recognises what was typed. The browser and the Worker both use it.
+- `src/shared/api.ts` holds the Zod schemas used by both sides. The client checks every response with them.
+- `src/client/lib/api.ts` is the only place the client calls `fetch`.
+- `migrations/`: add the next numbered file and update `LATEST_MIGRATION` in `src/shared/api.ts`. Never edit one that has been applied.
+
+## Conventions
+
+- TypeScript strict. Validate anything from outside with Zod.
+- Parameterized SQL only. Queries on case child tables must join `cases` and filter on `owner_id`.
+- Render source content as text. Lint blocks `dangerouslySetInnerHTML` and `innerHTML`.
+- Logs name the route, source, status and duration. Never the search term, URL or key.
+- Every lookup column needs an index. `test/worker/schema.test.ts` checks query plans; add new queries there.
+- Navigation shows only sections that work.
+- Colors come from the tokens in `src/client/index.css`. Good, warn and bad are for status only, always with an icon and a word.
+- Interface text: plain words, sentence case, says what happened and what to do next.
+
+## Things that will trip you up
+
+- Free plan: 10 ms CPU per request, 50 outbound requests, 6 at once. One source per API request. Sort and filter large results in the browser.
+- The CSP allows this origin only. A new library that needs more (a map, for example) means a deliberate change in `security/headers.ts` plus a browser test.
+- `import.meta.env.DEV` is true in Vitest and false in the build. Only the browser tests exercise the production sign-in path.
+- Keep `@cloudflare/vite-plugin` on 1.x and TypeScript on 6.0. See decision 10.
+- `wrangler types` writes `src/worker/runtime.d.ts`, which is ignored by Git. `npm run typecheck` makes it.
+- Error text from D1 or a source can quote user input. Log `error.name`, not `error.message`.
+
+## Finishing a phase
+
+1. Run `npm run check` and show the real output.
+2. Update `README.md`, `SOURCES.md`, `DECISIONS.md`, `.dev.vars.example` and `docs/HANDOFF.md`.
+3. Say which sources you tested live and which only with fixtures. Do not claim something works unless you ran it.
+4. List what is unfinished.
+
+Ask only when a decision affects cost, security or scope. Otherwise choose sensibly and record it in `DECISIONS.md`.

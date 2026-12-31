@@ -1,0 +1,90 @@
+// Serves the production build from dist/ in the real Workers runtime, with the same
+// sign-in code that is deployed. The only stand-in is GitHub, which answers for two
+// made-up users and checks PKCE the way GitHub does.
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { convertV4MiniflareOptions, Miniflare, Response } from "miniflare";
+import { unstable_getMiniflareWorkerOptions, unstable_splitSqlQuery } from "wrangler";
+import { CLIENT_ID, CLIENT_SECRET, OTHER_SESSION, OWNER_ID, OWNER_LOGIN, OWNER_SESSION, PORT } from "./settings.mjs";
+
+const root = path.join(import.meta.dirname, "..");
+/** @type {Record<string, { id: number, login: string }>} */
+const users = { owner: { id: OWNER_ID, login: OWNER_LOGIN }, other: { id: 2002, login: "someone-else" } };
+
+/** Answers for one made-up name, in the shape from each source's documentation. @param {import("miniflare").Request} request */
+function sources(request) {
+  const url = new URL(request.url);
+  if (url.origin === "https://cloudflare-dns.com") {
+    const name = url.searchParams.get("name");
+    const known = name === "found.e2e-target.com" && url.searchParams.get("type") === "A";
+    return Response.json(known ? { Status: 0, Answer: [{ name, type: 1, TTL: 300, data: "198.51.100.7" }] } : { Status: 0 });
+  }
+  if (url.href === "https://rdap.verisign.com/com/v1/domain/e2e-target.com") {
+    return Response.json({
+      objectClassName: "domain",
+      ldhName: "E2E-TARGET.COM",
+      entities: [
+        { roles: ["registrar"], publicIds: [{ type: "IANA Registrar ID", identifier: "292" }], vcardArray: ["vcard", [["fn", {}, "text", "Example Registrar"]]] },
+        { roles: ["registrant"], vcardArray: ["vcard", [["fn", {}, "text", "PRIVATE"], ["email", {}, "text", "PRIVATE"]]] },
+      ],
+    });
+  }
+  return new Response("blocked", { status: 599 });
+}
+
+/** A code is "<user>.<code challenge>". @param {import("miniflare").Request} request */
+async function github(request) {
+  const { origin, pathname } = new URL(request.url);
+  const address = `${request.method} ${origin}${pathname}`;
+  if (address === "POST https://github.com/login/oauth/access_token") {
+    const form = new URLSearchParams(await request.text());
+    if (form.get("client_id") !== CLIENT_ID || form.get("client_secret") !== CLIENT_SECRET) return Response.json({ error: "incorrect_client_credentials" });
+    const [user, challenge] = (form.get("code") ?? "").split(".");
+    const actual = createHash("sha256").update(form.get("code_verifier") ?? "").digest("base64url");
+    if (challenge !== actual) return Response.json({ error: "bad_verification_code" });
+    return Response.json({ access_token: `token-${user}`, scope: "", token_type: "bearer" });
+  }
+  if (address === "GET https://api.github.com/user") {
+    const user = users[request.headers.get("authorization")?.replace("Bearer token-", "") ?? ""];
+    return user ? Response.json(user) : new Response("{}", { status: 401 });
+  }
+  if (address === `DELETE https://api.github.com/applications/${CLIENT_ID}/token`) return new Response(null, { status: 204 });
+  return sources(request);
+}
+
+const configPath = path.join(root, "dist/darshan/wrangler.json");
+const { workerOptions } = unstable_getMiniflareWorkerOptions(configPath);
+const mf = new Miniflare(convertV4MiniflareOptions({
+  ...workerOptions,
+  port: PORT,
+  host: "localhost",
+  rootPath: path.dirname(configPath),
+  modules: [{ type: "ESModule", path: path.join(root, "dist/darshan/index.js") }],
+  bindings: {
+    GITHUB_CLIENT_ID: CLIENT_ID,
+    GITHUB_CLIENT_SECRET: CLIENT_SECRET,
+    GITHUB_OWNER_ID: String(OWNER_ID),
+    // Must have no effect: the code that reads this is not in the production build.
+    DEV_USER_ID: String(OWNER_ID),
+  },
+  outboundService: github,
+}));
+
+const db = await mf.getD1Database("DB");
+await db.exec("CREATE TABLE d1_migrations (id INTEGER PRIMARY KEY, name TEXT UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+for (const name of readdirSync(path.join(root, "migrations")).filter((file) => file.endsWith(".sql")).sort()) {
+  const sql = readFileSync(path.join(root, "migrations", name), "utf8");
+  await db.batch(unstable_splitSqlQuery(sql).map((statement) => db.prepare(statement)));
+  await db.prepare("INSERT INTO d1_migrations (name) VALUES (?)").bind(name).run();
+}
+
+const now = Date.now();
+for (const [session, user] of /** @type {const} */ ([[OWNER_SESSION, "owner"], [OTHER_SESSION, "other"]])) {
+  await db
+    .prepare("INSERT INTO sessions (token_hash, user_id, login, created_at, expires_at) VALUES (?, ?, ?, ?, ?)")
+    .bind(createHash("sha256").update(session).digest("hex"), users[user]?.id, users[user]?.login, new Date(now).toISOString(), new Date(now + 3_600_000).toISOString())
+    .run();
+}
+await mf.ready;
+console.log(`Production build on http://localhost:${PORT}`);
