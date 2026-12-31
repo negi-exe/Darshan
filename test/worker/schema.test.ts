@@ -48,7 +48,7 @@ describe("case findings", () => {
     await addFinding("f1", "c1");
   });
 
-  it.each(["raw_json", "source_url", "retrieved_at", "indicator_value", "title"])("does not allow %s to change", async (column) => {
+  it.each(["raw_json", "source_url", "retrieved_at", "indicator_value", "title", "value"])("does not allow %s to change", async (column) => {
     await expect(run(`UPDATE case_findings SET ${column} = '{}' WHERE id = 'f1'`)).rejects.toThrow(/fixed snapshots/);
   });
 
@@ -143,6 +143,7 @@ describe("indexes", () => {
     ["rate limit clean-up", "DELETE FROM user_rate_limits WHERE window_start < 1"],
     ["session", "SELECT user_id, login FROM sessions WHERE token_hash = 'a' AND expires_at > 'a'"],
     ["session clean-up", "DELETE FROM sessions WHERE expires_at <= 'a'"],
+    ["findings of an owned case", "SELECT id FROM case_findings WHERE case_id = (SELECT id FROM cases WHERE id = 'a' AND owner_id = 1) ORDER BY saved_at"],
     ["guest session", "SELECT p.id FROM guest_sessions s JOIN guest_passes p ON p.id = s.pass_id WHERE s.token_hash = 'a' AND s.expires_at > 'a' AND p.expires_at > 'a'"],
     ["guest pass by id", "SELECT id FROM guest_passes WHERE name = 'a' AND code_hash = 'a' AND expires_at > 'a'"],
     ["guest session clean-up", "DELETE FROM guest_sessions WHERE expires_at <= 'a'"],

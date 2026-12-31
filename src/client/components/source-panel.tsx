@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState, type ReactNode } from "react";
+import { SaveButton } from "../cases/saver";
 import type { Indicator } from "../../shared/indicator";
 import type { Finding, LookupResponse, SourceInfo } from "../../shared/lookup";
 import { ApiError } from "../lib/api";
@@ -142,6 +143,7 @@ function Findings({ findings, source, indicator }: { findings: Finding[]; source
             <span className="text-sm text-muted sm:pt-px">{finding.title}</span>
             <span className="min-w-0 font-mono text-[0.875em] wrap-anywhere"><Value value={finding.value} sourceId={source.id} current={indicator} /></span>
             <span className="flex gap-3">
+              <SaveButton finding={{ ...finding, sourceId: source.id }} />
               <CopyButton text={finding.value} label={`${finding.title} ${finding.value.slice(0, 80)}`} />
               <button type="button" aria-haspopup="dialog" onClick={() => { setOpen(finding); }} className="min-h-6 text-sm text-accent hover:underline">
                 Details<span className="sr-only"> of {finding.title} {finding.value.slice(0, 80)}</span>

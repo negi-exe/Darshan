@@ -2,6 +2,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
 import { hostOf, type Indicator } from "../../shared/indicator";
 import type { SourceInfo } from "../../shared/lookup";
+import { SaveToCase } from "../cases/saver";
 import { ErrorNotice } from "../components/error-notice";
 import { ExploitedCheck } from "../components/exploited-check";
 import { CopyButton, PivotLink, Trail } from "../components/pivot-link";
@@ -48,6 +49,7 @@ function Results({ indicator }: { indicator: Indicator }) {
             <span className="font-mono text-[0.875em]"><PivotLink indicator={host} /></span>
           </p>
         ) : null}
+        <SaveToCase sources={relevant ?? []} indicator={indicator}>
         <div className="mt-5 space-y-4">
           {sources.error ? <ErrorNotice title="Sources could not be loaded" error={sources.error} onRetry={() => void sources.refetch()} /> : null}
           {sources.isPending ? <p role="status" className="text-muted">Loading sources…</p> : null}
@@ -60,6 +62,7 @@ function Results({ indicator }: { indicator: Indicator }) {
           ) : null}
           {relevant?.map((source) => <SourcePanel key={source.id} source={source} indicator={indicator} main={relevant.find(({ id }) => id === source.fallbackFor)} />)}
         </div>
+        </SaveToCase>
       </div>
     </>
   );

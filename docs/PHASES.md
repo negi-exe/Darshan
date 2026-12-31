@@ -2,7 +2,7 @@
 
 Suggested order and ready-to-paste prompts. If you already have your own phase list, use that and delete this file. Start each phase in a fresh session (`/clear`), and commit at the end of each.
 
-Phases 1, 1b, 2, 3, 4 and 5 are done. The live map (3) and the terminal (4) were added at the owner’s request, so the later phases each moved by two.
+Phases 1, 1b, 2, 3, 4, 5 and 7 are done. The live map (3) and the terminal (4) were added at the owner’s request, so the later phases each moved by two.
 
 ## Phase 2: search, adapter framework, DNS and RDAP
 
@@ -51,6 +51,8 @@ Build phase 6: an adapter for SEC EDGAR (NVD and GLEIF exist). Load CISA KEV (ph
 ```
 
 ## Phase 7: cases, ratings and reports
+
+Done. See decision 50.
 
 ```text
 Build phase 7: cases with saved findings, notes, tags and a timeline, using the existing tables. Check ownership on every read and write, and test that another owner's case looks the same as one that does not exist. Admiralty ratings start blank and only I set them. Save each source's status with the case, including failures. Export as Markdown, JSON, CSV and print-ready HTML with a source appendix, retrieval times, failed sources and limitations. Defang malicious indicators and protect CSV cells against formula injection. Then stop.

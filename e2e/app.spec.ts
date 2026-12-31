@@ -4,6 +4,7 @@ import buzz from "../test/fixtures/buzz.json" with { type: "json" };
 import fixtures from "../test/fixtures/map.json" with { type: "json" };
 import monitor from "../test/fixtures/monitor.json" with { type: "json" };
 import wars from "../test/fixtures/wars.json" with { type: "json" };
+import { readFileSync } from "node:fs";
 import { OTHER_SESSION, OWNER_LOGIN, OWNER_SESSION } from "./settings.mjs";
 
 const COOKIE = "__Host-darshan-session";
@@ -271,7 +272,7 @@ test.describe("search", () => {
     await expect(panel(page, "stale")).toContainText("may have changed");
     await expect(panel(page, "limited")).toContainText("2030");
     await expect(panel(page, "limited").getByRole("link", { name: "open it at the source" })).toBeVisible();
-    await expect(page.getByRole("main").getByRole("region")).toHaveCount(8);
+    await expect(page.getByRole("main").getByRole("region")).toHaveCount(9);
     await expect(page.getByText("8 sources: 3 with findings, 1 with nothing, 3 did not answer, 1 not finished.")).toBeVisible();
 
     for (const theme of ["light", "dark"] as const) {
@@ -313,6 +314,71 @@ test.describe("search", () => {
     await trail.getByRole("link", { name: "example.com", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("example.com");
     await expect(trail).toHaveCount(0);
+  });
+
+  test("saves findings to a case, rates one and exports it all", async ({ signedIn: page }) => {
+    await serve(page, { dns: { ...answer, findings: [finding("A", "8.8.8.8"), finding("TXT", "=1+1 <img src=x>")] }, down: { status: "unavailable", message: "No answer within 8 seconds." } });
+    await page.goto("/results#evil-example.com");
+    await expect(panel(page, "down").getByRole("status")).toHaveText("Unavailable");
+    const bar = page.getByRole("region", { name: "Save to a case" });
+    await expect(page.getByRole("button", { name: "Save A 8.8.8.8" })).toHaveCount(0);
+    const name = `Case ${Date.now()}`;
+    await bar.getByRole("button", { name: "New case" }).click();
+    await bar.getByLabel("Title").fill(name);
+    await bar.getByRole("button", { name: "Make case" }).click();
+    await page.getByRole("button", { name: "Save A 8.8.8.8" }).click();
+    await expect(bar.getByRole("status")).toHaveText("Saved 1 finding and the status of 2 sources.");
+    await bar.getByRole("button", { name: "Save everything found" }).click();
+    await expect(bar.getByRole("status")).toHaveText("Saved 1 finding and the status of 2 sources. 1 was already in the case.");
+
+    await bar.getByRole("link", { name: "Open case" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+    const rating = page.getByLabel("Source reliability of A 8.8.8.8");
+    await expect(rating).toHaveValue("");
+    await rating.selectOption("B");
+    await page.reload();
+    await expect(rating).toHaveValue("B");
+    await expect(page.getByLabel("Credibility of A 8.8.8.8")).toHaveValue("");
+    await page.getByRole("button", { name: "Add note to A 8.8.8.8" }).click();
+    await page.getByRole("form", { name: "New note on this finding" }).getByLabel("Note").fill("Seen before");
+    await page.getByRole("button", { name: "Save note" }).first().click();
+    await expect(page.getByText("Seen before")).toBeVisible();
+    await expect(page.getByRole("region", { name: "What the sources answered" })).toContainText("No answer within 8 seconds.");
+    await expect(page.getByRole("region", { name: "Timeline" })).toContainText("Saved 1 finding about evil-example.com");
+
+    for (const theme of ["light", "dark"] as const) {
+      await page.getByLabel("Theme").selectOption(theme);
+      const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+      expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual([]);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+
+    const files: Record<string, string> = {};
+    for (const format of ["Markdown", "Web page to print", "CSV", "JSON"]) {
+      const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: format, exact: true }).click()]);
+      expect(file.suggestedFilename()).toMatch(/^darshan-case-\d{4}-\d\d-\d\d\.\w+$/);
+      files[format] = readFileSync(await file.path(), "utf8");
+    }
+    for (const format of ["Markdown", "Web page to print", "CSV"]) {
+      expect(files[format], format).toContain("evil-example[.]com");
+      expect(files[format], format).not.toContain("evil-example.com");
+      expect(files[format], format).toContain("https://source.example/q");
+    }
+    expect(files["CSV"]).toContain(`"'=1+1 <img src=x>"`);
+    const printed = await page.context().newPage();
+    const asked: string[] = [];
+    printed.on("request", (request) => asked.push(request.url()));
+    await printed.setContent(files["Web page to print"] ?? "");
+    await expect(printed.getByRole("heading", { name })).toBeVisible();
+    await expect(printed.getByText("Source B, usually reliable; information not rated")).toBeVisible();
+    expect(await printed.locator("img, script").count()).toBe(0);
+    expect(asked).toEqual([]);
+    await printed.close();
+
+    await page.getByRole("button", { name: "Delete case" }).click();
+    await page.getByRole("button", { name: "Yes, delete case" }).click();
+    await expect(page).toHaveURL(/\/cases$/);
+    await expect(page.getByRole("link", { name })).toHaveCount(0);
   });
 
   test("asks a stand-in only when the main source fails", async ({ signedIn: page }) => {
@@ -639,7 +705,7 @@ test("lets a guest in with a pass, shows only what is theirs, and ends it", asyn
   await visitor.getByRole("button", { name: "Skip the opening" }).click();
   const menu = visitor.getByRole("navigation", { name: "Main" });
   await expect(menu.getByRole("link", { name: "Buzz" })).toBeVisible();
-  for (const hidden of ["Alerts", "Archive", "System status"]) await expect(menu.getByRole("link", { name: hidden })).toHaveCount(0);
+  for (const hidden of ["Alerts", "Archive", "Cases", "System status"]) await expect(menu.getByRole("link", { name: hidden })).toHaveCount(0);
   await expect(visitor.getByRole("button", { name: "AI briefing" })).toHaveCount(0);
   await menu.getByRole("link", { name: "Monitor" }).click();
   await expect(visitor.getByRole("region", { name: "Crypto" })).toContainText("Bitcoin");
@@ -954,7 +1020,7 @@ test.describe("terminal", () => {
       await stubPrices(page);
       await useSession(page, OWNER_SESSION);
       await useTheme(page, theme);
-      for (const path of ["/monitor", "/chart/SPY", "/help", "/compare", "/country/JP", "/weather", "/watchlist", "/find#Siemens", "/alerts", "/archive", "/buzz", "/system"]) {
+      for (const path of ["/monitor", "/chart/SPY", "/help", "/compare", "/country/JP", "/weather", "/watchlist", "/find#Siemens", "/alerts", "/archive", "/buzz", "/system", "/cases"]) {
         await page.goto(path);
         await expect(page.getByRole("region", { name: "Prices" }).getByText("BTC")).toBeVisible();
         if (path === "/monitor") await panel(page, "Exploited vulnerabilities").getByRole("button").first().click();

@@ -13,6 +13,7 @@ export const COMMANDS = [
   { code: "W", path: "/watchlist", label: "Your watchlist" },
   { code: "AL", path: "/alerts", label: "Your alerts" },
   { code: "ARCH", path: "/archive", label: "Headline archive" },
+  { code: "CASE", path: "/cases", label: "Your cases and reports" },
   { code: "COMP", path: "/compare", label: "Compare prices" },
   { code: "MOST", path: "/panel/MOST", label: "Biggest price moves today" },
   { code: "ECST", path: "/panel/ECST", label: "Economies compared" },

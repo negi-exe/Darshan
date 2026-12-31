@@ -2,7 +2,7 @@
 
 A passive OSINT workbench for one analyst. It runs on one Cloudflare Worker with a D1 database. Only the owner can sign in, with GitHub, and people the owner gives a guest pass.
 
-**Built so far (phases 1 to 5):** GitHub sign-in, a live world map with AI briefings, a monitor with 20 live panels, price charts and comparison, weather, country pages, a watchlist, and lookups in ten sources: DNS, RDAP registrations, certificates (crt.sh, with Cert Spotter as its stand-in), routing (RIPEstat), open ports (Shodan InternetDB), saved pages (Wayback Machine), NVD and EPSS for CVEs, and GLEIF for companies. No cases, graph or reports yet. [SOURCES.md](SOURCES.md) has each source's terms and limits.
+**Built so far (phases 1 to 5, and 7):** GitHub sign-in, a live world map with AI briefings, a monitor with 20 live panels, price charts and comparison, weather, country pages, a watchlist, and lookups in ten sources: DNS, RDAP registrations, certificates (crt.sh, with Cert Spotter as its stand-in), routing (RIPEstat), open ports (Shodan InternetDB), saved pages (Wayback Machine), NVD and EPSS for CVEs, and GLEIF for companies. No cases, graph or reports yet. [SOURCES.md](SOURCES.md) has each source's terms and limits.
 
 Every page has a command line. Press `/`, type a code or symbol and press Enter: `MON` opens the monitor, `MKT` the markets, `NVDA` or `BTC` a price chart, and `HELP` the full list. A subject and a view work in either order: `JAPAN DES` is the country page, `WETR ROTTERDAM` a forecast, `SPY QQQ BTC COMP` a comparison, `SUDAN MAP` the map. Domains and other indicators are looked up. Fund and share prices are for tokens that follow them, not exchange prices.
 
@@ -23,6 +23,8 @@ The search box suggests as you type and forgives one wrong letter. Try `nvidia`,
 AI answers use Cloudflare Workers AI, which is free up to a daily limit and works only on the deployed site. To use Mistral first, see [Add Mistral](#add-mistral-optional).
 
 Domains, IP addresses, AS numbers, URLs, hashes, CVEs and organizations are recognised, including defanged ones like `example[.]com`. All but URLs and hashes have a source so far.
+
+**Cases** keep what you find. Above any result, choose a case or make one, then press **Save** next to a finding or **Save everything found**. A case keeps each finding exactly as the source gave it, and which sources failed. Add notes, tags and ratings, then export a report as Markdown, CSV, JSON, or a web page to print or turn into a PDF. Registration records from Nominet (`.uk` and about 80 other endings) cannot be saved, because it forbids copying them. ARIN and RIPEstat restrict sharing their data, so read their terms before you pass a report on.
 
 ## Run it on your computer
 
@@ -118,7 +120,7 @@ Every answer names the service that wrote it. If Mistral fails, Cloudflare answe
 2. Copy the code. It is shown only once.
 3. Send them the site's address, the id and the code, privately. They type both under **Guest pass** on the sign-in page.
 
-A guest can use the map, monitor, markets, weather, buzz and lookups. They cannot see your alerts, archive or system status, and cannot use AI. **End pass** signs them out at once.
+A guest can use the map, monitor, markets, weather, buzz and lookups. They cannot see your cases, alerts, archive or system status, and cannot use AI. **End pass** signs them out at once.
 
 ## Commands
 

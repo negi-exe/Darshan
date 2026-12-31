@@ -77,8 +77,8 @@ export const wikipediaCategories = (titles: readonly string[], from: Record<stri
   wikipedia({ prop: "categories", clshow: "!hidden", cllimit: "500", redirects: "1", titles: titles.join("|"), ...from }, signal);
 
 /** Sends a change that has no answer beyond "done". */
-export async function apiPost(path: `/api/${string}`): Promise<void> {
-  await send(path, "POST");
+export async function apiPost(path: `/api/${string}`, body?: unknown): Promise<void> {
+  await send(path, "POST", { body });
 }
 
 /** Returns a successful response, or throws an ApiError that says what went wrong. */
