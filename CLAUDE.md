@@ -37,6 +37,8 @@ Read before planning work:
 - **Never register a route or middleware above the sign-in check in `app.ts`.** The only exceptions are the three in `src/worker/auth/routes.ts`: start, callback and the sign-in page's stylesheet.
 - `src/worker/auth/` is the only code that knows how sign-in works. The rest of the app sees `c.var.identity`.
 - `src/worker/sources/`: `run.ts` handles cache, limits and failures for every source; `http.ts` is the only way out to the internet and enforces each source's hostnames; `registry.ts` lists the sources; one folder per source.
+- `src/worker/map/feeds.ts` lists the map's feeds. `routes/map.ts` passes them through unread; `src/client/map/parse.ts` checks and parses them in the browser. `routes/briefing.ts` is the only code that calls Workers AI.
+- `src/client/map/layers.ts` defines the map layers. `public/map/sites.json` comes from `npm run map:sites`; do not edit it by hand.
 - `src/shared/indicator.ts` recognises what was typed. The browser and the Worker both use it.
 - `src/shared/api.ts` holds the Zod schemas used by both sides. The client checks every response with them.
 - `src/client/lib/api.ts` is the only place the client calls `fetch`.
@@ -56,7 +58,8 @@ Read before planning work:
 ## Things that will trip you up
 
 - Free plan: 10 ms CPU per request, 50 outbound requests, 6 at once. One source per API request. Sort and filter large results in the browser.
-- The CSP allows this origin only. A new library that needs more (a map, for example) means a deliberate change in `security/headers.ts` plus a browser test.
+- The CSP allows this origin only. OpenFreeMap and the camera hosts are the exceptions. A new library or image host that needs more means a deliberate change in `security/headers.ts` plus a browser test.
+- Workers AI does not answer in local development or tests. Tests pass in a stand-in.
 - `import.meta.env.DEV` is true in Vitest and false in the build. Only the browser tests exercise the production sign-in path.
 - Keep `@cloudflare/vite-plugin` on 1.x and TypeScript on 6.0. See decision 10.
 - `wrangler types` writes `src/worker/runtime.d.ts`, which is ignored by Git. `npm run typecheck` makes it.

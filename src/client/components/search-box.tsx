@@ -7,7 +7,7 @@ function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || target.matches("input, textarea, select"));
 }
 
-export function SearchBox() {
+export function SearchBox({ compact = false }: { compact?: boolean }) {
   const [text, setText] = useState("");
   const [problem, setProblem] = useState<string>();
   const input = useRef<HTMLInputElement>(null);
@@ -28,7 +28,7 @@ export function SearchBox() {
   }, []);
 
   return (
-    <search className="mb-7 block max-w-5xl">
+    <search className={compact ? "block" : "mb-7 block max-w-5xl"}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -44,7 +44,7 @@ export function SearchBox() {
           void navigate(resultsLink(detected.indicator));
         }}
       >
-        <label htmlFor={id} className="block text-sm text-muted">
+        <label htmlFor={id} className={compact ? "sr-only" : "block text-sm text-muted"}>
           Search an indicator or organization <kbd className="ml-1 hidden border border-line px-1.5 font-mono text-xs md:inline">/</kbd>
         </label>
         <div className="mt-1 flex">
@@ -58,6 +58,7 @@ export function SearchBox() {
               setProblem(undefined);
             }}
             maxLength={2_048}
+            placeholder={compact ? "Look up a domain, IP or AS number" : undefined}
             autoComplete="off"
             autoCapitalize="none"
             autoCorrect="off"

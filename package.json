@@ -17,6 +17,7 @@
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm test && npm run build && npm run test:e2e",
     "rdap:servers": "node scripts/update-rdap-servers.mjs",
+    "map:sites": "node scripts/update-map-sites.mjs",
     "db:local": "wrangler d1 migrations apply darshan --local",
     "db:remote": "wrangler d1 migrations apply darshan --remote",
     "deploy": "npm run build && npm run db:remote && wrangler deploy"
@@ -24,6 +25,7 @@
   "dependencies": {
     "@tanstack/react-query": "5.109.0",
     "hono": "5.0.7",
+    "maplibre-gl": "^6.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router": "8.5.5",
@@ -39,6 +41,7 @@
     "@fontsource/ibm-plex-sans": "6.0.2",
     "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.5",
+    "@types/geojson": "^7946.0.16",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",

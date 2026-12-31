@@ -10,7 +10,8 @@ export default defineConfig(({ command, isPreview }) => {
     throw new Error(`Refusing to build with NODE_ENV=${process.env.NODE_ENV}. Unset it and try again.`);
   }
   return {
-    plugins: [react(), tailwindcss(), cloudflare()],
+    plugins: [react(), tailwindcss(), // Off, so local development needs no Cloudflare account. Briefings then say they work only on the deployed site.
+      cloudflare({ remoteBindings: false })],
     build: {
       // Never inline files as data: URLs. The Content-Security-Policy allows
       // fonts and scripts from this origin only.

@@ -51,7 +51,7 @@ describe("source client", () => {
   it("returns a checked answer", async () => {
     const spy = answer(() => Response.json({ n: 1 }));
     expect(await get()).toEqual({ found: true, body: { n: 1 }, url: "https://a.source.example/x" });
-    expect(spy.mock.calls[0]?.[1]).toMatchObject({ redirect: "manual", headers: { "User-Agent": "Darshan" } });
+    expect(spy.mock.calls[0]?.[1]).toMatchObject({ redirect: "manual", headers: { "User-Agent": "osint-workbench/1.0" } });
   });
 
   it.each(["https://evil.example/", "http://a.source.example/", "https://a.source.example:8443/", "https://u:p@a.source.example/", "https://a.source.example.evil.example/"])(

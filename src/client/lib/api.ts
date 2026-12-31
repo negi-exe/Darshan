@@ -34,13 +34,23 @@ async function readBody<T>(response: Response, schema: z.ZodType<T>): Promise<T>
   return result.data;
 }
 
+/** Reads a map feed: other people's data, passed through unread. The caller must check it. */
+export async function apiFeed(path: `/api/map/${string}`, signal?: AbortSignal): Promise<Response> {
+  return send(path, "GET", { signal });
+}
+
+/** Reads a file that ships with the app. */
+export async function ownFile(path: `/map/${string}`, signal?: AbortSignal): Promise<Response> {
+  return send(path, "GET", { signal });
+}
+
 /** Sends a change that has no answer beyond "done". */
 export async function apiPost(path: `/api/${string}`): Promise<void> {
   await send(path, "POST");
 }
 
 /** Returns a successful response, or throws an ApiError that says what went wrong. */
-async function send(path: `/api/${string}`, method: "GET" | "POST", { signal, body }: { signal?: AbortSignal | undefined; body?: unknown } = {}): Promise<Response> {
+async function send(path: `/${string}`, method: "GET" | "POST", { signal, body }: { signal?: AbortSignal | undefined; body?: unknown } = {}): Promise<Response> {
   let response: Response;
   try {
     // Our API never redirects, so a redirect comes from something in front of it.

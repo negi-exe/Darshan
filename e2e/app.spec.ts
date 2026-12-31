@@ -1,8 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
+import fixtures from "../test/fixtures/map.json" with { type: "json" };
 import { OTHER_SESSION, OWNER_LOGIN, OWNER_SESSION } from "./settings.mjs";
 
 const COOKIE = "__Host-darshan-session";
+const CAMERA = fixtures.camerasFi.features[0]?.geometry.coordinates ?? [];
 const cookie = (session: string) => ({ headers: { Cookie: `${COOKIE}=${session}` } });
 // Browsers accept __Host- cookies only from https addresses, except when localhost itself sets them.
 const useSession = (page: Page, session: string) =>
@@ -23,7 +25,7 @@ const test = base.extend<{ signedIn: Page }>({
 });
 
 test.describe("signed out", () => {
-  for (const path of ["/", "/system", "/index.html", "/theme.js", "/favicon.svg", "/api/session", "/api/system", "/api/unknown", "/auth/unknown", "/results", "/api/sources"]) {
+  for (const path of ["/", "/system", "/index.html", "/theme.js", "/favicon.svg", "/api/session", "/api/system", "/api/unknown", "/auth/unknown", "/results", "/api/sources", "/api/map/quakes-week", "/map/sites.json"]) {
     test(`cannot reach ${path}`, async ({ request }) => {
       const response = await request.get(path);
       expect(response.status()).toBe(401);
@@ -64,7 +66,7 @@ test("the owner signs in with GitHub, then signs out", async ({ page }) => {
   await answerAsGitHub(page, codeFor("owner"));
   expect((await page.goto("/"))?.status()).toBe(401);
   await page.getByRole("link", { name: "Sign in with GitHub" }).click();
-  await expect(page.getByRole("heading", { name: "Search", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "World map" })).toBeAttached();
   const session = (await page.context().cookies()).find(({ name }) => name === COOKIE);
   expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax", path: "/" });
   expect(await page.evaluate(() => document.cookie)).toBe("");
@@ -178,7 +180,7 @@ test.describe("search", () => {
   test("finds DNS records through the real Worker, and keeps the search out of every address", async ({ signedIn: page }) => {
     const urls: string[] = [];
     page.on("request", (request) => urls.push(request.url()));
-    await page.goto("/");
+    await page.goto("/search");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.keyboard.press("/");
     await expect(page.getByRole("textbox")).toBeFocused();
@@ -203,12 +205,12 @@ test.describe("search", () => {
   });
 
   test("explains what cannot be searched, and stays put", async ({ signedIn: page }) => {
-    await page.goto("/");
+    await page.goto("/search");
     await page.getByRole("textbox").fill("192.168.1.1");
     await page.getByRole("button", { name: "Search" }).click();
     await expect(page.getByRole("alert")).toContainText("reserved for a private network");
     await expect(page.getByRole("textbox")).toBeFocused();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/search$/);
   });
 
   test("shows every state in its own words", async ({ signedIn: page }) => {
@@ -278,4 +280,130 @@ test.describe("search", () => {
     await page.goto("/results#CVE-2024-3094");
     await expect(page.getByText("No source in Darshan covers this kind of search yet")).toBeVisible();
   });
+});
+
+test.describe("map", () => {
+  // A small stand-in for the background map, so tests do not depend on another site.
+  const tiles = (page: Page) =>
+    page.route("https://tiles.openfreemap.org/**", (route) =>
+      route.fulfill({ json: { version: 8, sources: {}, layers: [{ id: "background", type: "background", paint: { "background-color": "#345" } }] }, headers: { "access-control-allow-origin": "*" } }));
+  const layers = (page: Page) => page.getByRole("region", { name: "Layers" });
+  const reports = (page: Page) => page.getByRole("complementary", { name: "Reports" });
+  const quake = /^M 6\.0 earthquake/;
+
+  // Some feeds are down on purpose, and the browser reports each as an error. Only the CSP matters here.
+  const open = async (page: Page, { hash = "", reports: withReports = false } = {}) => {
+    // These are most of the page's requests, and every test shares one user's limit per minute.
+    if (!withReports) await page.route("**/api/map/reports?*", (route) => route.fulfill({ status: 204 }));
+    const blocked: string[] = [];
+    page.on("console", (message) => {
+      if (/Content Security Policy|Refused/.test(message.text())) blocked.push(message.text());
+    });
+    page.on("pageerror", (error) => blocked.push(error.message));
+    await tiles(page);
+    await useSession(page, OWNER_SESSION);
+    await page.goto(`/${hash}`);
+    await expect(page.getByRole("heading", { level: 1, name: "World map" })).toBeAttached();
+    return blocked;
+  };
+
+  test("draws the map and shows an event with its source", async ({ page }) => {
+    const blocked = await open(page);
+    await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Zoom in" })).toBeVisible();
+    await reports(page).getByRole("button", { name: quake }).click();
+    const details = page.getByRole("region", { name: "Details" });
+    await expect(details.getByRole("heading")).toBeFocused();
+    await expect(details.getByRole("link", { name: "Read at the source" })).toHaveAttribute("rel", "noopener noreferrer");
+    await details.getByText("Where this came from").click();
+    await expect(details).toContainText("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson");
+    await details.getByRole("button", { name: "Close" }).click();
+    await expect(reports(page).getByRole("button", { name: quake })).toBeFocused();
+    expect(blocked).toEqual([]);
+  });
+
+  test("opens an event by clicking its dot", async ({ page }) => {
+    await open(page, { hash: "#lat=0&lon=0&zoom=2&range=7d&layers=quakes" });
+    await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
+    await reports(page).getByRole("button", { name: quake }).click();
+    const details = page.getByRole("region", { name: "Details" });
+    await details.getByRole("button", { name: "Close" }).click();
+    // Wait until the map has stopped with the event in the middle: a click on a moving map stops it.
+    await expect(page).toHaveURL(/#lat=-9\.419&lon=111\.826&/);
+    await expect(async () => {
+      await page.locator("canvas.maplibregl-canvas").click({ timeout: 1_000 });
+      await expect(details.getByRole("heading", { name: quake })).toBeVisible({ timeout: 500 });
+    }).toPass();
+  });
+
+  test("says which sources failed, and does not show them as empty", async ({ page }) => {
+    await open(page, { reports: true });
+    await expect(layers(page).getByText("The source asked for fewer requests").or(layers(page).getByText(/can be asked again at/)).first()).toBeVisible();
+    await expect(layers(page).getByText("GDELT has published nothing in the last few hours.")).toBeVisible();
+    await expect(layers(page).getByRole("button", { name: /^Try again\s+with Storms, fires, volcanoes$/ })).toBeVisible();
+    await expect(layers(page).getByText(/1 entry could not be read/)).toBeVisible();
+  });
+
+  test("keeps the view in the part of the address that is never sent", async ({ page }) => {
+    await open(page);
+    const urls: string[] = [];
+    page.on("request", (request) => urls.push(request.url()));
+    await layers(page).getByRole("checkbox", { name: "Launch sites" }).check();
+    await layers(page).getByRole("checkbox", { name: "Earthquakes" }).uncheck();
+    await page.getByRole("button", { name: "24 hours" }).click();
+    await page.getByLabel("Go to").selectOption("Europe");
+    await expect(page).toHaveURL(/#lat=51\.\d+&lon=15\.\d+&zoom=3\.40&range=24h&layers=reports,conflicts,natural,disasters,aircraft,waterways,spaceports$/);
+    await page.reload();
+    await expect(layers(page).getByRole("checkbox", { name: "Launch sites" })).toBeChecked();
+    await expect(layers(page).getByRole("checkbox", { name: "Earthquakes" })).not.toBeChecked();
+    await expect(page.getByRole("button", { name: "24 hours" })).toHaveAttribute("aria-pressed", "true");
+    expect(urls.filter((url) => url.includes("lat="))).toEqual([]);
+  });
+
+  test("shows a headline's text as text, and writes a briefing that links to its sources", async ({ page }) => {
+    const sent: { items: { id: number; text: string }[] }[] = [];
+    await page.route("**/api/briefing", (route) => {
+      sent.push(route.request().postDataJSON() as (typeof sent)[number]);
+      return route.fulfill({ json: { points: [{ text: "A strong earthquake was <b>reported</b>.", sources: [1] }], dropped: 1, model: "test-model", writtenAt: new Date().toISOString(), remainingToday: 14 } });
+    });
+    await open(page);
+    await page.getByRole("button", { name: "News" }).click();
+    await expect(reports(page).getByText("Floods <img src=x onerror=alert(1)> cut roads")).toBeVisible();
+    await page.getByRole("button", { name: "AI briefing" }).click();
+    await page.getByRole("button", { name: /^Write a briefing from \d+ items$/ }).click();
+    const briefing = page.getByRole("article", { name: "AI briefing" });
+    await expect(briefing).toContainText("Not checked by a person");
+    await expect(briefing).toContainText("<b>reported</b>");
+    await expect(briefing).toContainText("1 left out because they named no source");
+    expect(sent[0]?.items[0]?.text).toMatch(/^USGS: M 6\.0/);
+    await briefing.getByRole("button", { name: "Source 1" }).click();
+    await expect(page.getByRole("region", { name: "Details" }).getByRole("heading", { name: quake })).toBeVisible();
+  });
+
+  test("shows a camera picture from its own agency", async ({ page }) => {
+    await page.route("https://weathercam.digitraffic.fi/**", (route) => route.fulfill({ path: "public/favicon.svg", contentType: "image/svg+xml" }));
+    const blocked = await open(page, { hash: "#lat=0&lon=0&zoom=3&layers=cameras" });
+    await expect(layers(page).getByText(/Singapore is missing/)).toBeVisible();
+    const [lon, lat] = CAMERA;
+    await page.goto(`/#lat=${lat}&lon=${lon}&zoom=8&layers=cameras`);
+    await page.reload();
+    const picture = page.getByRole("region", { name: "Details" }).getByRole("img").first();
+    await expect(async () => {
+      await page.locator("canvas.maplibregl-canvas").click({ timeout: 1_000 });
+      await expect(picture).toBeVisible({ timeout: 500 });
+    }).toPass();
+    expect(await picture.getAttribute("src")).toMatch(/^https:\/\/weathercam\.digitraffic\.fi\/C\d{7}\.jpg$/);
+    expect(blocked).toEqual([]);
+  });
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`has no detectable accessibility problems in the ${theme} theme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme });
+      await open(page);
+      await expect(reports(page).getByRole("button", { name: quake })).toBeVisible();
+      await reports(page).getByRole("button", { name: quake }).click();
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    });
+  }
 });

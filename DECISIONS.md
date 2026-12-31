@@ -94,9 +94,47 @@ Lookups send the indicator in the request body. The results page keeps it after 
 - An answer with parts missing says so and is not cached. "Empty" needs every part to have been answered.
 - After a 429, the wait is stored in D1 per hostname (`source_limits`), so one busy registry does not block the others. `0006` moves this out of `source_health`, which has one row per source.
 - Expired answers are kept for 7 more days, for when a source is down.
-- Each user gets 120 lookups a minute.
+- Each user gets 240 requests a minute, map feeds included.
 - If D1 is down, lookups still run without the cache, except for sources that need a minimum gap.
 
 ## 18. Organization is the fallback type
 
 Text that fits no other kind and contains a letter is treated as an organization name. Something that looks like a broken indicator (`1.2.3`, `example..com`) gets an explanation instead.
+
+## 19. The live map is the home page (2026-12-31)
+
+The owner wanted a live world map first and the lookup tool second. The map took over phase 3 and `/`; search moved to `/search` and also sits above the map. The view, time range and layers are kept after the `#` in the address, for the same reason as decision 16.
+
+## 20. Map feeds pass through the Worker unread
+
+Some feeds are megabytes, and parsing one would use up the 10 ms of CPU. The Worker checks who is asking, picks the address from a fixed list, applies the time limit and any 429 wait, and streams the answer on with the source address and time in headers. The browser parses it, checks every row with Zod, and enforces the size limit (24 MB, also after unpacking).
+
+- A row that fails is skipped and the number is shown. If every row fails, the layer is unavailable, never empty.
+- Answers are cached by the browser only, so D1 holds no map data.
+- Layers with several parts (cameras, reports) show what arrived and name what did not.
+
+## 21. What the map leaves out on purpose
+
+- **Aircraft:** military only. Tracking private aircraft tracks people.
+- **Ships:** working vessels only. Sailing, pleasure, fishing and unknown types can be one person's boat.
+- **Cameras:** official road cameras published by the agency that runs them. No private or unsecured cameras.
+- **UCDP:** headline and article text columns are not read, because they can name private people. GDELT's named actors and article authors are dropped too.
+- **No scores.** A larger dot comes from the source's own measure, such as magnitude, deaths or alert level.
+
+## 22. Reported fighting is filtered hard and labelled as unchecked
+
+GDELT's events are read from news by software. Darshan keeps only the main event of an article, coded as force or mass violence, with an armed group as one side and a place more precise than a country. That removes most ordinary crime but not every mistake. Every item says that no person checked it.
+
+## 23. AI briefings must cite, or they are dropped
+
+The browser sends up to 60 titles from the map's own sources, chosen so that one busy source cannot crowd out the rest. The Worker asks Workers AI for points that each name the numbered items they rest on, and removes any point without a valid one. The page says it was written by AI and links each number to its item. A valid number shows where a point claims to come from, not that the point is right.
+
+- 15 a day, counted in D1 before the model runs, to stay within the free allowance. If the count fails, no briefing is written.
+- Titles are untrusted text. They cannot trigger anything: the answer is shown as text, and only known item numbers become links.
+- Searches are never sent.
+
+## 24. The security policy was opened for the map only as far as needed
+
+`connect-src` adds OpenFreeMap, `img-src` adds three camera hosts (London's only for its own folder), and `worker-src` is this site. MapLibre normally starts its worker from a `blob:` address; `setWorkerUrl` points it to our own file instead, so `blob:` stays blocked.
+
+The client name sent to sources is `osint-workbench/1.0`, which says nothing about the owner or this site.

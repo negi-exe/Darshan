@@ -64,3 +64,13 @@
     cursor: pointer;
   }
 }
+
+/* The map library's own controls, in this app's colors. Outside any layer, because the library's styles are too. */
+.maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background: var(--panel);
+  color: var(--ink);
+}
+.maplibregl-ctrl.maplibregl-ctrl-attrib a {
+  color: var(--accent);
+  text-decoration: underline;
+}

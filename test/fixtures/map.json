@@ -1,0 +1,834 @@
+{
+ "quakes": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "mag": 2.5,
+     "place": "74 km E of Port Alsworth, Alaska",
+     "time": 1798694872973,
+     "updated": 1798695102452,
+     "tz": null,
+     "url": "https://earthquake.usgs.gov/earthquakes/eventpage/aka2026zwsxek",
+     "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/aka2026zwsxek.geojson",
+     "felt": null,
+     "cdi": null,
+     "mmi": null,
+     "alert": null,
+     "status": "automatic",
+     "tsunami": 0,
+     "sig": 96,
+     "net": "ak",
+     "code": "a2026zwsxek",
+     "ids": ",aka2026zwsxek,",
+     "sources": ",ak,",
+     "types": ",origin,phase-data,",
+     "nst": 41,
+     "dmin": 0.1,
+     "rms": 0.7,
+     "gap": 173,
+     "magType": "ml",
+     "type": "earthquake",
+     "title": "M 2.5 - 74 km E of Port Alsworth, Alaska"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -152.994,
+      60.338,
+      150.9
+     ]
+    },
+    "id": "aka2026zwsxek"
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "mag": 6,
+     "place": "144 km S of Boyolangu, Indonesia",
+     "time": 1798683420127,
+     "updated": 1798695388143,
+     "tz": null,
+     "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u9hv",
+     "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/us7000u9hv.geojson",
+     "felt": 47,
+     "cdi": 4.6,
+     "mmi": 0,
+     "alert": "green",
+     "status": "reviewed",
+     "tsunami": 0,
+     "sig": 575,
+     "net": "us",
+     "code": "7000u9hv",
+     "ids": ",us7000u9hv,",
+     "sources": ",us,",
+     "types": ",dyfi,losspager,moment-tensor,origin,phase-data,shakemap,",
+     "nst": 162,
+     "dmin": 6.131,
+     "rms": 0.76,
+     "gap": 17,
+     "magType": "mww",
+     "type": "earthquake",
+     "title": "M 6.0 - 144 km S of Boyolangu, Indonesia"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      111.8264,
+      -9.4194,
+      67
+     ]
+    },
+    "id": "us7000u9hv"
+   }
+  ]
+ },
+ "natural": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "id": "EONET_27376",
+     "title": "Tropical Cyclone 08P",
+     "description": null,
+     "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_27376/geojson",
+     "closed": "2026-12-30T00:00:00Z",
+     "date": "2026-12-22T06:00:00Z",
+     "magnitudeValue": 35.0,
+     "magnitudeUnit": "kts",
+     "categories": [
+      {
+       "id": "severeStorms",
+       "title": "Severe Storms"
+      }
+     ],
+     "sources": [
+      {
+       "id": "JTWC",
+       "url": "https://www.metoc.navy.mil/jtwc/products/sh0827.tcw"
+      }
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -147.0,
+      -10.3
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "id": "EONET_27376",
+     "title": "Tropical Cyclone 08P",
+     "description": null,
+     "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_27376/geojson",
+     "closed": "2026-12-30T00:00:00Z",
+     "date": "2026-12-22T12:00:00Z",
+     "magnitudeValue": 45.0,
+     "magnitudeUnit": "kts",
+     "categories": [
+      {
+       "id": "severeStorms",
+       "title": "Severe Storms"
+      }
+     ],
+     "sources": [
+      {
+       "id": "JTWC",
+       "url": "https://www.metoc.navy.mil/jtwc/products/sh0827.tcw"
+      }
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -147.3,
+      -10.8
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "id": "EONET_27376",
+     "title": "Tropical Cyclone 08P",
+     "description": null,
+     "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_27376/geojson",
+     "closed": "2026-12-30T00:00:00Z",
+     "date": "2026-12-22T18:00:00Z",
+     "magnitudeValue": 55.0,
+     "magnitudeUnit": "kts",
+     "categories": [
+      {
+       "id": "severeStorms",
+       "title": "Severe Storms"
+      }
+     ],
+     "sources": [
+      {
+       "id": "JTWC",
+       "url": "https://www.metoc.navy.mil/jtwc/products/sh0827.tcw"
+      }
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -148,
+      -11.6
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "id": "EONET_27492",
+     "title": "Flood in Seychelles 1104341",
+     "description": null,
+     "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_27492/geojson",
+     "closed": "2026-12-29T00:00:00Z",
+     "date": "2026-12-27T20:00:00Z",
+     "magnitudeValue": null,
+     "magnitudeUnit": null,
+     "categories": [
+      {
+       "id": "floods",
+       "title": "Floods"
+      }
+     ],
+     "sources": [
+      {
+       "id": "GDACS",
+       "url": "https://www.gdacs.org/report.aspx?eventtype=FL&amp;eventid=1104341"
+      }
+     ]
+    },
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        10,
+        20
+       ],
+       [
+        14,
+        20
+       ],
+       [
+        14,
+        26
+       ],
+       [
+        10,
+        26
+       ],
+       [
+        10,
+        20
+       ]
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ "disasters": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "bbox": [
+     111.8264,
+     -9.4194,
+     111.8264,
+     -9.4194
+    ],
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      111.8264,
+      -9.4194
+     ]
+    },
+    "properties": {
+     "eventtype": "EQ",
+     "eventid": 1585305,
+     "episodeid": 1755486,
+     "eventname": "",
+     "glide": "",
+     "name": "Earthquake in South Of Java, Indonesia",
+     "description": "Earthquake in South Of Java, Indonesia",
+     "htmldescription": "Green M 6 Earthquake in South Of Java, Indonesia at: 31 Dec 2026 02:17:00.",
+     "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/EQ.png",
+     "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/EQ.png",
+     "url": {
+      "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=EQ&eventid=1585305&episodeid=1755486",
+      "report": "https://www.gdacs.org/report.aspx?eventid=1585305&episodeid=1755486&eventtype=EQ",
+      "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=EQ&eventid=1585305"
+     },
+     "alertlevel": "Green",
+     "alertscore": 1,
+     "episodealertlevel": "Green",
+     "episodealertscore": 0.0,
+     "istemporary": "false",
+     "iscurrent": "true",
+     "country": "South Of Java, Indonesia",
+     "fromdate": "2026-12-31T02:17:00",
+     "todate": "2026-12-31T02:17:00",
+     "datemodified": "2026-12-31T04:23:31",
+     "iso3": "",
+     "source": "NEIC",
+     "sourceid": "",
+     "polygonlabel": "Centroid",
+     "Class": "Point_Centroid",
+     "affectedcountries": [
+      {
+       "iso2": "ID",
+       "iso3": "IDN",
+       "countryname": "Indonesia"
+      }
+     ],
+     "severitydata": {
+      "severity": 6.0,
+      "severitytext": "Magnitude 6M, Depth:67km",
+      "severityunit": "M"
+     }
+    }
+   },
+   {
+    "type": "Feature",
+    "bbox": [
+     31.169,
+     8.351,
+     31.169,
+     8.351
+    ],
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      31.169,
+      8.351
+     ]
+    },
+    "properties": {
+     "eventtype": "DR",
+     "eventid": 1027450,
+     "episodeid": 18,
+     "eventname": "East Africa, Central Sahel-2026",
+     "glide": "DR-2026-000117-ETH",
+     "name": "Drought in Democratic Republic of Congo, Cameroon, Ethiopia, Kenya, Nigeria, Rwanda, Sudan, South Sudan, Chad, Tanzania, Uganda",
+     "description": "Drought in Democratic Republic of Congo, Cameroon, Ethiopia, Kenya, Nigeria, Rwanda, Sudan, South Sudan, Chad, Tanzania, Uganda",
+     "htmldescription": "Orange Drought in Democratic Republic of Congo, Cameroon, Ethiopia, Kenya, Nigeria, Rwanda, Sudan, South Sudan, Chad, Tanzania, Uganda from: 21 May 2026  to: 29 Dec 2026 .",
+     "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Orange/DR.png",
+     "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Orange/DR.png",
+     "url": {
+      "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=DR&eventid=1027450&episodeid=18",
+      "report": "https://www.gdacs.org/report.aspx?eventid=1027450&episodeid=18&eventtype=DR",
+      "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=DR&eventid=1027450"
+     },
+     "alertlevel": "Orange",
+     "alertscore": 2,
+     "episodealertlevel": "Orange",
+     "episodealertscore": 1.5,
+     "istemporary": "false",
+     "iscurrent": "false",
+     "country": "Democratic Republic of Congo, Cameroon, Ethiopia, Kenya, Nigeria, Rwanda, Sudan, South Sudan, Chad, Tanzania, Uganda",
+     "fromdate": "2026-05-21T00:00:00",
+     "todate": "2026-12-29T00:00:00",
+     "datemodified": "2026-12-31T05:57:21",
+     "iso3": "COD",
+     "source": "GDO",
+     "sourceid": "",
+     "polygonlabel": "Centroid",
+     "Class": "Point_Centroid",
+     "affectedcountries": [
+      {
+       "iso2": "CD",
+       "iso3": "COD",
+       "countryname": "Democratic Republic of Congo"
+      },
+      {
+       "iso2": "CM",
+       "iso3": "CMR",
+       "countryname": "Cameroon"
+      },
+      {
+       "iso2": "ET",
+       "iso3": "ETH",
+       "countryname": "Ethiopia"
+      },
+      {
+       "iso2": "KE",
+       "iso3": "KEN",
+       "countryname": "Kenya"
+      },
+      {
+       "iso2": "NG",
+       "iso3": "NGA",
+       "countryname": "Nigeria"
+      },
+      {
+       "iso2": "RW",
+       "iso3": "RWA",
+       "countryname": "Rwanda"
+      },
+      {
+       "iso2": "SD",
+       "iso3": "SDN",
+       "countryname": "Sudan"
+      },
+      {
+       "iso2": "SS",
+       "iso3": "SSD",
+       "countryname": "South Sudan"
+      },
+      {
+       "iso2": "TD",
+       "iso3": "TCD",
+       "countryname": "Chad"
+      },
+      {
+       "iso2": "TZ",
+       "iso3": "TZA",
+       "countryname": "Tanzania"
+      },
+      {
+       "iso2": "UG",
+       "iso3": "UGA",
+       "countryname": "Uganda"
+      }
+     ],
+     "severitydata": {
+      "severity": 765904.0,
+      "severitytext": "Medium impact for agricultural drought in 765904 km2",
+      "severityunit": "km2"
+     }
+    }
+   },
+   {
+    "type": "Feature",
+    "bbox": [
+     55.4926,
+     -4.6838,
+     55.4926,
+     -4.6838
+    ],
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      55.4926,
+      -4.6838
+     ]
+    },
+    "properties": {
+     "eventtype": "FL",
+     "eventid": 1104341,
+     "episodeid": 1,
+     "eventname": "",
+     "glide": "",
+     "name": "Flood in Seychelles",
+     "description": "Flood in Seychelles",
+     "htmldescription": "Green Flood in Seychelles from: 28 Dec 2026 01 to: 30 Dec 2026 01.",
+     "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+     "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+     "url": {
+      "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=FL&eventid=1104341&episodeid=1",
+      "report": "https://www.gdacs.org/report.aspx?eventid=1104341&episodeid=1&eventtype=FL",
+      "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=FL&eventid=1104341"
+     },
+     "alertlevel": "Green",
+     "alertscore": 1,
+     "episodealertlevel": "Green",
+     "episodealertscore": 0.5,
+     "istemporary": "false",
+     "iscurrent": "true",
+     "country": "Seychelles",
+     "fromdate": "2026-12-28T01:00:00",
+     "todate": "2026-12-30T01:00:00",
+     "datemodified": "2026-12-30T07:39:56",
+     "iso3": "SYC",
+     "source": "GLOFAS",
+     "sourceid": "",
+     "polygonlabel": "Centroid",
+     "Class": "Point_Centroid",
+     "affectedcountries": [
+      {
+       "iso2": "SC",
+       "iso3": "SYC",
+       "countryname": "Seychelles"
+      }
+     ],
+     "severitydata": {
+      "severity": 0.0,
+      "severitytext": "Magnitude 0 ",
+      "severityunit": ""
+     }
+    }
+   }
+  ]
+ },
+ "aircraft": {
+  "ac": [
+   {
+    "hex": "ae07fd",
+    "type": "adsb_icao",
+    "flight": "RCH533  ",
+    "r": "98-0051",
+    "t": "C17",
+    "dbFlags": 1,
+    "alt_baro": 34000,
+    "alt_geom": 32175,
+    "gs": 473.1,
+    "track": 319.54,
+    "baro_rate": 0,
+    "squawk": "1716",
+    "emergency": "none",
+    "category": "A5",
+    "nav_qnh": 1012.8,
+    "nav_altitude_mcp": 34016,
+    "nav_heading": 319.92,
+    "nav_modes": [
+     "vnav",
+     "tcas"
+    ],
+    "lat": 56.530655,
+    "lon": -135.912698,
+    "nic": 8,
+    "rc": 186,
+    "seen_pos": 1.175,
+    "version": 2,
+    "nic_baro": 1,
+    "nac_p": 10,
+    "nac_v": 2,
+    "sil": 3,
+    "sil_type": "perhour",
+    "gva": 2,
+    "sda": 2,
+    "alert": 0,
+    "spi": 0,
+    "mlat": [],
+    "tisb": [],
+    "messages": 10687,
+    "seen": 1.2,
+    "rssi": -19.8
+   },
+   {
+    "hex": "ae9a3b",
+    "type": "mlat",
+    "flight": "        ",
+    "t": "E6",
+    "dbFlags": 1,
+    "alt_baro": 26000,
+    "gs": 258.0,
+    "track": 330.0,
+    "baro_rate": 0,
+    "squawk": "6262",
+    "lat": 35.083575,
+    "lon": -95.54456,
+    "nic": 0,
+    "rc": 0,
+    "seen_pos": 4.012,
+    "alert": 0,
+    "spi": 0,
+    "mlat": [
+     "gs",
+     "track",
+     "baro_rate",
+     "lat",
+     "lon",
+     "nic",
+     "rc"
+    ],
+    "tisb": [],
+    "messages": 114843,
+    "seen": 1.5,
+    "rssi": -6.8
+   },
+   {
+    "hex": "8002ca",
+    "type": "mode_s",
+    "flight": "TK46A   ",
+    "dbFlags": 1,
+    "alt_baro": 9000,
+    "squawk": "0224",
+    "rr_lat": 13.2,
+    "rr_lon": 80.0,
+    "alert": 0,
+    "spi": 0,
+    "mlat": [],
+    "tisb": [],
+    "messages": 1264,
+    "seen": 3.7,
+    "rssi": -18.9
+   }
+  ],
+  "msg": "No error",
+  "now": 1798698235001,
+  "total": 61,
+  "ctime": 1798698235001,
+  "ptime": 0
+ },
+ "ships": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "mmsi": 265022000,
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      25.415123,
+      64.997725
+     ]
+    },
+    "properties": {
+     "mmsi": 265022000,
+     "sog": 0.0,
+     "cog": 167.8,
+     "navStat": 5,
+     "rot": 0,
+     "posAcc": false,
+     "raim": false,
+     "heading": 319,
+     "timestamp": 25,
+     "timestampExternal": 1798698147842
+    }
+   },
+   {
+    "mmsi": 230000001,
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      25.415123,
+      64.997725
+     ]
+    },
+    "properties": {
+     "mmsi": 230000001,
+     "sog": 0.0,
+     "cog": 167.8,
+     "navStat": 5,
+     "rot": 0,
+     "posAcc": false,
+     "raim": false,
+     "heading": 319,
+     "timestamp": 25,
+     "timestampExternal": 1798698147842
+    }
+   }
+  ]
+ },
+ "shipDetails": [
+  {
+   "callSign": "SBTK",
+   "destination": "FI0UL",
+   "draught": 76,
+   "eta": 848960,
+   "imo": 9884679,
+   "mmsi": 265022000,
+   "name": "BOTNIA ENABLER",
+   "posType": 1,
+   "referencePointA": 155,
+   "referencePointB": 87,
+   "referencePointC": 21,
+   "referencePointD": 15,
+   "shipType": 70,
+   "timestamp": 1798697920658
+  },
+  {
+   "callSign": "X",
+   "destination": "FI0UL",
+   "draught": 76,
+   "eta": 848960,
+   "imo": 9884679,
+   "mmsi": 230000001,
+   "name": "PRIVATE BOAT",
+   "posType": 1,
+   "referencePointA": 155,
+   "referencePointB": 87,
+   "referencePointC": 21,
+   "referencePointD": 15,
+   "shipType": 37,
+   "timestamp": 1798697920658
+  }
+ ],
+ "camerasFi": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "id": "C01503",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      23.99616,
+      60.05374,
+      0.0
+     ]
+    },
+    "properties": {
+     "id": "C01503",
+     "name": "kt51_Inkoo",
+     "collectionStatus": "GATHERING",
+     "dataUpdatedTime": "2026-12-31T03:25:35Z",
+     "presets": [
+      {
+       "id": "C0150301",
+       "inCollection": true
+      },
+      {
+       "id": "C0150302",
+       "inCollection": true
+      },
+      {
+       "id": "C0150309",
+       "inCollection": true
+      }
+     ],
+     "state": null
+    }
+   }
+  ]
+ },
+ "camerasLondon": [
+  {
+   "$type": "Tfl.Api.Presentation.Entities.Place, Tfl.Api.Presentation.Entities",
+   "id": "JamCams_00002.00865",
+   "url": "/Place/JamCams_00002.00865",
+   "commonName": "A406 Billet Upass E",
+   "placeType": "JamCam",
+   "additionalProperties": [
+    {
+     "$type": "Tfl.Api.Presentation.Entities.AdditionalProperties, Tfl.Api.Presentation.Entities",
+     "category": "payload",
+     "key": "available",
+     "sourceSystemKey": "JamCams",
+     "value": "true",
+     "modified": "2026-12-23T11:22:09.69Z"
+    },
+    {
+     "$type": "Tfl.Api.Presentation.Entities.AdditionalProperties, Tfl.Api.Presentation.Entities",
+     "category": "payload",
+     "key": "imageUrl",
+     "sourceSystemKey": "JamCams",
+     "value": "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00002.00865.jpg",
+     "modified": "2026-12-23T11:22:09.69Z"
+    },
+    {
+     "$type": "Tfl.Api.Presentation.Entities.AdditionalProperties, Tfl.Api.Presentation.Entities",
+     "category": "payload",
+     "key": "videoUrl",
+     "sourceSystemKey": "JamCams",
+     "value": "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00002.00865.mp4",
+     "modified": "2026-12-23T11:22:09.69Z"
+    },
+    {
+     "$type": "Tfl.Api.Presentation.Entities.AdditionalProperties, Tfl.Api.Presentation.Entities",
+     "category": "cameraView",
+     "key": "view",
+     "sourceSystemKey": "JamCams",
+     "value": "West",
+     "modified": "2026-12-23T11:22:09.69Z"
+    }
+   ],
+   "children": [],
+   "childrenUrls": [],
+   "lat": 51.60067,
+   "lon": -0.01594
+  }
+ ],
+ "camerasSg": {
+  "items": [
+   {
+    "timestamp": "2026-12-31T14:23:35+08:00",
+    "cameras": [
+     {
+      "timestamp": "2026-12-31T14:20:55+08:00",
+      "image": "https://images.data.gov.sg/api/traffic-images/2026/12/49b28a47-d13a-4cbc-80ec-c034fc9260b1.jpg",
+      "location": {
+       "latitude": 1.447023728,
+       "longitude": 103.7716543
+      },
+      "camera_id": "2701",
+      "image_metadata": {
+       "height": 1080,
+       "width": 1920,
+       "md5": "5698df489661b36fa40d42575e6b695f"
+      }
+     }
+    ]
+   }
+  ],
+  "api_info": {
+   "status": "healthy"
+  }
+ },
+ "reports": [
+  "1\t20261231\t202612\t2026\t2026.9890\t\t\t\t\t\t\t\tMIL\t\t\t\t\t\t\t\t\t\t\t\t\t1\t194\t194\t19\t1\t1.9\t25\t1\t10\t0.35650623885918\t0\t\t\t\t\t\t\t\t4\tPlymouth Sound, United Kingdom (general), United Kingdom\tUK\tUK00\t40104\t50.3439\t-4.13889\t-2605449\t4\tExampletown, Example Region, Example Region\tUK\tUK00\t40104\t15.5\t32.5\t-2605449\t20261231063000\thttps://news.example/world/army-shells-town-near-border-1234.html",
+  "2\t20261231\t202612\t2026\t2026.9890\t\t\t\t\t\t\t\tMIL\t\t\t\t\t\t\t\t\t\t\t\t\t1\t194\t194\t19\t1\t1.9\t25\t1\t10\t0.35650623885918\t0\t\t\t\t\t\t\t\t4\tPlymouth Sound, United Kingdom (general), United Kingdom\tUK\tUK00\t40104\t50.3439\t-4.13889\t-2605449\t4\tExampletown, Example Region, Example Region\tUK\tUK00\t40104\t15.5\t32.5\t-2605449\t20261231063000\thttps://news.example/world/army-shells-town-near-border-1234.html",
+  "3\t20261231\t202612\t2026\t2026.9890\t\t\t\t\t\t\t\tCOP\t\t\t\t\t\t\t\t\t\t\t\t\t1\t194\t194\t19\t1\t1.9\t25\t1\t10\t0.35650623885918\t0\t\t\t\t\t\t\t\t4\tPlymouth Sound, United Kingdom (general), United Kingdom\tUK\tUK00\t40104\t50.3439\t-4.13889\t-2605449\t4\tExampletown, Example Region, Example Region\tUK\tUK00\t40104\t15.5\t32.5\t-2605449\t20261231063000\thttps://news.example/crime",
+  "4\t20261231\t202612\t2026\t2026.9890\t\t\t\t\t\t\t\tMIL\t\t\t\t\t\t\t\t\t\t\t\t\t1\t194\t194\t19\t1\t1.9\t25\t1\t10\t0.35650623885918\t0\t\t\t\t\t\t\t\t4\tPlymouth Sound, United Kingdom (general), United Kingdom\tUK\tUK00\t40104\t50.3439\t-4.13889\t-2605449\t1\tExampletown, Example Region, Example Region\tUK\tUK00\t40104\t15.5\t32.5\t-2605449\t20261231063000\thttps://news.example/country",
+  "5\t20261231\t202612\t2026\t2026.9890\t\t\t\t\t\t\t\tMIL\t\t\t\t\t\t\t\t\t\t\t\t\t1\t194\t043\t19\t1\t1.9\t25\t1\t10\t0.35650623885918\t0\t\t\t\t\t\t\t\t4\tPlymouth Sound, United Kingdom (general), United Kingdom\tUK\tUK00\t40104\t50.3439\t-4.13889\t-2605449\t4\tExampletown, Example Region, Example Region\tUK\tUK00\t40104\t15.5\t32.5\t-2605449\t20261231063000\thttps://news.example/talks",
+  "6\t20261231\t202612\t2026\t2026.9890\t\t\t\t\t\t\t\tMIL\t\t\t\t\t\t\t\t\t\t\t\t\t1\t194\t194\t19\t1\t1.9\t25\t1\t10\t0.35650623885918\t0\t\t\t\t\t\t\t\t4\tPlymouth Sound, United Kingdom (general), United Kingdom\tUK\tUK00\t40104\t50.3439\t-4.13889\t-2605449\t4\tExampletown, Example Region, Example Region\tUK\tUK00\t40104\t15.5\t32.5\t-2605449\t20261231063000\tjavascript:alert(1)"
+ ],
+ "headlines": [
+  {
+   "date": "2026-12-31T06:17:00.000Z",
+   "url": "https://news.example/a",
+   "domain": "news.example",
+   "outletName": "Example News",
+   "title": "Ceasefire holds along the border",
+   "lang": "en",
+   "author": "PRIVATE PERSON",
+   "desc": "x"
+  },
+  {
+   "date": "2026-12-31T06:17:00.000Z",
+   "url": "https://other.example/a",
+   "domain": "news.example",
+   "outletName": "Example News",
+   "title": "Ceasefire holds along the border",
+   "lang": "en",
+   "author": "PRIVATE PERSON",
+   "desc": "x"
+  },
+  {
+   "date": "2026-12-31T06:17:00.000Z",
+   "url": "https://news.example/b",
+   "domain": "news.example",
+   "outletName": "Example News",
+   "title": "Make breakfasts special",
+   "lang": "en",
+   "author": "PRIVATE PERSON",
+   "desc": "x"
+  },
+  {
+   "date": "2026-12-31T06:17:00.000Z",
+   "url": "https://news.example/c",
+   "domain": "news.example",
+   "outletName": "Example News",
+   "title": "Missiles",
+   "lang": "fr",
+   "author": "PRIVATE PERSON",
+   "desc": "x"
+  },
+  {
+   "date": "2026-12-31T06:17:00.000Z",
+   "url": "https://news.example/d",
+   "domain": "news.example",
+   "outletName": "Example News",
+   "title": "Floods <img src=x onerror=alert(1)> cut roads",
+   "lang": "en",
+   "author": "PRIVATE PERSON",
+   "desc": "x"
+  }
+ ],
+ "conflicts": "id,relid,year,active_year,code_status,type_of_violence,conflict_dset_id,conflict_new_id,conflict_name,dyad_dset_id,dyad_new_id,dyad_name,side_a_dset_id,side_a_new_id,side_a,side_b_dset_id,side_b_new_id,side_b,number_of_sources,source_article,source_office,source_date,source_headline,source_original,where_prec,where_coordinates,where_description,adm_1,adm_2,latitude,longitude,geom_wkt,priogrid_gid,country,country_id,region,event_clarity,date_prec,date_start,date_end,deaths_a,deaths_b,deaths_civilians,deaths_unknown,best,high,low,gwnoa,gwnob\r\n1,,,,Clear,1,,,,,,,,,Government of Exampleland,,,XXX700,2,\"PRIVATE PERSON, \"\"quoted\"\", said\nthis\",,,,,,,,North state,,9.5,8.25,,,Exampleland,,,,,2026-11-02 00:00:00.000,2026-11-03 00:00:00.000,,,,,31,40,20,,\r\n2,,,,Clear,3,,,,,,,,,Government of Exampleland,,,XXX700,2,\"PRIVATE PERSON, \"\"quoted\"\", said\nthis\",,,,,,,,North state,,n/a,8.25,,,Exampleland,,,,,2026-11-02 00:00:00.000,2026-11-03 00:00:00.000,,,,,31,40,20,,\r\n",
+ "reportsZip": "UEsDBBQAAAAIAAU1n12Lvt5iMQEAAP8HAAAZAAAAMjAyNjEyMzEwNjAwMDAuZXhwb3J0LkNTVu2T30rDMBTGr0+fopcbrGn+lma34oVMcSh7gMyGtZomI82ce3uzWYdMLwTRyVhITs4h4fvIjxMCFNOCUEb6ZLftApKlxNCPm6tr+DgIEMn7tS2QBCq2CQaMmCgELigrSyFJCXsRDlOzad0q1Om9W9lqlM5sE3SVThq7qFybDhbaaq/M8PAEZpM4MQaOCeYgogdnEjKOSHSJCS2w4FxGi8sX1S6NDm5tR2lfpHd60bhP9YEqEUgAozHs5d7h4ILheK8OYdmN89zqdYf0m1a+dt5UufLtJutqbUyXbb0zq5XP5s5X2mdRgqM6tCahZ95/ypt9k/fF7fTM+2veD75pdcJPrHHJEUDGpwS/ScSPUGLO/hnKI/RkUOapS4oT68nfBfmonlUXP/MyjJXRPgzIMHkFUEsBAhQDFAAAAAgABTWfXYu+3mIxAQAA/wcAABkAAAAAAAAAAAAAAIABAAAAADIwMjYxMjMxMDYwMDAwLmV4cG9ydC5DU1ZQSwUGAAAAAAEAAQBHAAAAaAEAAAAA"
+}

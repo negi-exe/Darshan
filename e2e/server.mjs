@@ -4,17 +4,29 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { gzipSync } from "node:zlib";
 import { convertV4MiniflareOptions, Miniflare, Response } from "miniflare";
 import { unstable_getMiniflareWorkerOptions, unstable_splitSqlQuery } from "wrangler";
+import feeds from "../test/fixtures/map.json" with { type: "json" };
 import { CLIENT_ID, CLIENT_SECRET, OTHER_SESSION, OWNER_ID, OWNER_LOGIN, OWNER_SESSION, PORT } from "./settings.mjs";
 
 const root = path.join(import.meta.dirname, "..");
+// Recent, so the time range does not hide them.
+for (const { properties } of feeds.quakes.features) properties.time = Date.now() - 60_000;
+const headlines = gzipSync(feeds.headlines.map((row) => JSON.stringify({ ...row, date: new Date().toISOString() })).join("\n"));
 /** @type {Record<string, { id: number, login: string }>} */
 const users = { owner: { id: OWNER_ID, login: OWNER_LOGIN }, other: { id: 2002, login: "someone-else" } };
 
 /** Answers for one made-up name, in the shape from each source's documentation. @param {import("miniflare").Request} request */
 function sources(request) {
   const url = new URL(request.url);
+  if (url.hostname === "earthquake.usgs.gov") return Response.json(feeds.quakes);
+  if (url.hostname === "ucdp.uu.se") return new Response(feeds.conflicts);
+  if (url.hostname === "api.adsb.lol") return new Response("slow down", { status: 429, headers: { "retry-after": "600" } });
+  if (url.hostname === "tie.digitraffic.fi") return Response.json(feeds.camerasFi);
+  if (url.hostname === "api.tfl.gov.uk") return Response.json(feeds.camerasLondon);
+  if (url.pathname.includes("/gdeltv3/gal/")) return new Response(headlines);
+  if (url.hostname === "storage.googleapis.com") return new Response("missing", { status: 404 });
   if (url.origin === "https://cloudflare-dns.com") {
     const name = url.searchParams.get("name");
     const known = name === "found.e2e-target.com" && url.searchParams.get("type") === "A";

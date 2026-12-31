@@ -1,6 +1,8 @@
 import type { z } from "zod";
 import { SourceError, unavailable } from "./types";
 
+/** A generic client name. It must not identify the owner or this site. */
+const CLIENT_NAME = "osint-workbench/1.0";
 const TIMEOUT_MS = 8_000;
 const MAX_BYTES = 512 * 1_024;
 const MAX_REDIRECTS = 3;
@@ -24,6 +26,8 @@ export type JsonAnswer<T> = { found: true; body: T; url: string } | { found: fal
 export interface SourceClient {
   /** A 404 is `found: false`. Every other failure throws a SourceError. */
   getJson<T>(request: JsonRequest<T>): Promise<JsonAnswer<T>>;
+  /** The unread body, for the browser to check. Tries each address in turn while the answer is 404. */
+  getStream(urls: readonly string[]): Promise<{ body: ReadableStream | null; url: string } | null>;
 }
 
 /**
@@ -44,7 +48,7 @@ export function createClient(hosts: ReadonlySet<string>, limits: LimitStore, sle
     let response: Response;
     try {
       response = await fetch(url, {
-        headers: { Accept: accept, "User-Agent": "Darshan" },
+        headers: { Accept: accept, "User-Agent": CLIENT_NAME, "Digitraffic-User": CLIENT_NAME },
         redirect: "manual",
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
@@ -105,12 +109,24 @@ export function createClient(hosts: ReadonlySet<string>, limits: LimitStore, sle
     return { found: true, body: parsed.data, url: url.href };
   }
 
-  return {
-    getJson: (request) =>
-      getJson(request).catch((error: unknown) => {
-        throw error instanceof SourceError ? new SourceError({ ...error.failure, sourceUrl: request.url }) : error;
-      }),
-  };
+  async function getStream(urls: readonly string[]) {
+    for (const start of urls) {
+      const { response, url } = await withAddress(start, () => follow(start, "*/*"));
+      if (response.ok) return { body: response.body, url: url.href };
+      await response.body?.cancel();
+      if (response.status !== 404) throw new SourceError({ status: "unavailable", message: `The source answered with status ${response.status}.`, sourceUrl: start });
+    }
+    return null;
+  }
+
+  return { getJson: (request) => withAddress(request.url, () => getJson(request)), getStream };
+}
+
+/** Adds the address that was asked to a failure. */
+function withAddress<T>(sourceUrl: string, ask: () => Promise<T>): Promise<T> {
+  return ask().catch((error: unknown) => {
+    throw error instanceof SourceError ? new SourceError({ ...error.failure, sourceUrl }) : error;
+  });
 }
 
 async function readLimited(response: Response, maxBytes: number): Promise<string> {
