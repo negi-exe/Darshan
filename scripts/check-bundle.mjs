@@ -31,7 +31,7 @@ const problems = [];
 for (const file of filesIn(dist)) {
   const text = readFileSync(file, "latin1");
   const name = path.relative(root, file);
-  if (text.includes("DEV_USER_EMAIL")) problems.push(`${name}: contains the local sign-in bypass`);
+  if (text.includes("DEV_USER_ID")) problems.push(`${name}: contains the local sign-in bypass`);
   if (file.startsWith(client + path.sep)) {
     for (const secret of secretNames) if (text.includes(secret)) problems.push(`${name}: names the secret ${secret}`);
     if (file.endsWith(".map")) problems.push(`${name}: source map in the public files`);

@@ -1,12 +1,8 @@
 # Darshan
 
-A passive OSINT workbench for one analyst. It runs on one Cloudflare Worker with a D1 database, behind Cloudflare Access.
+A passive OSINT workbench for one analyst. It runs on one Cloudflare Worker with a D1 database. Only the owner can sign in, with GitHub.
 
-**Built so far (phase 1):** the Worker, database schema, sign-in check, security headers, app shell and System status page. No data sources, search or cases yet.
-
-## Before you start: the payment card question
-
-Everything here fits Cloudflare's free plans, but Cloudflare's [Zero Trust setup page](https://developers.cloudflare.com/cloudflare-one/setup/) says you must enter payment details to finish sign-up, even on the Free plan, which it says is not charged. Access is part of Zero Trust. If you do not want to give payment details, stop here: do not deploy without a sign-in system. See decision 1 in [DECISIONS.md](DECISIONS.md).
+**Built so far (phase 1):** the Worker, database schema, GitHub sign-in, security headers, app shell and System status page. No data sources, search or cases yet.
 
 ## Run it on your computer
 
@@ -14,7 +10,7 @@ You need Node.js 22 or later. No Cloudflare account is needed.
 
 ```sh
 npm ci
-cp .dev.vars.example .dev.vars    # then set DEV_USER_EMAIL to any email address
+cp .dev.vars.example .dev.vars    # then set DEV_USER_ID to any positive number
 npm run dev                       # http://localhost:5173
 ```
 
@@ -37,25 +33,36 @@ npm run dev                       # http://localhost:5173
 
    Open the address it prints. You should see "Sign-in is not set up on this deployment". That is correct: until step 4 is done, every request is refused.
 
-3. **Turn on Access.** In the Cloudflare dashboard, go to **Workers & Pages > darshan > Access** and select **Protect this Worker behind Access**. Choose **All traffic**, pick who may sign in, and apply. Then open the application's policy in Zero Trust and limit it to your own email address.
+3. **Register the app with GitHub.** Go to GitHub **Settings > Developer settings > OAuth Apps > New OAuth App**. It is free.
+
+   | Field | Value |
+   |---|---|
+   | Application name | Darshan, or anything you don't mind being public |
+   | Homepage URL | The address from step 2 |
+   | Authorization callback URL | The address from step 2 followed by `/auth/callback` |
+
+   Leave device flow and wildcard matching off. Leave **Expire user access tokens** as it is; Darshan works either way. Register, then select **Generate a new client secret** and keep the page open.
 
 4. **Tell the Worker who to trust.** Each command asks for a value.
 
    ```sh
-   npx wrangler secret put OWNER_EMAIL          # the email you sign in with
-   npx wrangler secret put ACCESS_TEAM_DOMAIN   # https://YOUR-TEAM.cloudflareaccess.com
-   npx wrangler secret put ACCESS_AUD           # 64-character Application Audience (AUD) tag
+   npx wrangler secret put GITHUB_CLIENT_ID       # from the app's page
+   npx wrangler secret put GITHUB_CLIENT_SECRET   # shown once, when you generate it
+   npx wrangler secret put GITHUB_OWNER_ID        # your numeric GitHub user id
    ```
 
-   The AUD tag is in **Zero Trust > Access controls > Applications > your application > Edit > Additional settings**.
+   To find your numeric id, open `https://api.github.com/users/YOUR-USERNAME` and copy the number after `"id"`. Do not use your username: usernames can be changed and then taken by someone else.
 
-5. **Check it.** Sign in and open System status: Sign-in should say "Protected" and Database "Up to date". Then open the address in a private window. You should get the Access login page, not Darshan.
+5. **Check it.** Sign in and open System status: Sign-in should say "Protected" and Database "Up to date". Then open the address in a private window. You should get the sign-in page and nothing else.
+
+Your GitHub account is now the key to Darshan, so turn on two-factor authentication there. A session lasts 7 days, or until you sign out. To end every session at once, run `npx wrangler d1 execute darshan --remote --command "DELETE FROM sessions"`.
 
 | You see | Meaning |
 |---|---|
 | Sign-in is not set up on this deployment | One of the three secrets is missing or malformed. `npx wrangler tail` names it. |
-| Sign in through Cloudflare Access to use Darshan | Access is not in front of the Worker, or the AUD tag or team domain belongs to another application. |
-| This account does not have access to Darshan | You signed in with an email other than `OWNER_EMAIL`. |
+| This GitHub account does not have access to Darshan | You signed in with another GitHub account, or `GITHUB_OWNER_ID` is not your numeric id. |
+| Your sign-in could not be checked | GitHub or the database did not answer, or the client id or secret is wrong. `npx wrangler tail` says which. |
+| GitHub says the `redirect_uri` is wrong | The callback URL in the GitHub app does not match this address exactly. |
 
 ## Commands
 

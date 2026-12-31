@@ -23,13 +23,14 @@ function Row({ name, status, children }: { name: string; status: ReactNode; chil
 }
 
 function SignInRow({ session }: { session: Session }) {
-  return session.signInMethod === "cloudflare_access" ? (
+  return session.signInMethod === "github" ? (
     <Row name="Sign-in" status={<StatusLabel tone="good">Protected</StatusLabel>}>
-      Cloudflare Access checked this session, and the Worker verified it for <span className="wrap-anywhere">{session.email}</span>.
+      GitHub confirmed that you are <span className="wrap-anywhere">{session.login}</span>, the owner. Every page, file and API route
+      needs this session.
     </Row>
   ) : (
     <Row name="Sign-in" status={<StatusLabel tone="warn">Local only</StatusLabel>}>
-      You are on a development server, signed in as <span className="wrap-anywhere">{session.email}</span> without a check. This
+      You are on a development server, signed in as <span className="wrap-anywhere">{session.login}</span> without a check. This
       shortcut does not exist in deployed builds.
     </Row>
   );

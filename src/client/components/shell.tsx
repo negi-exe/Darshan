@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, Outlet } from "react-router";
 import { sessionQuery } from "../lib/queries";
+import { SignOutButton } from "./sign-out-button";
 import { ThemeSelect } from "./theme-select";
 
 // Add a section here when it works, not before.
@@ -32,9 +33,12 @@ export function Shell() {
         <div className="flex w-full flex-wrap items-center justify-between gap-2 md:flex-col md:items-start">
           <ThemeSelect />
           {session.data ? (
-            <p className="min-w-0 max-w-full text-sm text-muted">
-              Signed in as <span className="wrap-anywhere text-ink">{session.data.email}</span>
-            </p>
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+              <p>
+                Signed in as <span className="wrap-anywhere text-ink">{session.data.login}</span>
+              </p>
+              {session.data.signInMethod === "github" ? <SignOutButton /> : null}
+            </div>
           ) : null}
         </div>
       </header>

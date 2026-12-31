@@ -1,5 +1,5 @@
 import type { Env } from "../env";
-import type { Identity } from "./access";
+import { githubUserId, type Identity } from "./config";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
@@ -9,7 +9,7 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
  * the build if it is not.
  */
 export function devIdentity(request: Request, env: Env): Identity | null {
-  const email = env.DEV_USER_EMAIL?.trim().toLowerCase();
-  if (!email || !LOCAL_HOSTS.has(new URL(request.url).hostname)) return null;
-  return { email, signInMethod: "local_development" };
+  const userId = githubUserId.safeParse(env.DEV_USER_ID);
+  if (!userId.success || !LOCAL_HOSTS.has(new URL(request.url).hostname)) return null;
+  return { userId: userId.data, login: "local-user", signInMethod: "local_development" };
 }

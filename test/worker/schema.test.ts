@@ -5,24 +5,25 @@ const NOW = "2026-01-01T00:00:00.000Z";
 const run = (sql: string, ...values: unknown[]) => env.DB.prepare(sql).bind(...values).run();
 const count = async (table: string) => (await env.DB.prepare(`SELECT count(*) AS n FROM ${table}`).first<{ n: number }>())?.n;
 
-const addCase = (id: string, owner = "owner@example.com") =>
-  run("INSERT INTO cases (id, owner_email, title, created_at, updated_at) VALUES (?, ?, 'Test', ?, ?)", id, owner, NOW, NOW);
+const addCase = (id: string, owner = 1001) =>
+  run("INSERT INTO cases (id, owner_id, title, created_at, updated_at) VALUES (?, ?, 'Test', ?, ?)", id, owner, NOW, NOW);
 const addFinding = (id: string, caseId: string, raw = "{}") =>
   run(
     `INSERT INTO case_findings (id, case_id, indicator_type, indicator_value, title, source_id, source_name, source_url, retrieved_at, raw_json, saved_at)
      VALUES (?, ?, 'domain', 'example.com', 'A record', 'doh', 'DNS', 'https://source.example/', ?, ?, ?)`,
     id, caseId, NOW, raw, NOW,
   );
-const watch = (value: string, owner = "owner@example.com") =>
-  run("INSERT INTO watchlist_items (id, owner_email, indicator_type, indicator_value, created_at) VALUES (?, ?, 'domain', ?, ?)", crypto.randomUUID(), owner, value, NOW);
+const watch = (value: string, owner = 1001) =>
+  run("INSERT INTO watchlist_items (id, owner_id, indicator_type, indicator_value, created_at) VALUES (?, ?, 'domain', ?, ?)", crypto.randomUUID(), owner, value, NOW);
 
 beforeEach(async () => {
   await env.DB.batch(["cases", "watchlist_items", "lookup_cache"].map((table) => env.DB.prepare(`DELETE FROM ${table}`)));
 });
 
 describe("cases", () => {
-  it("stores owners in lowercase only", async () => {
-    await expect(addCase("c1", "Owner@Example.com")).rejects.toThrow(/CHECK/);
+  it("needs a real owner id", async () => {
+    await expect(addCase("c1", 0)).rejects.toThrow(/CHECK/);
+    await expect(addCase("c1", "owner@example.com" as unknown as number)).rejects.toThrow(/INTEGER/);
   });
 
   it("deletes everything in a case with the case", async () => {
@@ -65,7 +66,7 @@ describe("case findings", () => {
   it("can only be noted from its own case", async () => {
     const note = (id: string, caseId: string, findingId: string | null) =>
       run("INSERT INTO case_notes (id, case_id, finding_id, body, created_at, updated_at) VALUES (?, ?, ?, 'note', ?, ?)", id, caseId, findingId, NOW, NOW);
-    await addCase("c2", "second@example.com");
+    await addCase("c2", 2002);
     await expect(note("n1", "c2", "f1")).rejects.toThrow(/same case/);
     await note("n2", "c2", null);
     await expect(run("UPDATE case_notes SET finding_id = 'f1' WHERE id = 'n2'")).rejects.toThrow(/same case/);
@@ -97,12 +98,22 @@ describe("watchlist", () => {
   it("stops at 25 items per owner", async () => {
     for (let i = 0; i < 25; i++) await watch(`host-${i}.example`);
     await expect(watch("one-more.example")).rejects.toThrow(/25 items/);
-    await watch("one-more.example", "second@example.com");
+    await watch("one-more.example", 2002);
   });
 
   it("refuses duplicates", async () => {
     await watch("example.com");
     await expect(watch("example.com")).rejects.toThrow(/UNIQUE/);
+  });
+});
+
+describe("0005_github_sign_in", () => {
+  it("undoes itself instead of dropping rows that should not exist", async () => {
+    await addCase("c1");
+    const queries = env.TEST_MIGRATIONS.find((migration) => migration.name === "0005_github_sign_in.sql")?.queries ?? [];
+    expect(queries.length).toBeGreaterThan(5);
+    await expect(env.DB.batch(queries.map((sql) => env.DB.prepare(sql)))).rejects.toThrow(/CHECK/);
+    expect(await count("cases")).toBe(1);
   });
 });
 
@@ -116,7 +127,7 @@ describe("lookup cache", () => {
 
 describe("indexes", () => {
   it.each([
-    ["cases by owner", "SELECT id FROM cases WHERE owner_email = 'a' ORDER BY updated_at DESC"],
+    ["cases by owner", "SELECT id FROM cases WHERE owner_id = 1 ORDER BY updated_at DESC"],
     ["findings by case", "SELECT id FROM case_findings WHERE case_id = 'a' ORDER BY saved_at"],
     ["findings by indicator", "SELECT id FROM case_findings WHERE indicator_type = 'ip' AND indicator_value = 'a'"],
     ["runs by case", "SELECT id FROM case_source_runs WHERE case_id = 'a'"],
@@ -128,7 +139,9 @@ describe("indexes", () => {
     ["cache clean-up", "DELETE FROM lookup_cache WHERE delete_after < 'a'"],
     ["usage clean-up", "DELETE FROM source_usage WHERE day < 'a'"],
     ["rate limit clean-up", "DELETE FROM user_rate_limits WHERE window_start < 1"],
-    ["watchlist by owner", "SELECT id FROM watchlist_items WHERE owner_email = 'a'"],
+    ["session", "SELECT user_id, login FROM sessions WHERE token_hash = 'a' AND expires_at > 'a'"],
+    ["session clean-up", "DELETE FROM sessions WHERE expires_at <= 'a'"],
+    ["watchlist by owner", "SELECT id FROM watchlist_items WHERE owner_id = 1"],
     ["watchlist due", "SELECT id FROM watchlist_items WHERE last_checked_at < 'a'"],
     ["watchlist changes", "SELECT id FROM watchlist_changes WHERE item_id = 'a' ORDER BY detected_at DESC"],
   ])("finds %s without a full scan", async (_name, sql) => {

@@ -2,8 +2,10 @@ import { Hono, type Context } from "hono";
 import { matchedRoutes } from "hono/route";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { ApiErrorBody } from "../shared/api";
-import { verifyAccess, type AuthResult, type Identity } from "./auth/access";
+import type { AuthResult, Identity } from "./auth/config";
 import { devIdentity } from "./auth/dev-bypass";
+import { publicSignInRoutes, refusePage } from "./auth/routes";
+import { endSession, verifySession } from "./auth/session";
 import type { Env } from "./env";
 import { systemRoutes } from "./routes/system";
 import { isSameOriginRequest } from "./security/same-origin";
@@ -36,10 +38,15 @@ app.use(async (c, next) => {
   }
 });
 
+// The way in: /auth/start, /auth/callback and one stylesheet. Nothing else may go above the check below.
+app.route("/auth", publicSignInRoutes);
+
 // Runs before everything else, including static files. Add no route above this line.
 app.use(async (c, next) => {
-  const auth = await authenticate(c.req.raw, c.env);
+  const auth = await authenticate(c);
   if (!auth.ok) {
+    // Browsers opening a page get a sign-in link. Scripts, files and API calls get a plain refusal.
+    if (!isApi(c) && c.req.header("accept")?.includes("text/html")) return refusePage(c, auth);
     console.warn(JSON.stringify({ event: "refused", requestId: c.var.requestId, status: auth.status, reason: auth.logReason }));
     return refuse(c, auth.status, auth.code, auth.message);
   }
@@ -55,6 +62,10 @@ app.use(async (c, next) => {
 });
 
 app.route("/api", systemRoutes);
+app.post("/api/sign-out", async (c) => {
+  await endSession(c);
+  return c.body(null, 204);
+});
 app.all("/api/*", (c) => refuse(c, 404, "not_found", "There is no such API route."));
 app.all("/api", (c) => refuse(c, 404, "not_found", "There is no such API route."));
 
@@ -80,12 +91,12 @@ app.onError((error, c) => {
   return refuse(c, 500, "internal_error", "Something failed on the server. The request id is in the logs.");
 });
 
-async function authenticate(request: Request, env: Env): Promise<AuthResult> {
+async function authenticate(c: Context<AppEnv>): Promise<AuthResult> {
   if (import.meta.env.DEV) {
-    const identity = devIdentity(request, env);
+    const identity = devIdentity(c.req.raw, c.env);
     if (identity) return { ok: true, identity };
   }
-  return verifyAccess(request, env);
+  return verifySession(c);
 }
 
 function isApi(c: Context<AppEnv>): boolean {

@@ -1,14 +1,11 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiErrorSchema, LATEST_MIGRATION, systemStatusSchema } from "../../src/shared/api";
-import { clearKeyCache } from "../../src/worker/auth/access";
-import { callAsOwner, configured, ORIGIN, serveSigningKeys } from "./helpers";
+import { call, callAsOwner, configured, ORIGIN } from "./helpers";
 
 let logged: string[];
 
 beforeEach(() => {
-  clearKeyCache();
-  serveSigningKeys();
   logged = [];
   for (const level of ["log", "warn", "error"] as const) {
     vi.spyOn(console, level).mockImplementation((line: unknown) => {
@@ -65,6 +62,14 @@ describe("responses", () => {
     expect(headers.get("cross-origin-resource-policy")).toBe("same-origin");
     expect(headers.get("strict-transport-security")).toContain("max-age=");
     expect(headers.get("access-control-allow-origin")).toBeNull();
+  });
+
+  it.each(["/auth/start", "/auth/callback", "/auth/sign-in.css"])("sets security headers on the public route %s", async (path) => {
+    const { headers } = await call(path);
+    expect(headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+    expect(headers.get("x-content-type-options")).toBe("nosniff");
+    expect(headers.get("referrer-policy")).toBe("no-referrer");
+    expect(headers.get("cache-control")).toBe("no-store");
   });
 
   it("caches hashed files only, and never in shared caches", async () => {
@@ -128,7 +133,13 @@ describe("GET /api/system", () => {
   });
 
   it("says unavailable, not empty, when the database fails", async () => {
-    const broken = { prepare: () => { throw new Error("D1_ERROR"); } } as unknown as D1Database;
+    // The session check must still work, or the request would be refused before it got this far.
+    const broken = {
+      prepare: (sql: string) => {
+        if (sql.includes("FROM sessions")) return env.DB.prepare(sql);
+        throw new Error("D1_ERROR");
+      },
+    } as unknown as D1Database;
     expect(await status({ ...configured, DB: broken })).toEqual({ status: "unavailable", latestMigration: LATEST_MIGRATION, appliedMigrations: [] });
   });
 

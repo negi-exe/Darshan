@@ -4,18 +4,10 @@ Suggested order and ready-to-paste prompts. If you already have your own phase l
 
 Phase 1 is done.
 
-## Phase 1b: sign-in and first deployment
-
-**Option A, keep Access**
+## Phase 1b: first deployment
 
 ```text
-Read docs/HANDOFF.md. I'm keeping Cloudflare Access and will give payment details myself. Walk me through the README's "Put it online" steps one at a time, waiting for me at each. Ask before any command that changes the live site. When it's up, confirm that a signed-out visitor gets the Access login page, that System status shows "Protected" and "Up to date", and check the CPU time in the Worker's metrics. Fix the README wherever it was wrong, and update docs/HANDOFF.md.
-```
-
-**Option B, GitHub sign-in**
-
-```text
-Read docs/HANDOFF.md. Replace Cloudflare Access with GitHub sign-in inside the Worker, so no payment card is needed. First read GitHub's current OAuth documentation and show me a short plan covering state and PKCE, session storage, cookie settings, expiry, sign-out, and how the owner is identified. Use the numeric GitHub user id, not the email or username. Keep the change inside src/worker/auth/ and the smallest possible sign-in page. Everything else must stay refused, and must still fail closed when a setting is missing. Convert the existing access tests rather than deleting them. Update docs/SPEC.md, DECISIONS.md, the README and .dev.vars.example, then walk me through deploying. Ask before any command that changes the live site.
+Read docs/HANDOFF.md. Walk me through the README's "Put it online" steps one at a time, waiting for me at each. I will enter the secrets myself. Ask before any command that changes the live site. When it's up, confirm that a signed-out visitor gets only the sign-in page, that I can sign in and out with GitHub, that System status shows "Protected" and "Up to date", that the logs have no "token_not_revoked" line, and check the CPU time in the Worker's metrics. Fix the README wherever it was wrong, and update docs/HANDOFF.md.
 ```
 
 ## Phase 2: search, adapter framework, DNS and RDAP

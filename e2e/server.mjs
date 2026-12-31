@@ -1,26 +1,36 @@
 // Serves the production build from dist/ in the real Workers runtime, with the same
-// sign-in code that is deployed. The only stand-in is Cloudflare's signing-key address,
-// which answers with a throwaway key made at start-up.
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+// sign-in code that is deployed. The only stand-in is GitHub, which answers for two
+// made-up users and checks PKCE the way GitHub does.
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { convertV4MiniflareOptions, Miniflare, Response } from "miniflare";
 import { unstable_getMiniflareWorkerOptions, unstable_splitSqlQuery } from "wrangler";
-import { AUDIENCE, OWNER, PORT, TEAM, TOKEN_FILE } from "./settings.mjs";
+import { CLIENT_ID, CLIENT_SECRET, OTHER_SESSION, OWNER_ID, OWNER_LOGIN, OWNER_SESSION, PORT } from "./settings.mjs";
 
 const root = path.join(import.meta.dirname, "..");
-const { privateKey, publicKey } = await generateKeyPair("RS256");
-const jwk = { ...(await exportJWK(publicKey)), kid: "e2e", alg: "RS256", use: "sig" };
+/** @type {Record<string, { id: number, login: string }>} */
+const users = { owner: { id: OWNER_ID, login: OWNER_LOGIN }, other: { id: 2002, login: "someone-else" } };
 
-/** @param {Record<string, string>} claims */
-const sign = (claims) =>
-  new SignJWT({ type: "app", ...claims })
-    .setProtectedHeader({ alg: "RS256", kid: "e2e" })
-    .setIssuer(TEAM)
-    .setAudience([AUDIENCE])
-    .setIssuedAt()
-    .setExpirationTime("1h")
-    .sign(privateKey);
+/** A code is "<user>.<code challenge>". @param {import("miniflare").Request} request */
+async function github(request) {
+  const { origin, pathname } = new URL(request.url);
+  const address = `${request.method} ${origin}${pathname}`;
+  if (address === "POST https://github.com/login/oauth/access_token") {
+    const form = new URLSearchParams(await request.text());
+    if (form.get("client_id") !== CLIENT_ID || form.get("client_secret") !== CLIENT_SECRET) return Response.json({ error: "incorrect_client_credentials" });
+    const [user, challenge] = (form.get("code") ?? "").split(".");
+    const actual = createHash("sha256").update(form.get("code_verifier") ?? "").digest("base64url");
+    if (challenge !== actual) return Response.json({ error: "bad_verification_code" });
+    return Response.json({ access_token: `token-${user}`, scope: "", token_type: "bearer" });
+  }
+  if (address === "GET https://api.github.com/user") {
+    const user = users[request.headers.get("authorization")?.replace("Bearer token-", "") ?? ""];
+    return user ? Response.json(user) : new Response("{}", { status: 401 });
+  }
+  if (address === `DELETE https://api.github.com/applications/${CLIENT_ID}/token`) return new Response(null, { status: 204 });
+  return new Response("blocked", { status: 599 });
+}
 
 const configPath = path.join(root, "dist/darshan/wrangler.json");
 const { workerOptions } = unstable_getMiniflareWorkerOptions(configPath);
@@ -31,15 +41,13 @@ const mf = new Miniflare(convertV4MiniflareOptions({
   rootPath: path.dirname(configPath),
   modules: [{ type: "ESModule", path: path.join(root, "dist/darshan/index.js") }],
   bindings: {
-    OWNER_EMAIL: OWNER,
-    ACCESS_TEAM_DOMAIN: TEAM,
-    ACCESS_AUD: AUDIENCE,
+    GITHUB_CLIENT_ID: CLIENT_ID,
+    GITHUB_CLIENT_SECRET: CLIENT_SECRET,
+    GITHUB_OWNER_ID: String(OWNER_ID),
     // Must have no effect: the code that reads this is not in the production build.
-    DEV_USER_EMAIL: OWNER,
+    DEV_USER_ID: String(OWNER_ID),
   },
-  /** @param {{ url: string }} request */
-  outboundService: (request) =>
-    request.url === `${TEAM}/cdn-cgi/access/certs` ? Response.json({ keys: [jwk] }) : new Response("blocked", { status: 599 }),
+  outboundService: github,
 }));
 
 const db = await mf.getD1Database("DB");
@@ -50,8 +58,12 @@ for (const name of readdirSync(path.join(root, "migrations")).filter((file) => f
   await db.prepare("INSERT INTO d1_migrations (name) VALUES (?)").bind(name).run();
 }
 
-rmSync(path.dirname(TOKEN_FILE), { recursive: true, force: true });
-mkdirSync(path.dirname(TOKEN_FILE), { recursive: true });
-writeFileSync(TOKEN_FILE, JSON.stringify({ owner: await sign({ email: OWNER }), other: await sign({ email: "other@example.com" }) }));
+const now = Date.now();
+for (const [session, user] of /** @type {const} */ ([[OWNER_SESSION, "owner"], [OTHER_SESSION, "other"]])) {
+  await db
+    .prepare("INSERT INTO sessions (token_hash, user_id, login, created_at, expires_at) VALUES (?, ?, ?, ?, ?)")
+    .bind(createHash("sha256").update(session).digest("hex"), users[user]?.id, users[user]?.login, new Date(now).toISOString(), new Date(now + 3_600_000).toISOString())
+    .run();
+}
 await mf.ready;
 console.log(`Production build on http://localhost:${PORT}`);

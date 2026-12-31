@@ -1,7 +1,8 @@
-import path from "node:path";
-
 export const PORT = 8799;
-export const TEAM = "https://e2e-team.cloudflareaccess.com";
-export const AUDIENCE = "e".repeat(64);
-export const OWNER = "owner@example.com";
-export const TOKEN_FILE = path.join(import.meta.dirname, "../.tmp/e2e/tokens.json");
+export const OWNER_ID = 1001;
+export const OWNER_LOGIN = "octo-owner";
+export const CLIENT_ID = "e2e-client-id";
+export const CLIENT_SECRET = "e2e-client-secret-0123456789";
+// Sessions put in the throwaway test database, so most tests can skip the sign-in steps.
+export const OWNER_SESSION = "o".repeat(43);
+export const OTHER_SESSION = "x".repeat(43);

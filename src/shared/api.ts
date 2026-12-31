@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** The newest file in migrations/. A test fails if this falls behind. */
-export const LATEST_MIGRATION = "0004_case_integrity.sql";
+export const LATEST_MIGRATION = "0005_github_sign_in.sql";
 
 export const apiErrorSchema = z.object({
   error: z.object({
@@ -13,8 +13,8 @@ export const apiErrorSchema = z.object({
 export type ApiErrorBody = z.infer<typeof apiErrorSchema>;
 
 export const sessionSchema = z.object({
-  email: z.string(),
-  signInMethod: z.enum(["cloudflare_access", "local_development"]),
+  login: z.string(),
+  signInMethod: z.enum(["github", "local_development"]),
 });
 export type Session = z.infer<typeof sessionSchema>;
 

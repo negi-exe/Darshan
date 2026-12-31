@@ -5,8 +5,8 @@ import type { AppEnv } from "../app";
 export const systemRoutes = new Hono<AppEnv>();
 
 systemRoutes.get("/session", (c) => {
-  const { email, signInMethod } = c.var.identity;
-  return c.json({ email, signInMethod } satisfies Session);
+  const { login, signInMethod } = c.var.identity;
+  return c.json({ login, signInMethod } satisfies Session);
 });
 
 systemRoutes.get("/system", async (c) => {

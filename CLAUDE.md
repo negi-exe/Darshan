@@ -3,7 +3,7 @@
 A passive OSINT workbench for one analyst, non-commercial. One Cloudflare Worker (Hono, D1, static assets) and a React app.
 
 Read before planning work:
-- `docs/HANDOFF.md`: what exists, what is untested, the open sign-in decision
+- `docs/HANDOFF.md`: what exists, what is untested
 - `docs/SPEC.md`: the full specification
 - `docs/PHASES.md`: what to build next. Do one phase at a time and stop at its end
 - `DECISIONS.md`: why things are the way they are
@@ -23,9 +23,9 @@ Read before planning work:
 
 | Command | Does |
 |---|---|
-| `npm run dev` | Local site on http://localhost:5173 with a local database. Needs `DEV_USER_EMAIL` in `.dev.vars` |
+| `npm run dev` | Local site on http://localhost:5173 with a local database. Needs `DEV_USER_ID` in `.dev.vars` |
 | `npm run check` | Type-check, lint, unit tests, build, browser tests. Run at the end of every phase |
-| `npm test` | Vitest only. One file: `npx vitest run test/worker/access.test.ts` |
+| `npm test` | Vitest only. One file: `npx vitest run test/worker/sign-in.test.ts` |
 | `npm run test:e2e` | Playwright against `dist/`, so build first. Needs `npx playwright install chromium` once |
 | `npm run db:local` | Apply new migrations locally |
 
@@ -33,8 +33,8 @@ Read before planning work:
 
 ## Code map
 
-- `src/worker/index.ts` adds security headers to every response. `src/worker/app.ts` runs, in order: log line, sign-in check, same-origin check, routes, static files.
-- **Never register a route or middleware above the sign-in check in `app.ts`.**
+- `src/worker/index.ts` adds security headers to every response. `src/worker/app.ts` runs, in order: log line, the public `/auth` routes, sign-in check, same-origin check, routes, static files.
+- **Never register a route or middleware above the sign-in check in `app.ts`.** The only exceptions are the three in `src/worker/auth/routes.ts`: start, callback and the sign-in page's stylesheet.
 - `src/worker/auth/` is the only code that knows how sign-in works. The rest of the app sees `c.var.identity`.
 - `src/shared/api.ts` holds the Zod schemas used by both sides. The client checks every response with them.
 - `src/client/lib/api.ts` is the only place the client calls `fetch`.
@@ -43,7 +43,7 @@ Read before planning work:
 ## Conventions
 
 - TypeScript strict. Validate anything from outside with Zod.
-- Parameterized SQL only. Queries on case child tables must join `cases` and filter on `owner_email`.
+- Parameterized SQL only. Queries on case child tables must join `cases` and filter on `owner_id`.
 - Render source content as text. Lint blocks `dangerouslySetInnerHTML` and `innerHTML`.
 - Logs name the route, source, status and duration. Never the search term, URL or key.
 - Every lookup column needs an index. `test/worker/schema.test.ts` checks query plans; add new queries there.

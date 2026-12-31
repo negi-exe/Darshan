@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { ApiError, apiGet } from "../../src/client/lib/api";
+import { ApiError, apiGet, apiPost } from "../../src/client/lib/api";
 
 const schema = z.object({ ok: z.boolean() });
 const respond = (response: Response | Error) =>
@@ -21,7 +21,7 @@ describe("apiGet", () => {
     expect(await apiGet("/api/x", schema)).toEqual({ ok: true });
   });
 
-  it("treats a redirect to the login page as signed out", async () => {
+  it("treats a redirect as signed out", async () => {
     const redirect = new Response(null);
     Object.defineProperty(redirect, "type", { value: "opaqueredirect" });
     respond(redirect);
@@ -51,5 +51,18 @@ describe("apiGet", () => {
   it("reports a network failure as offline", async () => {
     respond(new TypeError("fetch failed"));
     expect((await failure()).kind).toBe("offline");
+  });
+});
+
+describe("apiPost", () => {
+  it("accepts an answer with no body", async () => {
+    const spy = respond(new Response(null, { status: 204 }));
+    await apiPost("/api/x");
+    expect(spy.mock.calls[0]?.[1]?.method).toBe("POST");
+  });
+
+  it("throws when the change was refused", async () => {
+    respond(Response.json({ error: { code: "x", message: "No.", requestId: "r1" } }, { status: 403 }));
+    await expect(apiPost("/api/x")).rejects.toMatchObject({ kind: "refused", message: "No." });
   });
 });

@@ -2,19 +2,26 @@
 
 Newest last. Dates are when the linked documentation was checked.
 
-## 1. Access needs payment details: open (2026-12-30)
+## 1. GitHub sign-in instead of Cloudflare Access (2026-12-31)
 
-The project rule is "no payment card". Cloudflare's [Zero Trust setup page](https://developers.cloudflare.com/cloudflare-one/setup/) requires payment details to finish sign-up even on the Free plan, and says the Free plan is not charged. The rule and the choice of Access conflict.
+The specification asked for Cloudflare Access and for no payment card. Cloudflare's [Zero Trust setup page](https://developers.cloudflare.com/cloudflare-one/setup/) requires payment details even on the Free plan, so the two conflicted. The owner chose GitHub sign-in inside the Worker, which needs no card.
 
-Access is built as specified. Sign-in lives in `src/worker/auth/`, and the rest of the app only sees an `Identity`, so it can be replaced. The owner has to choose between giving payment details and moving sign-in into the Worker.
+The cost is more security code here, and strangers' requests count toward the 100,000 a day, because nothing stops them before the Worker.
 
-## 2. Check the Access token, not `ctx.access`
+## 2. How sign-in works (2026-12-31)
 
-Cloudflare now offers `ctx.access` for reading the signed-in user. Its [documentation](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) says a Worker with static assets does not receive it. Darshan has static assets, so the Worker verifies the `Cf-Access-Jwt-Assertion` header itself: signature, RS256 only, issuer, audience, expiry and token type.
+- **State and PKCE** are kept in a 10-minute `__Host-` cookie, not in D1. Otherwise strangers could use up the daily write allowance by starting sign-ins.
+- **GitHub's token** has no scope, is used once to read the user id, is then revoked, and is never stored.
+- **Sessions** are 256 random bits in a `__Host-`, `HttpOnly`, `Secure`, `SameSite=Lax` cookie. D1 holds only the SHA-256, so a copy of the database cannot be used to sign in. Signing out deletes the row, so a copied cookie stops working.
+- **Length** is a fixed 7 days. Extending it on use would cost a database write for ordinary reading.
+- **`Lax`, not `Strict`**, because `Strict` would withhold the cookie on the redirect back from GitHub. Changes are protected by the same-origin check.
+- **No sign-in library.** The flow is three requests, and a library would add more code than it saves.
 
-## 3. The Worker also checks the owner's email
+## 3. The owner is a numeric GitHub user id (2026-12-31)
 
-A loose Access policy, such as "any Cloudflare account", would let strangers in. The Worker refuses every email except `OWNER_EMAIL`. All three settings are required; if one is missing or malformed, every request gets 503.
+GitHub's documentation says never to identify people by username or email, because both can change. The specification says to record the user's email on cases. Without an extra scope GitHub may not give one, so `0005_github_sign_in` replaces `owner_email` with `owner_id`. The affected tables had never been written to; the migration undoes itself if they contain rows.
+
+All three settings are required, even to check an existing session. If one is missing or malformed, every request gets 503. The owner's id is compared on every request, so changing `GITHUB_OWNER_ID` ends the old owner's sessions.
 
 ## 4. Every request goes through the Worker
 
@@ -22,11 +29,11 @@ A loose Access policy, such as "any Cloudflare account", would let strangers in.
 
 ## 5. The local sign-in bypass is removed at build time
 
-The bypass is behind `import.meta.env.DEV`, which the production build replaces with `false`. The build refuses to run with a non-production `NODE_ENV`, and `scripts/check-bundle.mjs` fails if the bypass is still in the output. When it does exist, it works only on localhost with `DEV_USER_EMAIL` set.
+The bypass is behind `import.meta.env.DEV`, which the production build replaces with `false`. The build refuses to run with a non-production `NODE_ENV`, and `scripts/check-bundle.mjs` fails if the bypass is still in the output. When it does exist, it works only on localhost with `DEV_USER_ID` set.
 
 ## 6. Settings are secrets, not variables
 
-`OWNER_EMAIL`, `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` are not all sensitive, but storing them with `wrangler secret put` keeps a personal email out of the repository and stops a deploy from overwriting them.
+`GITHUB_CLIENT_ID` and `GITHUB_OWNER_ID` are not sensitive like `GITHUB_CLIENT_SECRET`, but storing all three with `wrangler secret put` keeps the owner's identity out of the repository and stops a deploy from overwriting them.
 
 ## 7. Cached results have two dates
 
@@ -34,7 +41,7 @@ The specification asks for expired cache rows to be deleted daily, and also to b
 
 ## 8. The database enforces the evidence rules
 
-Triggers and checks stop edits to a saved finding, blank or invalid ratings, a 26th watchlist item, and failures cached as results. These hold even if application code has a bug. Child tables of `cases` carry no owner, so every query on them must join to `cases` and filter on `owner_email`.
+Triggers and checks stop edits to a saved finding, blank or invalid ratings, a 26th watchlist item, and failures cached as results. These hold even if application code has a bug. Child tables of `cases` carry no owner, so every query on them must join to `cases` and filter on `owner_id`.
 
 `0004_case_integrity` closes two gaps found in review: `INSERT OR REPLACE` could rewrite a saved finding, and a note could point at a finding in another case. It is a new migration rather than an edit to `0001`, because local databases may already have applied `0001`.
 

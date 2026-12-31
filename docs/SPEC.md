@@ -35,7 +35,7 @@ An analyst enters an indicator or organization, sees sourced findings from many 
 | Heavy batch jobs | GitHub Actions |
 | Tests | Vitest, and Playwright for key flows |
 
-**Note:** Access conflicts with rule 1. See the open decision in `HANDOFF.md`.
+**Note:** Access conflicts with rule 1, so the owner chose GitHub sign-in inside the Worker instead. Read "Cloudflare Access" as "GitHub sign-in", and "the user's email" on cases as "the user's numeric GitHub id". See decisions 1 to 3 in `DECISIONS.md`.
 
 Design around these free limits:
 
