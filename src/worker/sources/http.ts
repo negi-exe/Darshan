@@ -34,7 +34,7 @@ export interface SourceClient {
  * The only way a source reaches the internet. Refuses any hostname that is not on
  * the source's fixed list, including after a redirect.
  */
-export function createClient(hosts: ReadonlySet<string>, limits: LimitStore, sleep = wait): SourceClient {
+export function createClient(hosts: ReadonlySet<string>, limits: LimitStore, { sleep = wait, timeoutMs = TIMEOUT_MS }: { sleep?: ((ms: number) => Promise<void>) | undefined; timeoutMs?: number | undefined } = {}): SourceClient {
   const checked = new Map<string, Promise<string | null>>();
 
   async function checkLimit(hostname: string): Promise<void> {
@@ -50,10 +50,10 @@ export function createClient(hosts: ReadonlySet<string>, limits: LimitStore, sle
       response = await fetch(url, {
         headers: { Accept: accept, "User-Agent": CLIENT_NAME, "Digitraffic-User": CLIENT_NAME },
         redirect: "manual",
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (error) {
-      throw unavailable(isTimeout(error) ? `No answer within ${TIMEOUT_MS / 1_000} seconds.` : "The source could not be reached.");
+      throw unavailable(isTimeout(error) ? `No answer within ${timeoutMs / 1_000} seconds.` : "The source could not be reached.");
     }
     if (response.status === 429) {
       await response.body?.cancel();

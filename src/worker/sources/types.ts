@@ -18,6 +18,10 @@ export interface SourceAdapter {
   minIntervalMs: number;
   /** For tiny quotas: runs only when the analyst asks. */
   manualOnly?: boolean;
+  /** The id of a source with the same data. The page asks this one only when that one fails. */
+  fallbackFor?: string;
+  /** For sources that are known to be slow. The default is 8 seconds. */
+  timeoutMs?: number;
   termsUrl: string;
   /** Whether a source address shows something when opened in a browser. */
   linksOpen: boolean;

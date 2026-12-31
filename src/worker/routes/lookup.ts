@@ -20,6 +20,7 @@ lookupRoutes.get("/sources", (c) =>
       accepts: [...source.accepts],
       configured: isConfigured(source, c.env),
       manualOnly: source.manualOnly ?? false,
+      ...(source.fallbackFor ? { fallbackFor: source.fallbackFor } : {}),
       termsUrl: source.termsUrl,
       linksOpen: source.linksOpen,
     })),

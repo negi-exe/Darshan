@@ -310,3 +310,15 @@ The owner asked for a way in for people without GitHub, with "a simple id". Dars
 - **A fourth public route**, `POST /auth/guest`. It accepts only forms the browser marks as same-origin. The usual check of `Origin` cannot be used: with `Referrer-Policy: no-referrer`, browsers send `Origin: null` with a form.
 
 What a guest could notice: lookups are cached for both, so a result's time can show that someone looked it up before. Guests also share the daily limits of the free sources.
+
+## 49. Infrastructure sources and pivoting (2026-12-31)
+
+- **Cert Spotter waits for crt.sh.** It allows about ten lookups an hour, so the page asks it only when crt.sh fails or gives an old answer. A source says which one it stands in for with `fallbackFor`. If crt.sh is turned off, Cert Spotter is asked like any other.
+- **Certificate names are filtered to host names under the domain**, before anything is stored. Certificates for email can hold a person's name and address.
+- **RIPEstat's holder is cut to the network's short name.** Small networks are often registered to a person. The RDAP panel shows an organization's name, where the record says that it is one.
+- **Limits:** 200 names and 50 certificates, 100 ranges, 15 neighbours on each side. The Worker sorts before cutting, so what is left out is the oldest or least seen, and a note says how many there were. Reading the largest answer seen, 930 certificates, took 3 ms here. Filtering is in the browser.
+- **Slower sources may take 15 or 20 seconds** instead of 8. Waiting costs no CPU time, and panels load separately.
+- **Pivots are found in the browser**, from the text of each finding, so older cached answers get them too. Host names are linked only for sources that hold them: a CVE description that mentions node.js is not a domain. Address ranges cannot be looked up, so they are not links.
+- **The trail is kept in the browser's history state**, not in the address, for the same reason that searches are.
+- **A certificate is not a kind of search.** It opens in the drawer, with a link to crt.sh.
+- **The drawer replaces the fold-out under each finding.** It is the browser's own dialog, which handles focus and Escape.

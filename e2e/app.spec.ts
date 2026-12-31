@@ -220,8 +220,11 @@ test.describe("search", () => {
     const dns = page.getByRole("region", { name: "Cloudflare DNS" });
     await expect(dns.getByText("198.51.100.7", { exact: true })).toBeVisible();
     await expect(dns.getByRole("status")).toContainText("1 finding");
-    await dns.getByText("Source of A").click();
-    await expect(dns.getByText("https://cloudflare-dns.com/dns-query?name=found.e2e-target.com&type=A")).toBeVisible();
+    await dns.getByRole("button", { name: "Details of A 198.51.100.7" }).click();
+    const drawer = page.getByRole("dialog", { name: "Finding details" });
+    await expect(drawer.getByText("https://cloudflare-dns.com/dns-query?name=found.e2e-target.com&type=A")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(drawer).toHaveCount(0);
     await expect(dns.getByRole("link")).toHaveCount(0);
     const rdap = page.getByRole("region", { name: "RDAP" });
     await expect(rdap.getByText("Example Registrar (IANA 292)", { exact: true })).toBeVisible();
@@ -280,6 +283,49 @@ test.describe("search", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     await panel(page, "manual").getByRole("button").click();
     await expect(panel(page, "manual").getByRole("status")).toHaveText("1 finding");
+  });
+
+  test("follows a trail of indicators, and copies one", async ({ signedIn: page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const many = Array.from({ length: 40 }, (_, index) => finding("Name", `h${index}.example.com`));
+    await serve(page, { dns: { ...answer, findings: [finding("A", "8.8.8.8"), ...many] } }, { dns: { accepts: ["domain", "ip"] } });
+    await page.goto("/results#example.com");
+    const dns = panel(page, "dns");
+    await expect(dns.getByRole("listitem")).toHaveCount(12);
+    await dns.getByLabel("Filter").fill("h39");
+    await expect(dns.getByRole("listitem")).toHaveCount(1);
+    await dns.getByLabel("Filter").fill("");
+    await dns.getByRole("button", { name: "Show all 41" }).click();
+    await expect(dns.getByRole("listitem")).toHaveCount(41);
+    await dns.getByRole("button", { name: "Copy A 8.8.8.8" }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("8.8.8.8");
+
+    await dns.getByRole("button", { name: "Details of A 8.8.8.8" }).click();
+    const drawer = page.getByRole("dialog", { name: "Finding details" });
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map(({ id }) => id)).toEqual([]);
+    await drawer.getByRole("link", { name: "8.8.8.8", exact: true }).click();
+    await expect(drawer).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("8.8.8.8");
+    await dns.getByRole("link", { name: "h3.example.com" }).click();
+    const trail = page.getByRole("navigation", { name: "Trail" });
+    await expect(trail.getByRole("listitem")).toHaveText(["example.com", "8.8.8.8", "h3.example.com"]);
+    await trail.getByRole("link", { name: "example.com", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("example.com");
+    await expect(trail).toHaveCount(0);
+  });
+
+  test("asks a stand-in only when the main source fails", async ({ signedIn: page }) => {
+    const over = { spare: { fallbackFor: "main" } };
+    await serve(page, { main: answer, spare: answer }, over);
+    await page.goto("/results#example.com");
+    await expect(panel(page, "spare")).toContainText("was not needed");
+    await expect(page.getByText("2 sources: 1 with findings, 1 not needed.")).toBeVisible();
+    await serve(page, { main: { status: "unavailable", message: "Down." }, spare: answer }, over);
+    await page.goto("/results#example.net");
+    await page.reload();
+    await expect(panel(page, "main").getByRole("status").first()).toHaveText("Unavailable");
+    await expect(panel(page, "spare").getByRole("status").first()).toHaveText("1 finding");
   });
 
   test("a slow or broken source does not hold up the others", async ({ page }) => {

@@ -32,7 +32,7 @@ afterEach(() => {
 });
 
 describe("source client", () => {
-  const client = () => createClient(new Set(["a.source.example", "b.source.example"]), limitStore(env.DB), () => Promise.resolve());
+  const client = () => createClient(new Set(["a.source.example", "b.source.example"]), limitStore(env.DB), { sleep: () => Promise.resolve() });
   const get = (url = "https://a.source.example/x", maxBytes?: number) =>
     client().getJson({ url, accept: "application/json", schema: z.object({ n: z.number() }), ...(maxBytes ? { maxBytes } : {}) });
   const failure = async (promise: Promise<unknown>) => {

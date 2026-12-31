@@ -51,6 +51,26 @@ Checked and tested live 2026-12-31. [Documentation](https://nvd.nist.gov/develop
 
 Checked and tested live 2026-12-31. [Documentation](https://www.gleif.org/en/lei-data/gleif-api), [terms](https://www.gleif.org/en/meta/lei-data-terms-of-use). Free, no key, CC0, 60 requests a minute. The register of legal entity identifiers. A sole proprietor is a person, so those are dropped on the server, and only the city and country of an address are kept.
 
+### crt.sh (certificates)
+
+Checked and tested live 2026-12-31. No key and no written documentation. Its operator, Sectigo, answers in [its forum](https://groups.google.com/g/crtsh): [automated use is accepted](https://groups.google.com/g/crtsh/c/puZMuqBaWOE), and in 2023 the limit was [5 requests a minute per IP address](https://groups.google.com/g/crtsh/c/NZJntKrBdmg), which may be lowered. Answers took between 2 seconds and more than 40, so Darshan waits 20, leaves 12 seconds between requests and keeps answers for a day. Expired certificates are left out to keep answers small. Certificates can name people, so only host names under the domain are kept.
+
+### Cert Spotter (stand-in for crt.sh)
+
+Checked and tested live 2026-12-31. [Documentation](https://sslmate.com/help/reference/ct_search_api_v1). Without a key: "a limited number" of queries an hour "for personal or evaluation purposes". Its answers said 10. A free account gives 100 an hour. One answer holds 100 certificates; Darshan reads one. It is asked only when crt.sh fails, or by hand.
+
+### RIPEstat (routing)
+
+Checked and tested live 2026-12-31. [Documentation](https://stat.ripe.net/docs/data-api/ripestat-data-api), [terms](https://www.ripe.net/about-us/legal/ripestat-service-terms-and-conditions/). No key. No limit, but register above 1,000 requests a day; 8 at once per IP address. No commercial use or redistribution without permission. The calls used are `network-info`, `reverse-dns-ip`, `as-overview`, `announced-prefixes` and `asn-neighbours`, at most 5 for one lookup. Some answers for busy networks took more than 15 seconds; the panel then says which part is missing. A network's registered holder can be a person, so only its short name is kept.
+
+### Shodan InternetDB (open ports)
+
+Checked and tested live 2026-12-31. [Documentation](https://internetdb.shodan.io/). No key. "Free for non-commercial use". Updated once a week, so everything is labelled "last observed". No limit is published. 404 means nothing known.
+
+### Wayback Machine (saved pages)
+
+Checked 2026-12-31. [Documentation](https://github.com/internetarchive/wayback/tree/master/wayback-cdx-server). No key. **Not tested live:** it refused every connection from the development machine. The Archive said in September 2026 that it [blocks high-volume automated traffic with 429](https://blog.archive.org/2026/09/15/an-update-on-wayback-machine-access/) and that this sometimes catches others by mistake, so it may refuse Cloudflare's shared addresses too. No limit is published. Darshan sends at most 2 requests for a lookup, one lookup every 5 seconds, and keeps answers for a day. Its [terms](https://archive.org/about/terms.php) could not be read by a program; read them in a browser.
+
 ## Map sources
 
 Checked 2026-12-31, and tested live the same day through the production build. No keys. The Worker fetches these and the browser parses them. Refresh times are for an open page.
