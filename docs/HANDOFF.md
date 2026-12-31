@@ -1,12 +1,11 @@
 # Handoff
 
-State on 2026-12-31, at the end of phase 1.
+State on 2026-12-31, at the end of phase 1b. Darshan is deployed at https://darshan.darshandarshan.workers.dev.
 
 ## Start here
 
 1. Clone the repository, open a terminal in its folder and run `claude`. It reads `CLAUDE.md` by itself.
-2. Paste the phase 1b prompt from `docs/PHASES.md`.
-3. After that, paste one phase prompt at a time.
+2. Paste the phase 2 prompt from `docs/PHASES.md`, then one phase prompt at a time.
 
 Running Claude Code on your own computer suits this project best: it can sign in to Cloudflare through your browser and reach the data sources. In a Claude Code cloud session, network access is limited by default, so live tests of the sources need their hostnames allowed first.
 
@@ -19,10 +18,17 @@ Before `npm run dev`, copy `.dev.vars.example` to `.dev.vars` and set `DEV_USER_
 - **Client:** shell, sign-out, themes, System status page, not-found page, and error handling that covers an ended session.
 - **Tooling:** 142 Vitest tests, 46 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
 
+## Checked on the live site
+
+Reported by the owner on 2026-12-31:
+
+- GitHub sign-in works end to end, and so does signing out and back in. System status shows "Protected" and "Up to date".
+- A private window gets only a sign-in message, on the site and on `/api/system`.
+- The live log showed no `token_not_revoked`, so GitHub accepted the revocation.
+- CPU time is about 2 ms per request. The limit is 10 ms. Phase 2 adds parsing, so check again.
+
 ## What has not been tested
 
-- **Never deployed.** CPU time on the Free plan is unknown.
-- **The real GitHub.** Sign-in has only run against a stand-in built from GitHub's documentation. The browser tests also skip GitHub's own page, so the return trip from another site has not been seen with real cookies.
 - **CI on GitHub.** The workflow has never run there. Its commands pass locally.
 - **All data sources.** No documentation has been read and no limit in the specification has been confirmed.
 

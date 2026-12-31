@@ -53,6 +53,12 @@ npm run dev                       # http://localhost:5173
    npx wrangler secret put GITHUB_OWNER_ID        # your numeric GitHub user id
    ```
 
+   Each prompt should show one `*` per character. On Windows, `Ctrl+V` can enter a single `*` instead of pasting. If that happens, type the command below, copy the value, then press Enter:
+
+   ```sh
+   powershell -command "Get-Clipboard" | npx wrangler secret put GITHUB_CLIENT_SECRET
+   ```
+
    To find your numeric id, open `https://api.github.com/users/YOUR-USERNAME` and copy the number after `"id"`. Do not use your username: usernames can be changed and then taken by someone else.
 
 5. **Check it.** Sign in and open System status: Sign-in should say "Protected" and Database "Up to date". Then open the address in a private window. You should get the sign-in page and nothing else.

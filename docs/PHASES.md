@@ -2,13 +2,7 @@
 
 Suggested order and ready-to-paste prompts. If you already have your own phase list, use that and delete this file. Start each phase in a fresh session (`/clear`), and commit at the end of each.
 
-Phase 1 is done.
-
-## Phase 1b: first deployment
-
-```text
-Read docs/HANDOFF.md. Walk me through the README's "Put it online" steps one at a time, waiting for me at each. I will enter the secrets myself. Ask before any command that changes the live site. When it's up, confirm that a signed-out visitor gets only the sign-in page, that I can sign in and out with GitHub, that System status shows "Protected" and "Up to date", that the logs have no "token_not_revoked" line, and check the CPU time in the Worker's metrics. Fix the README wherever it was wrong, and update docs/HANDOFF.md.
-```
+Phases 1 and 1b are done.
 
 ## Phase 2: search, adapter framework, DNS and RDAP
 
