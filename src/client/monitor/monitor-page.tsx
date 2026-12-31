@@ -13,7 +13,7 @@ export function MonitorPage({ group }: { group?: "markets" }) {
     <>
       <title>{`${title} | Darshan`}</title>
       <h1 className="sr-only">{title}</h1>
-      <div className="grid gap-px p-px sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      <div className="grid gap-2 p-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {panels.map((panel) => <PanelFrame key={panel.code} panel={panel} />)}
       </div>
     </>

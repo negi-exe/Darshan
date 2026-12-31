@@ -9,18 +9,18 @@ export interface Pose {
   look: number;
 }
 
-type Color = readonly [number, number, number];
+export type Color = readonly [number, number, number];
 const hex = (value: string): Color => [parseInt(value.slice(0, 2), 16), parseInt(value.slice(2, 4), 16), parseInt(value.slice(4, 6), 16)];
-const LID = ["0d2b33", "12414c", "185866", "217384", "2f90a1"].map(hex);
-const WHITE = ["7f8f9c", "aebbc2", "d9dfde", "f6f3ea"].map(hex);
-const IRIS = ["5a2a08", "8f4a0c", "c9740f", "ffa62b", "ffcf6b"].map(hex);
-const LINE = hex("05090b");
-const PUPIL = hex("0a0a0b");
-const SHINE = hex("ffffff");
+export const LID = ["0d2b33", "12414c", "185866", "217384", "2f90a1"].map(hex);
+export const WHITE = ["7f8f9c", "aebbc2", "d9dfde", "f6f3ea"].map(hex);
+export const IRIS = ["5a2a08", "8f4a0c", "c9740f", "ffa62b", "ffcf6b"].map(hex);
+export const LINE = hex("05090b");
+export const PUPIL = hex("0a0a0b");
+export const SHINE = hex("ffffff");
 
 /** Alternates two neighboring shades, which is how old consoles faked a smooth one. */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-function shade(colors: readonly Color[], level: number, x: number, y: number): Color {
+export function shade(colors: readonly Color[], level: number, x: number, y: number): Color {
   const at = Math.max(0, Math.min(1, level)) * (colors.length - 1);
   const step = Math.floor(at + ((BAYER[(y % 4) * 4 + (x % 4)] ?? 0) + 0.5) / 16);
   return colors[Math.min(colors.length - 1, step)] ?? LINE;

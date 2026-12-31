@@ -119,6 +119,8 @@ Checked 2026-12-31. No keys. Tested live the same day, **except the forecast**.
 | Economic calendar | [Federal Reserve](https://www.federalreserve.gov/newsevents/calendar.htm), [BEA](https://www.bea.gov/news/schedule), [Eurostat](https://ec.europa.eu/eurostat/news/release-calendar) | 6 h | US government data; Eurostat with credit | The files behind their calendar pages, with no documentation found. The Fed's speeches are left out, because they are about people |
 | US government notices | [Federal Register](https://www.federalregister.gov/developers/documentation/api/v1) | On search | US government data | Rules, sanctions and orders |
 | Daily prices | Kraken, as above | 1 h | As above | Two years at most. Most share tokens began in 2025 |
+| Alerts | Kraken, Open-Meteo and USGS, as above, plus the USGS list of magnitude 4.5 and more | 15 min, forecasts 1 h | As above | At most four requests a check |
+| Headline archive | GDELT article lists, as above | 15 min while open | As above | Kept 90 days. Old lists stay available at GDELT |
 
 **Looked at and not used:** live share prices from exchanges (none free without a key), live oil (none found), Feodo Tracker (five entries), and the US hurricane and tsunami centers (GDACS and USGS already cover these).
 

@@ -16,8 +16,8 @@ export function PanelFrame({ panel, full = false }: { panel: Panel; full?: boole
   const id = useId();
   const Heading = full ? "h1" : "h2";
   return (
-    <section aria-labelledby={id} className={`flex min-w-0 flex-col bg-panel outline outline-line ${full ? "" : "h-80"}`}>
-      <header className="flex items-center gap-2 border-b border-line px-2.5 py-1">
+    <section aria-labelledby={id} className={`frame flex min-w-0 flex-col bg-panel ${full ? "" : "h-80"}`}>
+      <header className="title-bar flex items-center gap-2 px-2 py-1">
         <span aria-hidden="true" className="bg-accent px-1 font-mono text-xs font-medium text-panel">{panel.code}</span>
         <Heading id={id} className="min-w-0 flex-1 truncate text-sm font-semibold">
           {full ? panel.title : <Link to={`/panel/${panel.code}`} className="hover:underline">{panel.title}</Link>}

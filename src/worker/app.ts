@@ -7,7 +7,9 @@ import { devIdentity } from "./auth/dev-bypass";
 import { publicSignInRoutes, refusePage } from "./auth/routes";
 import { endSession, verifySession } from "./auth/session";
 import type { Env } from "./env";
+import { alertRoutes } from "./routes/alerts";
 import { briefingRoutes } from "./routes/briefing";
+import { headlineRoutes } from "./routes/headlines";
 import { lookupRoutes } from "./routes/lookup";
 import { mapRoutes } from "./routes/map";
 import { systemRoutes } from "./routes/system";
@@ -68,6 +70,8 @@ app.route("/api", systemRoutes);
 app.route("/api", lookupRoutes);
 app.route("/api", mapRoutes);
 app.route("/api", briefingRoutes);
+app.route("/api", alertRoutes);
+app.route("/api", headlineRoutes);
 app.post("/api/sign-out", async (c) => {
   await endSession(c);
   return c.body(null, 204);

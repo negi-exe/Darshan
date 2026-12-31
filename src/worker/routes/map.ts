@@ -25,7 +25,7 @@ mapRoutes.get("/map/:feed", async (c) => {
   const choice = feed.choice ? c.req.query(feed.choice.name) : undefined;
   const allowed = choice === undefined ? sent.length === 0 && !feed.choice?.required : sent.length === 1 && feed.choice?.allows(choice, now);
   if (!allowed) return problem(c, 400, "invalid_choice", "That part of the feed is not available. Reload the page.");
-  return pass(c, { id, name: `map-${id}`, hosts: feed.hosts, urls: feed.urls(now, choice), contentType: feed.contentType, cache: `private, max-age=${feed.maxAgeSeconds}`, optional: id === "reports" && choice !== undefined }, now);
+  return pass(c, { id, name: `map-${id}`, hosts: feed.hosts, urls: feed.urls(now, choice), contentType: feed.contentType, cache: `private, max-age=${feed.maxAgeSeconds}`, optional: (id === "reports" || id === "headlines") && choice !== undefined }, now);
 });
 
 // The text is in the body, so it cannot end up in a request log.

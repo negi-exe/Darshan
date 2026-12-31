@@ -2,6 +2,14 @@
 
 @custom-variant dark (&:where([data-theme="dark"] *));
 
+/* The pixel font, enlarged, because its letters are small for their size. */
+@font-face {
+  font-family: "Jersey 10";
+  src: url("@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2") format("woff2");
+  size-adjust: 132%;
+  font-display: swap;
+}
+
 @theme inline {
   --color-*: initial;
   --color-page: var(--page);
@@ -14,23 +22,29 @@
   --color-good: var(--good);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
+  --font-pixel: "Jersey 10", "IBM Plex Sans", system-ui, sans-serif;
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
 :root {
   color-scheme: light;
-  --page: #eef1f1;
-  --panel: #ffffff;
-  --line: #cdd5d6;
-  --ink: #182326;
-  --muted: #51605f;
+  --page: #cfdedb;
+  --panel: #fbf6e6;
+  --line: #a3b5b0;
+  --ink: #17212b;
+  --muted: #465453;
   --accent: #0f5a6e;
-  --accent-soft: #dbe9ec;
+  --accent-soft: #d6e6e1;
+  /* The light and dark edges that make a box stand out, as on an old console. */
+  --edge: #35545c;
+  --edge-light: #ffffff;
+  --edge-dark: #bcae88;
+  --dots: #c3d4d0;
   /* Status, and up or down for prices. Never decoration, and always beside an icon or a word. */
-  --good: #1f6b3a;
-  --warn: #835000;
-  --bad: #a5281f;
+  --good: #185a30;
+  --warn: #6f4400;
+  --bad: #96221a;
   /* Lines in one chart, in this order. Checked for color blindness; each line also has its own dashes. */
   --series-1: #257de0;
   --series-2: #f47230;
@@ -41,13 +55,17 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #0a0a0b;
-  --panel: #121314;
-  --line: #303135;
-  --ink: #ebe8e1;
-  --muted: #a8a59d;
+  --page: #070a14;
+  --panel: #0f1524;
+  --line: #2a3850;
+  --ink: #f3efe0;
+  --muted: #a7b2bd;
   --accent: #ffa62b;
-  --accent-soft: #33240a;
+  --accent-soft: #33260f;
+  --edge: #4d7f92;
+  --edge-light: #2c4660;
+  --edge-dark: #05070d;
+  --dots: #101729;
   --good: #63d48f;
   --warn: #ffe08a;
   --bad: #ff8f86;
@@ -60,7 +78,8 @@
 
 @layer base {
   body {
-    background: var(--page);
+    /* A checkerboard of 4-pixel dots. */
+    background: repeating-conic-gradient(var(--dots) 0 25%, transparent 0 50%) 0 0 / 8px 8px var(--page);
     color: var(--ink);
     font-family: var(--font-sans);
     font-size: 0.9375rem;
@@ -78,6 +97,75 @@
   select {
     cursor: pointer;
   }
+}
+
+/* The 16-bit look. Outside any layer, so that it wins over the utility classes.
+   The pixel font is for titles, menus and controls. Tables and reading text stay in plain type. */
+:is(h1, h2, h3, nav, button.border, select, legend, .wordmark):not(.font-mono) {
+  font-family: var(--font-pixel);
+  /* It has one weight. A made-up bold would blur the pixels. */
+  font-synthesis: none;
+  letter-spacing: 0.02em;
+}
+.frame {
+  border: 2px solid var(--edge);
+  box-shadow: inset 2px 2px 0 var(--edge-light), inset -2px -2px 0 var(--edge-dark);
+  padding: 2px;
+}
+.frame.px-4 { padding: 0.75rem 1rem; }
+/* Three flat shades with a row of dots between them, instead of a smooth fade. Always dark. */
+.title-bar {
+  background:
+    repeating-conic-gradient(#185866 0 25%, #12414c 0 50%) 0 60% / 4px 4px repeat-x,
+    linear-gradient(#217384 0 2px, #185866 2px 60%, #12414c 60%);
+  color: #f6f3ea;
+}
+.title-bar .text-muted { color: #d3e2e3; }
+.title-bar .bg-accent { background: #ffa62b; color: #14100a; }
+.title-bar :focus-visible { outline-color: #ffa62b; }
+:is(button, a, select).border {
+  border-width: 2px;
+  border-color: var(--edge);
+  box-shadow: inset 2px 2px 0 var(--edge-light), inset -2px -2px 0 var(--edge-dark);
+}
+:is(button, a).border:active,
+button.border[aria-pressed="true"] {
+  box-shadow: inset 2px 2px 0 var(--edge-dark), inset -2px -2px 0 var(--edge-light);
+}
+:is(button, a).border[class*="bg-accent "] {
+  box-shadow: inset 2px 2px 0 rgb(255 255 255 / 35%), inset -2px -2px 0 rgb(0 0 0 / 30%);
+}
+input:is([type="text"], [type="number"], [type="date"]) {
+  border-width: 2px;
+  border-color: var(--edge);
+  box-shadow: inset 2px 2px 0 var(--edge-dark);
+}
+input[type="checkbox"] {
+  appearance: none;
+  flex: none;
+  border: 2px solid var(--edge);
+  background: var(--page);
+}
+input[type="checkbox"]:checked {
+  border-color: var(--accent);
+  background: linear-gradient(var(--accent), var(--accent)) center / 8px 8px no-repeat var(--page);
+}
+.wordmark {
+  color: var(--accent);
+  line-height: 1.2;
+  text-shadow: 2px 2px 0 var(--edge-dark);
+}
+.eye-logo canvas {
+  display: block;
+  width: 72px;
+  height: 48px;
+  image-rendering: pixelated;
+}
+:root .maplibregl-ctrl-group {
+  border-radius: 0;
+}
+@media (forced-colors: active) {
+  input[type="checkbox"] { appearance: auto; }
 }
 
 /* The map library's own controls, in this app's colors. Outside any layer, because the library's styles are too,
@@ -108,7 +196,7 @@
   place-content: center;
   justify-items: center;
   gap: 1.5rem;
-  background: #050708;
+  background: #070a14;
   color: #a8a59d;
   overflow: hidden;
 }
@@ -125,7 +213,8 @@
 }
 .intro p {
   min-height: 1.5em;
-  font-family: var(--font-mono);
+  font-family: var(--font-pixel);
+  font-size: 1.25rem;
 }
 .intro.opening button,
 .intro.leaving button {

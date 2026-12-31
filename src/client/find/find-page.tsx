@@ -10,6 +10,7 @@ import { aiQuery, placesQuery } from "../lib/queries";
 import { Details } from "../map/details";
 import { useLiveData } from "./live";
 import { findMatches, keywords, mix, type Found } from "./match";
+import { archiveLink } from "../lib/commands";
 import { findLink, readScope, SCOPES, type Scope } from "./places";
 import { CompanyResults, RemoteResults } from "./remote";
 import { suggest } from "./suggest";
@@ -75,6 +76,7 @@ function Results({ text }: { text: string }) {
       <p className="text-sm text-muted">Live data</p>
       <h1 className="text-xl font-medium wrap-anywhere">{text}</h1>
       <ScopeBar scope="all" text={text} />
+      <p className="mt-2 text-sm"><Link to={archiveLink(text)} className="text-accent underline">Search the headline archive for this</Link></p>
       {direct.length > 0 ? (
         <nav aria-label="Go to" className="mt-3">
           <ul className="flex flex-wrap gap-2">

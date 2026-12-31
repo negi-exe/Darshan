@@ -1,24 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { drawEye, EYE_HEIGHT, EYE_WIDTH, OPENING_MS, poseAt } from "./draw-eye";
 
-const SEEN = "darshan-opened";
 /** Few frames, on purpose: sprites move in steps. */
 const FRAME_MS = 60;
 const LEAVING_MS = 600;
 
-function wasOpened(): boolean {
-  try {
-    return sessionStorage.getItem(SEEN) !== null;
-  } catch {
-    return false;
-  }
-}
-
 type Stage = "closed" | "opening" | "leaving" | "gone";
 
-/** The closed eye that opens the site, once per tab. The site loads behind it. */
+/** The closed eye that opens the site, each time the page loads. The site loads behind it. */
 export function Intro({ children }: { children: ReactNode }) {
-  const [stage, setStage] = useState<Stage>(() => (wasOpened() ? "gone" : "closed"));
+  const [stage, setStage] = useState<Stage>("closed");
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -42,11 +33,6 @@ export function Intro({ children }: { children: ReactNode }) {
   }, [stage]);
 
   const press = () => {
-    try {
-      sessionStorage.setItem(SEEN, "yes");
-    } catch {
-      // Without storage the eye shows again next time.
-    }
     // A second press skips the rest.
     if (stage === "opening" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) setStage("gone");
     else if (stage === "closed") setStage("opening");

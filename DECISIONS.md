@@ -194,7 +194,7 @@ The owner has Mistral's Student plan, which includes a monthly API allowance. Th
 
 ## 33. An eye opens the site
 
-The owner asked for it. It shows once per tab, a second press skips it, and people who ask for less motion go straight in. The site loads behind it, so it costs no time. The picture is drawn by code, 96 by 64 pixels, with no image file. It is decoration, so its colors do not come from the tokens.
+The owner asked for it. It shows on every page load (at first once per tab; the owner asked for every refresh on 2026-12-31), a second press skips it, and people who ask for less motion go straight in. The site loads behind it, so it costs no time. The picture is drawn by code, 96 by 64 pixels, with no image file. It is decoration, so its colors do not come from the tokens.
 
 ## 34. War fronts come from Wikipedia and are estimates (2026-12-31)
 
@@ -245,3 +245,30 @@ They hold only a title and a link, in local storage. The server never sees them,
 ## 41. Comparing prices
 
 Every line starts at the first day they all share. Colors come from a palette checked for color blindness, and each line has its own dashes. "Moving together" is the correlation of daily changes, shown only with ten days or more.
+
+## 42. Alerts (2026-12-31)
+
+- **A second cron trigger**, every 15 minutes at 4, 19, 34 and 49 past. The specification asks for one trigger, but an alert that runs once a day is of little use. The account's limit is five.
+- **Small requests only.** All prices are two requests to Kraken, all places one to Open-Meteo, and earthquakes one 9 KB file, to stay under 10 ms of CPU.
+- **A price alerts once per crossing** and is ready again when the price goes back. It can cross and return between checks without being noticed. Forecasts alert once a day for each alert, earthquakes once each.
+- **A failed check is shown as failed** and changes nothing else. The last good value stays, with its age.
+- **No push notifications yet.** The browser shows one while Darshan is open in a tab. Reaching a closed browser needs web push through Google, Mozilla or Apple, which would then know the browser is used with Darshan.
+- Alerts are in D1, because the server must read them. This differs from the watchlist, which stays in the browser (decision 40).
+
+## 43. The headline archive is filled by the browser
+
+Unpacking and reading one GDELT list took 5 to 24 ms of CPU when measured, and the free plan allows 10. So the browser, which reads the list anyway, sends back the 20 to 30 headlines that pass the word filter. Hours when Darshan was closed are missing, and the page shows which. GDELT keeps old lists, so a button fetches the gaps of the last day.
+
+- One row per quarter-hour, not per headline: about 7 KB each, 96 writes a day, some 60 MB for 90 days. The free limit is 500 MB per database.
+- A search reads at most 8,640 rows. The free limit is 5 million a day.
+- Only the title, link, outlet and date are kept. Authors are never read.
+- Words to search for travel in the request body and are not logged.
+
+## 44. The 16-bit look
+
+- **Jersey 10** (Open Font License, served by this site) for titles, menus and buttons. Tables and reading text stay in IBM Plex. Pixelify Sans was tried first: its 2 looks like an 8 and its C like a G.
+- Frames, raised edges and dotted shading are plain CSS with no pictures. Colors come from the eye: teal lids and an amber iris. Contrast was checked for every text color in both themes.
+
+## 45. The logo is an eye that follows the cursor
+
+It is at the top right, as the owner asked, and leads to the map. It looks at the mouse, or at a finger, through touch events, because pointer events stop when a finger scrolls. For people who ask for less motion it keeps still.

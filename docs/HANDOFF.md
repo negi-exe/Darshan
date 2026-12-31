@@ -1,6 +1,6 @@
 # Handoff
 
-State on 2026-12-31, after phase 4 (the terminal), the smart search, the war maps, and weather, countries and wider search. Phases 1 and 2 are deployed at https://darshan.darshandarshan.workers.dev, as reported by the owner. Phases 3 and 4 are not known to be deployed. They add the Workers AI binding and no migration.
+State on 2026-12-31, after phase 4 (the terminal), the smart search, the war maps, weather, countries and wider search, and the alerts, headline archive and 16-bit look. Phases 1 and 2 are deployed at https://darshan.darshandarshan.workers.dev, as reported by the owner. Phases 3 and 4 are not known to be deployed. They add the Workers AI binding. Migration `0007` and a second cron trigger came with the alerts; `npm run deploy` applies both.
 
 ## Start here
 
@@ -14,17 +14,20 @@ Before `npm run dev`, copy `.dev.vars.example` to `.dev.vars` and set `DEV_USER_
 ## What exists
 
 - **Worker:** GitHub sign-in with state and PKCE; a session check on every page, file and API route; refuses everything when a setting is missing; admits only `GITHUB_OWNER_ID`. Security headers, same-origin rule for writes, `/api/session`, `/api/system`, `/api/sign-out`.
-- **Database:** `0001_cases`, `0002_lookups`, `0003_watchlist`, `0004_case_integrity`, `0005_github_sign_in`, `0006_source_limits`. The case and watchlist tables are tested but unused.
+- **Database:** `0001_cases`, `0002_lookups`, `0003_watchlist`, `0004_case_integrity`, `0005_github_sign_in`, `0006_source_limits`, `0007_alerts_and_headlines`. The case and watchlist tables are tested but unused.
 - **Lookups:** indicator detection, `/api/sources`, `/api/lookup/:source`, the adapter framework, and the DNS, RDAP, EPSS, NVD and GLEIF adapters. A daily clean-up at 08:17 UTC.
 - **Terminal:** command line, clocks and price strip on every page; `/monitor`, `/markets`, `/panel/:code`, `/chart/:symbol`, `/compare` and `/help`. 20 panels, 50 instruments. Commands with a subject, such as `JAPAN DES`.
 - **Weather:** `/weather`, city table, and radar, temperature and clouds on the map.
 - **Countries:** `/country/:code`. **Watchlist:** `/watchlist`, in the browser only.
 - **Smart search:** suggestions, one-kind searches (`@ ! # ~`), `/api/search/:source`, `/find` across the live data, a CVE check against CISA's list, and AI answers to questions. Mistral with an optional key, otherwise Workers AI.
-- **Opening eye:** `src/client/intro/`, once per tab.
+- **Opening eye:** `src/client/intro/`, on every page load. `components/eye-logo.tsx` is the small one that follows the cursor or finger.
+- **Alerts:** `/alerts`, `routes/alerts.ts`, and `jobs/check-alerts.ts` on a trigger every 15 minutes. At most 25.
+- **Headline archive:** `/archive`, `routes/headlines.ts`. The browser picks and saves; `components/background.tsx` does it on every page.
+- **16-bit look:** in `src/client/index.css`, outside any layer: `.frame`, `.title-bar` and the rules for buttons and inputs.
 - **War maps:** 14 wars, towns by side, estimated fronts, a Wars tab, satellite and city lights backgrounds, night shading.
 - **Map:** 19 layers, news headlines and AI briefings. `/api/map/:feed` and `/api/briefing`. MapLibre loads only on the map page (about 280 KB compressed).
 - **Client:** shell, results page with one panel per source, sign-out, themes, System status page, not-found page, and error handling that covers an ended session.
-- **Tooling:** 488 Vitest tests, 118 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
+- **Tooling:** 518 Vitest tests, 128 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
 
 ## Checked on the live site
 
@@ -60,4 +63,4 @@ The heat, displaced, EPSS and NASA picture sources did too. Wikipedia's maps wer
 
 ## What does not exist yet
 
-Sources for hashes and URLs, company accounts, pivoting, graph, cases, ratings, alerts, saved searches, a headline archive, reports, the source health page (the counts are being recorded), other keyboard shortcuts, and tables for KEV and OFAC (the KEV panel reads the live file). Real exchange prices and oil (no free source without a key). On the map: worldwide ships (no free feed), sanctions, and a time range for recorded conflict.
+Sources for hashes and URLs, company accounts, pivoting, graph, cases, ratings, notifications while the site is closed, saved searches, reports, the source health page (the counts are being recorded), other keyboard shortcuts, and tables for KEV and OFAC (the KEV panel reads the live file). Real exchange prices and oil (no free source without a key). On the map: worldwide ships (no free feed), sanctions, and a time range for recorded conflict.

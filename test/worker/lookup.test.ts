@@ -306,8 +306,9 @@ describe("daily clean-up", () => {
       usage("2026-01-01"), usage("2026-05-31"),
       limit("old", "2026-05-31T00:00:00.000Z"), limit("kept", "2026-06-02T00:00:00.000Z"),
       env.DB.prepare("INSERT INTO user_rate_limits VALUES (1, ?, 1), (1, ?, 1)").bind(seconds - 200_000, seconds),
+      ...["20260101000000", "20260531000000"].map((slice) => env.DB.prepare("INSERT INTO headline_slices VALUES (1, ?, 0, '[]', 'u', '2026-01-01')").bind(slice)),
     ]);
-    expect(await cleanUp(env.DB, now)).toEqual({ lookup_cache: 1, source_usage: 1, source_limits: 1, user_rate_limits: 1, sessions: 0 });
+    expect(await cleanUp(env.DB, now)).toEqual({ lookup_cache: 1, source_usage: 1, source_limits: 1, user_rate_limits: 1, sessions: 0, alert_hits: 0, headline_slices: 1 });
     expect(await env.DB.prepare("SELECT indicator_value FROM lookup_cache").first("indicator_value")).toBe("kept");
   });
 });

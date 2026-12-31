@@ -31,13 +31,14 @@ const dated = (url: (now: Date) => string, maxAgeSeconds: number, contentType: F
 });
 
 const KRAKEN = "https://api.kraken.com/0/public";
+export const tickerUrl = (chosen: string, token: boolean) => `${KRAKEN}/Ticker?${token ? "asset_class=tokenized_asset&" : ""}pair=${chosen}`;
 const pairs = (token: boolean) => INSTRUMENTS.filter((instrument) => instrument.token === token).map(({ pair }) => pair).join(",");
 const SPACE_WEATHER = "https://services.swpc.noaa.gov/products";
 const TREASURY = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=";
 const month = (now: Date, back: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1)).toISOString().slice(0, 7).replace("-", "");
 const daysAgo = (now: Date, days: number) => new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 10);
 
-const USGS = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary";
+export const USGS = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary";
 // GDELT's bucket. Its own hostname does not offer a valid certificate for https.
 const GDELT = "https://storage.googleapis.com/data.gdeltproject.org";
 const GDELT_HOSTS = new Set(["storage.googleapis.com"]);
@@ -65,7 +66,9 @@ export const FEEDS: Readonly<Record<FeedId, Feed>> = {
   headlines: {
     hosts: GDELT_HOSTS,
     // The main list for each quarter-hour is published one minute after it.
-    urls: (now) => recentSlices(now.getTime(), 4).map((slice) => `${GDELT}/gdeltv3/gal/${String(BigInt(slice) + 100n)}.gal.json.gz`),
+    urls: (now, slice) => (slice ? [slice] : recentSlices(now.getTime(), 4)).map(headlineList),
+    // The archive asks for a quarter-hour it has missed.
+    choice: { name: "slice", required: false, allows: isRecentSlice },
     contentType: "application/octet-stream",
     maxAgeSeconds: 10 * MINUTE,
   },
@@ -89,8 +92,8 @@ export const FEEDS: Readonly<Record<FeedId, Feed>> = {
   heat: { ...json("https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-20-viirs-c2/csv/J1_VIIRS_C2_Global_24h.csv", 60 * MINUTE), contentType: "text/csv; charset=utf-8" },
   displaced: dated((now) => `https://api.unhcr.org/population/v1/population/?limit=1000&yearFrom=${now.getUTCFullYear() - 2}&yearTo=${now.getUTCFullYear()}&coo_all=true`, 24 * 60 * MINUTE),
   "displaced-countries": json("https://api.unhcr.org/population/v1/countries/?limit=400", 24 * 60 * MINUTE),
-  quotes: json(`${KRAKEN}/Ticker?pair=${pairs(false)}`, 10),
-  "stock-quotes": json(`${KRAKEN}/Ticker?asset_class=tokenized_asset&pair=${pairs(true)}`, 10),
+  quotes: json(tickerUrl(pairs(false), false), 10),
+  "stock-quotes": json(tickerUrl(pairs(true), true), 10),
   candles: candles(60, 4 * MINUTE),
   "candles-daily": candles(1_440, 30 * MINUTE),
   "fx-rates": dated((now) => `https://api.frankfurter.dev/v1/${daysAgo(now, 35)}..?base=USD`, 60 * MINUTE),
@@ -132,6 +135,8 @@ function candles(minutes: number, maxAgeSeconds: number): Feed {
 function worldBank(countries: string, measures: readonly string[], years: number): string {
   return `https://api.worldbank.org/v2/country/${countries}/indicator/${measures.join(";")}?source=2&format=json&per_page=1000&mrv=${years}`;
 }
+
+export const headlineList = (slice: string) => `${GDELT}/gdeltv3/gal/${String(BigInt(slice) + 100n)}.gal.json.gz`;
 
 /** UCDP names each monthly file by year and month. The newest is up to a few months old. */
 function conflictUrls(now: Date): string[] {

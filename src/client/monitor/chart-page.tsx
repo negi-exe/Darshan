@@ -6,6 +6,7 @@ import { ErrorNotice } from "../components/error-notice";
 import { PriceChange } from "../components/price-change";
 import { StatusLabel } from "../components/status";
 import { Time } from "../components/time";
+import { alertLink } from "../alerts/data";
 import { Views } from "../components/views";
 import { findLink } from "../find/places";
 import { compareLink } from "../lib/commands";
@@ -65,6 +66,7 @@ function InstrumentChart({ instrument }: { instrument: Instrument }) {
       <div className="mt-3">
         <Views subject={{ title: `${instrument.symbol}, ${instrument.name}`, to: `/chart/${instrument.symbol}` }} views={[
           { code: "COMP", label: "Compare", to: compareLink([instrument.symbol, ...["SPY", "GLD"].filter((other) => other !== instrument.symbol)]) },
+          { code: "AL", label: "Set an alert", to: alertLink({ kind: "price", subject: instrument.symbol }) },
           { code: "CN", label: "News", to: findLink(instrument.name) },
           ...(instrument.group === "stocks" ? [{ code: "DES", label: "Company register", to: findLink(`@${instrument.name}`) }] : []),
         ]} />
