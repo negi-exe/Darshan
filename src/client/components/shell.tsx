@@ -22,6 +22,7 @@ const SECTIONS: { to: string; label: string; owner?: true }[] = [
   { to: "/alerts", label: "Alerts", owner: true },
   { to: "/archive", label: "Archive", owner: true },
   { to: "/search", label: "Search" },
+  { to: "/cases", label: "Cases", owner: true },
   { to: "/system", label: "System status", owner: true },
   { to: "/help", label: "Help" },
 ];

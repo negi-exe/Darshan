@@ -10,6 +10,8 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import { AlertsPage } from "./alerts/alerts-page";
 import { ArchivePage } from "./archive/archive-page";
 import { BuzzPage } from "./buzz/buzz-page";
+import { CasePage } from "./cases/case-page";
+import { CasesPage } from "./cases/cases-page";
 import { Shell } from "./components/shell";
 import { OwnerOnly } from "./guests/guests";
 import { CountryPage } from "./country/country-page";
@@ -52,6 +54,8 @@ createRoot(root).render(
               <Route path="watchlist" element={<WatchlistPage />} />
               <Route path="alerts" element={<OwnerOnly><AlertsPage /></OwnerOnly>} />
               <Route path="archive" element={<OwnerOnly><ArchivePage /></OwnerOnly>} />
+              <Route path="cases" element={<OwnerOnly><CasesPage /></OwnerOnly>} />
+              <Route path="cases/:id" element={<OwnerOnly><CasePage /></OwnerOnly>} />
               <Route path="help" element={<HelpPage />} />
               <Route path="search" element={<SearchPage />} />
               <Route path="find" element={<FindPage />} />

@@ -31,8 +31,8 @@ Checked 2026-12-31. No key. Tested live the same day: Verisign (`.com`), PIR (`.
 |---|---|---|
 | [Verisign](https://www.verisign.com/legal-center/rdap-terms/) | No high-volume automated queries. May restrict access at its discretion | Search summary only |
 | PIR | No high-volume automated queries. Queries are throttled per IP address | The notice in its answers |
-| [Nominet](https://nominet.uk/rdap-tos) | No high-volume automated queries. **Forbids copying or reusing any part of the database without permission** | The notice in its answers |
-| [ARIN](https://www.arin.net/resources/registry/whois/tou/) | Using the service means accepting its terms. Not read: the site was not reachable | Read this before phase 7 |
+| [Nominet](https://nominet.uk/rdap-tos) | No high-volume automated queries. **Forbids copying or reusing any part of the database without permission**, so its findings cannot be saved to a case | The page, 2026-12-31 |
+| [ARIN](https://www.arin.net/resources/registry/whois/tou/) | For operational and technical research, and finding who runs resources used unlawfully. No commercial use. **Must not be republished**; passing data on needs equally strict terms. Reports say so | The page, 2026-12-31 |
 | [RIPE NCC](https://docs.db.ripe.net/RIPE-Database-Acceptable-Use-Policy) | 1,000 personal data sets per IP address per 24 hours, then blocked. Its answers contain contacts, which count even though Darshan discards them | Search summary only |
 
 Darshan sends one request per lookup, only when the analyst searches, and keeps the answer for 24 hours.

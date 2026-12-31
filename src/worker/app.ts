@@ -10,6 +10,7 @@ import { endSession, verifySession } from "./auth/session";
 import type { Env } from "./env";
 import { alertRoutes } from "./routes/alerts";
 import { briefingRoutes } from "./routes/briefing";
+import { caseRoutes } from "./routes/cases";
 import { guestRoutes } from "./routes/guests";
 import { headlineRoutes } from "./routes/headlines";
 import { lookupRoutes } from "./routes/lookup";
@@ -81,6 +82,7 @@ app.route("/api", mapRoutes);
 app.route("/api", briefingRoutes);
 app.route("/api", alertRoutes);
 app.route("/api", headlineRoutes);
+app.route("/api", caseRoutes);
 app.post("/api/sign-out", async (c) => {
   await endSession(c);
   return c.body(null, 204);

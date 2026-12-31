@@ -322,3 +322,18 @@ What a guest could notice: lookups are cached for both, so a result's time can s
 - **The trail is kept in the browser's history state**, not in the address, for the same reason that searches are.
 - **A certificate is not a kind of search.** It opens in the drawer, with a link to crt.sh.
 - **The drawer replaces the fold-out under each finding.** It is the browser's own dialog, which handles focus and Escape.
+
+## 50. Cases, ratings and reports (2026-12-31)
+
+- **`case_findings` gained a `value` column** (`0009_case_values`). Phase 1 kept only a finding’s title and raw data, but a report must show what the analyst saw.
+- **The browser sends the findings it is showing.** The Worker does not keep every answer, so it cannot look them up again without asking the source twice. It checks their shape, size and address. The only person who could send something false is the owner, to their own case.
+- **Every save also records how each source on the page did,** failures included. An old answer shown because the source failed counts as that failure, with a remark. A source that was never asked is not recorded.
+- **Someone else’s case and a missing one get the same 404.** Every statement on a child table names the case and its owner, also inside batches. Tests try every route as another owner.
+- **Nominet’s records (`.uk`) cannot be saved.** Its terms forbid copying them in any form without permission. The page says so, and the Worker refuses them too.
+- **Reports carry a warning about sharing.** ARIN forbids republishing its data and RIPEstat forbids passing it on without permission. The source appendix links to each source’s terms.
+- **Ratings are blank until the owner sets them,** each half on its own. Nothing suggests one.
+- **Every address in a report is defanged,** not only malicious ones: Darshan does not judge which those are. Source links stay whole, because they lead to the source. JSON keeps the originals for other programs, each next to its safe form.
+- **Reports are written in the browser,** so they cost no CPU time and no copy stays on the server. There is no PDF writer: the HTML report has no scripts, loads nothing and prints to PDF.
+- **CSV cells that could run as a formula start with an apostrophe,** and all are quoted.
+- **Limits:** 200 cases, 500 findings and 300 notes in a case, 16 KB of raw data per finding. A case is read in one request, so its size decides the CPU time. Two large domains saved whole can fill one; saving chosen findings avoids that.
+- **Findings cannot be edited.** A later answer is saved as its own finding. Removing one leaves a line in the timeline with its title and value; deleting the case removes everything.

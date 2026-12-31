@@ -14,7 +14,7 @@ Before `npm run dev`, copy `.dev.vars.example` to `.dev.vars` and set `DEV_USER_
 ## What exists
 
 - **Worker:** GitHub sign-in with state and PKCE; a session check on every page, file and API route; refuses everything when a setting is missing; admits only `GITHUB_OWNER_ID`. Security headers, same-origin rule for writes, `/api/session`, `/api/system`, `/api/sign-out`.
-- **Database:** `0001_cases`, `0002_lookups`, `0003_watchlist`, `0004_case_integrity`, `0005_github_sign_in`, `0006_source_limits`, `0007_alerts_and_headlines`, `0008_guest_passes`. The case and watchlist tables are tested but unused.
+- **Database:** `0001_cases`, `0002_lookups`, `0003_watchlist`, `0004_case_integrity`, `0005_github_sign_in`, `0006_source_limits`, `0007_alerts_and_headlines`, `0008_guest_passes`, `0009_case_values`. The watchlist table is tested but unused.
 - **Lookups:** indicator detection, `/api/sources`, `/api/lookup/:source`, the adapter framework, and the DNS, RDAP, EPSS, NVD, GLEIF, crt.sh, Cert Spotter, RIPEstat, Shodan InternetDB and Wayback Machine adapters. Results have links to other indicators (`lib/pivots.ts`), a trail, copy buttons and a detail drawer. A daily clean-up at 08:17 UTC.
 - **Terminal:** command line, clocks and price strip on every page; `/monitor`, `/markets`, `/panel/:code`, `/chart/:symbol`, `/compare` and `/help`. 20 panels, 50 instruments. Commands with a subject, such as `JAPAN DES`.
 - **Weather:** `/weather`, city table, and radar, temperature and clouds on the map.
@@ -24,12 +24,13 @@ Before `npm run dev`, copy `.dev.vars.example` to `.dev.vars` and set `DEV_USER_
 - **Alerts:** `/alerts`, `routes/alerts.ts`, and `jobs/check-alerts.ts` on a trigger every 15 minutes. At most 25.
 - **Headline archive:** `/archive`, `routes/headlines.ts`. The browser picks and saves; `components/background.tsx` does it on every page.
 - **Guest passes:** `auth/guest.ts` (codes, sessions and what guests may use), `routes/guests.ts`, and a section on System status.
+- **Cases:** `/cases` and `/cases/:id` (`src/client/cases/`), `routes/cases.ts`, `shared/cases.ts`. `cases/saver.tsx` is the bar and Save buttons on the results page, `cases/report.ts` writes the four exports in the browser.
 - **Buzz:** `/buzz`, `src/client/buzz/`. Seven panels, and `hype.ts`, which finds topics on several lists and asks Wikipedia which are not people.
 - **16-bit look:** in `src/client/index.css`, outside any layer: `.frame`, `.title-bar` and the rules for buttons and inputs.
 - **War maps:** 14 wars, towns by side, estimated fronts, a Wars tab, satellite and city lights backgrounds, night shading.
 - **Map:** 19 layers, news headlines and AI briefings. `/api/map/:feed` and `/api/briefing`. MapLibre loads only on the map page (about 280 KB compressed).
 - **Client:** shell, results page with one panel per source, sign-out, themes, System status page, not-found page, and error handling that covers an ended session.
-- **Tooling:** 592 Vitest tests, 138 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
+- **Tooling:** 614 Vitest tests, 140 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
 
 ## Checked on the live site
 
@@ -52,8 +53,12 @@ The Buzz page's eight lists loaded the same way on 2026-12-31.
 
 Phase 5: crt.sh, Cert Spotter, RIPEstat (addresses and networks) and Shodan InternetDB answered the same way on 2026-12-31.
 
+Phase 7: real answers about two domains and an address were saved to a case, 422 findings, and exported in all four formats on 2026-12-31. A case at its limit refused more and said so.
+
 ## What has not been tested
 
+- **Reports in Excel, Word or a Markdown viewer.** The files were read and the web page was opened and printed to PDF in Chromium.
+- **CPU time of opening a full case** (500 findings) on Cloudflare.
 - **The Wayback Machine with a real answer.** It refused every connection from the build container. The code follows its documentation. It may refuse Cloudflare too; the panel then says unavailable and links to the Archive.
 - **crt.sh, Cert Spotter and RIPEstat from Cloudflare's shared addresses,** and the CPU time of large certificate lists there.
 - **The "is it a person" check on the Buzz page with real answers.** Wikipedia limits the build container's address, so it is tested with made-up answers. In your browser, a famous person in "In several places at once" should have no archive or alert link. If one does, note the name.
@@ -69,8 +74,8 @@ Phase 5: crt.sh, Cert Spotter, RIPEstat (addresses and networks) and Shodan Inte
 - **The map feeds under `npm run dev`.** In the build container only GDELT answered in development mode; the others failed there, and the cause was not confirmed. The page and background map worked. Try it on a normal computer.
 - **The other registries**, including APNIC, LACNIC and AFRINIC.
 - **Real rate limiting, timeouts and server errors.** Covered by tests only.
-- **The registries' terms** were not all read in full. See `SOURCES.md`. Nominet forbids copying its data without permission, which matters for saved findings and reports in phase 7. For the terminal's sources, `SOURCES.md` says which terms were not found.
+- **The registries' terms** were not all read in full. See `SOURCES.md`. Nominet’s findings cannot be saved, because its terms forbid it. For the terminal's sources, `SOURCES.md` says which terms were not found.
 
 ## What does not exist yet
 
-Sources for hashes and URLs, company accounts, pivoting, graph, cases, ratings, notifications while the site is closed, saved searches, reports, the source health page (the counts are being recorded), other keyboard shortcuts, and tables for KEV and OFAC (the KEV panel reads the live file). Real exchange prices and oil (no free source without a key). On the map: worldwide ships (no free feed), sanctions, and a time range for recorded conflict.
+Sources for hashes and URLs, company accounts, graph, notifications while the site is closed, saved searches, the source health page (the counts are being recorded), other keyboard shortcuts, and tables for KEV and OFAC (the KEV panel reads the live file). Real exchange prices and oil (no free source without a key). On the map: worldwide ships (no free feed), sanctions, and a time range for recorded conflict.
