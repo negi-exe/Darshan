@@ -3,8 +3,11 @@ const PRODUCTION_CSP = [
   "script-src 'self'",
   "style-src 'self'",
   "font-src 'self'",
-  "img-src 'self' data:",
-  "connect-src 'self'",
+  // Public road cameras, shown straight from the agencies that run them.
+  "img-src 'self' data: https://weathercam.digitraffic.fi https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/ https://images.data.gov.sg",
+  // Map tiles, fonts and icons.
+  "connect-src 'self' https://tiles.openfreemap.org",
+  "worker-src 'self'",
   "base-uri 'none'",
   "form-action 'self'",
   "frame-ancestors 'none'",

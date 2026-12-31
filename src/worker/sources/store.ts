@@ -86,7 +86,7 @@ export async function claimTurn(db: D1Database, sourceId: string, gapMs: number,
   return { ok: false, retryAt: retryAt ?? new Date(now.getTime() + gapMs).toISOString() };
 }
 
-export const USER_LIMIT = { lookups: 120, seconds: 60 } as const;
+export const USER_LIMIT = { lookups: 240, seconds: 60 } as const;
 
 /** Counts one lookup. Returns when to try again if the user is over the limit. */
 export async function countLookup(db: D1Database, userId: number, now: Date): Promise<string | null> {

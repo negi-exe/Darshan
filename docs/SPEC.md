@@ -37,6 +37,8 @@ An analyst enters an indicator or organization, sees sourced findings from many 
 
 **Note:** Access conflicts with rule 1, so the owner chose GitHub sign-in inside the Worker instead. Read "Cloudflare Access" as "GitHub sign-in", and "the user's email" on cases as "the user's numeric GitHub id". See decisions 1 to 3 in `DECISIONS.md`.
 
+**Note:** the owner asked for a live map as the home page, with cameras, ships and AI briefings. It is phase 3, and `docs/PHASES.md` has the new order. See decisions 19 to 24.
+
 Design around these free limits:
 
 - **10 ms CPU per Worker request.** Waiting on `fetch` does not count, but parsing does. Do one source per API request, and parse or sort large results in the browser. Send any multi-megabyte dataset through GitHub Actions instead.

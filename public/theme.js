@@ -4,8 +4,8 @@
   try {
     choice = localStorage.getItem("darshan-theme");
   } catch {
-    // Storage can be blocked. Fall back to the system setting.
+    // Storage can be blocked. Fall back to dark.
   }
-  var dark = choice === "dark" || (choice !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+  var dark = choice === "system" ? matchMedia("(prefers-color-scheme: dark)").matches : choice !== "light";
   document.documentElement.dataset.theme = dark ? "dark" : "light";
 })();
