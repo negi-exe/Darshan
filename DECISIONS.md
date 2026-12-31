@@ -66,3 +66,37 @@ Their columns depend on the source formats, and the rule is to read each source'
 ## 13. Security checks use the router's path (2026-12-31)
 
 Hono decodes the address before matching, so `/%61pi/session` reaches `/api/session`. A check that reads the raw URL would miss it. Any check that depends on the path uses `c.req.path`.
+
+## 14. The RDAP registry list is part of the code (2026-12-31)
+
+The specification asks for the server to be found from IANA's files, and also for a fixed list of allowed hostnames. Reading IANA's files at run time would let a downloaded file decide what Darshan contacts. `scripts/update-rdap-servers.mjs` writes them to `servers.json` instead, so every new hostname shows up in a review. The cost is that the list ages until someone runs `npm run rdap:servers`.
+
+Registries know `example.com`, not `www.example.com`. The first version tried the shortest name and added labels, but the live test showed that Nominet has a record for `co.uk` itself, which would have been shown for every `.co.uk` name. The Public Suffix List (`tldts`) answers this properly in one request. Known gap: it does not recognise public endings below the top level that are themselves internationalized, such as `公司.cn`. The panel always names what was looked up.
+
+## 15. RDAP keeps a short list of fields and drops everything else
+
+Removing known personal fields would miss new ones, so only named fields are read. The raw value shown is therefore the cleaned record, not the registry's full answer.
+
+- A domain's registrant is never kept, even when marked as an organization, because the marking is not reliable.
+- An address range or AS number keeps the holder's name only when the registry marks it as an organization.
+- Network names are kept as technical labels. A registry could in theory put a person's name in one.
+- DNS records are shown as published. An SOA record includes the zone's contact mailbox.
+
+Captured answers in `test/worker/fixtures/` have every contact value replaced with `PRIVATE`, and the tests fail if that word comes out.
+
+## 16. A search never appears in an address
+
+Lookups send the indicator in the request body. The results page keeps it after the `#`, which browsers do not send to servers, so bookmarks and the Back button still work. The page title does not include it.
+
+## 17. How lookups fail
+
+- A source's failure is a normal answer (HTTP 200) with its own status. HTTP errors are for bad requests and Darshan's own limit.
+- An answer with parts missing says so and is not cached. "Empty" needs every part to have been answered.
+- After a 429, the wait is stored in D1 per hostname (`source_limits`), so one busy registry does not block the others. `0006` moves this out of `source_health`, which has one row per source.
+- Expired answers are kept for 7 more days, for when a source is down.
+- Each user gets 120 lookups a minute.
+- If D1 is down, lookups still run without the cache, except for sources that need a minimum gap.
+
+## 18. Organization is the fallback type
+
+Text that fits no other kind and contains a letter is treated as an organization name. Something that looks like a broken indicator (`1.2.3`, `example..com`) gets an explanation instead.

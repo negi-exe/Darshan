@@ -23,6 +23,10 @@
       "migrations_dir": "migrations"
     }
   ],
+  "triggers": {
+    // One daily clean-up, in UTC. The free plan allows 5 triggers per account.
+    "crons": ["17 8 * * *"]
+  },
   "observability": {
     "enabled": true,
     "logs": {

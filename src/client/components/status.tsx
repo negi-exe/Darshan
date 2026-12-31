@@ -1,9 +1,10 @@
-type Tone = "good" | "warn" | "bad";
+type Tone = "good" | "warn" | "bad" | "neutral";
 
 const TONES: Record<Tone, { className: string; path: string }> = {
   good: { className: "text-good", path: "M3.5 8.5l3 3 6-7" },
   warn: { className: "text-warn", path: "M8 3v6.5M8 12.2v.3" },
   bad: { className: "text-bad", path: "M4 4l8 8M12 4l-8 8" },
+  neutral: { className: "text-muted", path: "M4 8h8" },
 };
 
 /** Status is never shown by color alone: there is always an icon and a word. */

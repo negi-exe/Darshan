@@ -3,14 +3,8 @@ import type { ReactNode } from "react";
 import type { Session, SystemStatus } from "../../shared/api";
 import { ErrorNotice } from "../components/error-notice";
 import { StatusLabel } from "../components/status";
+import { Time } from "../components/time";
 import { sessionQuery, systemQuery } from "../lib/queries";
-
-const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "long" });
-
-function Time({ iso }: { iso: string }) {
-  const date = new Date(iso);
-  return <time dateTime={iso}>{Number.isNaN(date.getTime()) ? iso : timeFormat.format(date)}</time>;
-}
 
 function Row({ name, status, children }: { name: string; status: ReactNode; children: ReactNode }) {
   return (

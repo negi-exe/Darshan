@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { ApiError, apiGet, apiPost } from "../../src/client/lib/api";
+import { ApiError, apiAsk, apiGet, apiPost } from "../../src/client/lib/api";
 
 const schema = z.object({ ok: z.boolean() });
 const respond = (response: Response | Error) =>
@@ -51,6 +51,15 @@ describe("apiGet", () => {
   it("reports a network failure as offline", async () => {
     respond(new TypeError("fetch failed"));
     expect((await failure()).kind).toBe("offline");
+  });
+});
+
+describe("apiAsk", () => {
+  it("sends the question in the body and checks the answer", async () => {
+    const spy = respond(Response.json({ ok: true }));
+    expect(await apiAsk("/api/x", { q: "secret" }, schema)).toEqual({ ok: true });
+    expect(spy.mock.calls[0]?.[0]).toBe("/api/x");
+    expect(spy.mock.calls[0]?.[1]).toMatchObject({ method: "POST", body: '{"q":"secret"}' });
   });
 });
 

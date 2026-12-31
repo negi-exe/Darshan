@@ -1,11 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, Outlet } from "react-router";
 import { sessionQuery } from "../lib/queries";
+import { SearchBox } from "./search-box";
 import { SignOutButton } from "./sign-out-button";
 import { ThemeSelect } from "./theme-select";
 
 // Add a section here when it works, not before.
-const SECTIONS = [{ to: "/system", label: "System status" }];
+const SECTIONS = [
+  { to: "/", label: "Search" },
+  { to: "/system", label: "System status" },
+];
 
 export function Shell() {
   const session = useQuery(sessionQuery);
@@ -43,6 +47,7 @@ export function Shell() {
         </div>
       </header>
       <main id="main" tabIndex={-1} className="min-w-0 px-4 py-6 outline-none md:px-8 md:py-7">
+        <SearchBox />
         <Outlet />
       </main>
     </div>

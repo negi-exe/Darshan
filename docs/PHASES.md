@@ -2,7 +2,7 @@
 
 Suggested order and ready-to-paste prompts. If you already have your own phase list, use that and delete this file. Start each phase in a fresh session (`/clear`), and commit at the end of each.
 
-Phases 1 and 1b are done.
+Phases 1, 1b and 2 are done.
 
 ## Phase 2: search, adapter framework, DNS and RDAP
 

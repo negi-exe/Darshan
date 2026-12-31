@@ -36,6 +36,8 @@ Read before planning work:
 - `src/worker/index.ts` adds security headers to every response. `src/worker/app.ts` runs, in order: log line, the public `/auth` routes, sign-in check, same-origin check, routes, static files.
 - **Never register a route or middleware above the sign-in check in `app.ts`.** The only exceptions are the three in `src/worker/auth/routes.ts`: start, callback and the sign-in page's stylesheet.
 - `src/worker/auth/` is the only code that knows how sign-in works. The rest of the app sees `c.var.identity`.
+- `src/worker/sources/`: `run.ts` handles cache, limits and failures for every source; `http.ts` is the only way out to the internet and enforces each source's hostnames; `registry.ts` lists the sources; one folder per source.
+- `src/shared/indicator.ts` recognises what was typed. The browser and the Worker both use it.
 - `src/shared/api.ts` holds the Zod schemas used by both sides. The client checks every response with them.
 - `src/client/lib/api.ts` is the only place the client calls `fetch`.
 - `migrations/`: add the next numbered file and update `LATEST_MIGRATION` in `src/shared/api.ts`. Never edit one that has been applied.

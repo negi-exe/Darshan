@@ -7,8 +7,8 @@ export function NotFoundPage() {
       <h1 className="text-2xl font-semibold">Page not found</h1>
       <p className="mt-2 max-w-prose">
         Nothing is at this address. Go to{" "}
-        <Link to="/system" className="text-accent underline">
-          System status
+        <Link to="/" className="text-accent underline">
+          Search
         </Link>
         .
       </p>

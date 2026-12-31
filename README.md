@@ -2,7 +2,9 @@
 
 A passive OSINT workbench for one analyst. It runs on one Cloudflare Worker with a D1 database. Only the owner can sign in, with GitHub.
 
-**Built so far (phase 1):** the Worker, database schema, GitHub sign-in, security headers, app shell and System status page. No data sources, search or cases yet.
+**Built so far (phases 1 and 2):** GitHub sign-in, search, and results from two sources: DNS records and RDAP registration data. No cases, graph or reports yet. [SOURCES.md](SOURCES.md) has each source's terms and limits.
+
+Press `/` to search. Domains, IP addresses, AS numbers, URLs, hashes, CVEs and organizations are recognised, including defanged ones like `example[.]com`. Only domains, IP addresses and AS numbers have sources so far.
 
 ## Run it on your computer
 
@@ -80,6 +82,7 @@ Your GitHub account is now the key to Darshan, so turn on two-factor authenticat
 | `npm test` | Vitest. Worker tests run in the real Workers runtime with a local D1 |
 | `npm run test:e2e` | Playwright against `dist/`. Run `npm run build` first, and `npx playwright install chromium` once |
 | `npm run db:local`, `npm run db:remote` | Apply new migrations |
+| `npm run rdap:servers` | Refresh the list of registries from IANA. Review and commit the change |
 | `npm run deploy` | Build, migrate, upload |
 
 Turn on **secret scanning**, **push protection** and **Dependabot alerts** in the GitHub repository's security settings. If GitHub does not offer secret scanning for your repository, the CI job still scans the full history with gitleaks.

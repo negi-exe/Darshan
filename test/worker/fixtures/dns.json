@@ -1,0 +1,187 @@
+{
+  "_note": "Real answers from cloudflare-dns.com, captured 2026-12-31.",
+  "example.com A": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": true,
+    "CD": false,
+    "Question": [
+      {
+        "name": "example.com",
+        "type": 1
+      }
+    ],
+    "Answer": [
+      {
+        "name": "example.com",
+        "type": 1,
+        "TTL": 290,
+        "data": "172.66.147.243"
+      },
+      {
+        "name": "example.com",
+        "type": 1,
+        "TTL": 290,
+        "data": "104.20.23.154"
+      }
+    ]
+  },
+  "www.github.com AAAA": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "www.github.com",
+        "type": 28
+      }
+    ],
+    "Answer": [
+      {
+        "name": "www.github.com",
+        "type": 5,
+        "TTL": 2406,
+        "data": "github.com."
+      }
+    ],
+    "Authority": [
+      {
+        "name": "github.com",
+        "type": 6,
+        "TTL": 644,
+        "data": "ns-1707.awsdns-21.co.uk. awsdns-hostmaster.amazon.com. 1 7200 900 1209600 86400"
+      }
+    ]
+  },
+  "github.com CAA": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "github.com",
+        "type": 257
+      }
+    ],
+    "Answer": [
+      {
+        "name": "github.com",
+        "type": 257,
+        "TTL": 3600,
+        "data": "0 issue \"digicert.com\""
+      },
+      {
+        "name": "github.com",
+        "type": 257,
+        "TTL": 3600,
+        "data": "0 issue \"globalsign.com\""
+      },
+      {
+        "name": "github.com",
+        "type": 257,
+        "TTL": 3600,
+        "data": "0 issue \"letsencrypt.org\""
+      },
+      {
+        "name": "github.com",
+        "type": 257,
+        "TTL": 3600,
+        "data": "0 issue \"sectigo.com\""
+      },
+      {
+        "name": "github.com",
+        "type": 257,
+        "TTL": 3600,
+        "data": "0 issuewild \"digicert.com\""
+      },
+      {
+        "name": "github.com",
+        "type": 257,
+        "TTL": 3600,
+        "data": "0 issuewild \"letsencrypt.org\""
+      },
+      {
+        "name": "github.com",
+        "type": 257,
+        "TTL": 3600,
+        "data": "0 issuewild \"sectigo.com\""
+      }
+    ]
+  },
+  "gmail.com MX": {
+    "Status": 0,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "gmail.com",
+        "type": 15
+      }
+    ],
+    "Answer": [
+      {
+        "name": "gmail.com",
+        "type": 15,
+        "TTL": 180,
+        "data": "5 gmail-smtp-in.l.google.com."
+      },
+      {
+        "name": "gmail.com",
+        "type": 15,
+        "TTL": 180,
+        "data": "10 alt1.gmail-smtp-in.l.google.com."
+      },
+      {
+        "name": "gmail.com",
+        "type": 15,
+        "TTL": 180,
+        "data": "20 alt2.gmail-smtp-in.l.google.com."
+      },
+      {
+        "name": "gmail.com",
+        "type": 15,
+        "TTL": 180,
+        "data": "40 alt4.gmail-smtp-in.l.google.com."
+      },
+      {
+        "name": "gmail.com",
+        "type": 15,
+        "TTL": 180,
+        "data": "30 alt3.gmail-smtp-in.l.google.com."
+      }
+    ]
+  },
+  "nonexistent-zz-9182.com A": {
+    "Status": 3,
+    "TC": false,
+    "RD": true,
+    "RA": true,
+    "AD": false,
+    "CD": false,
+    "Question": [
+      {
+        "name": "nonexistent-zz-9182.com",
+        "type": 1
+      }
+    ],
+    "Authority": [
+      {
+        "name": "com",
+        "type": 6,
+        "TTL": 900,
+        "data": "a.gtld-servers.net. nstld.verisign-grs.com. 1798696099 1800 900 604800 900"
+      }
+    ]
+  }
+}

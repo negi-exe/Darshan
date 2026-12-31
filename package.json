@@ -16,6 +16,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm test && npm run build && npm run test:e2e",
+    "rdap:servers": "node scripts/update-rdap-servers.mjs",
     "db:local": "wrangler d1 migrations apply darshan --local",
     "db:remote": "wrangler d1 migrations apply darshan --remote",
     "deploy": "npm run build && npm run db:remote && wrangler deploy"
@@ -26,6 +27,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router": "8.5.5",
+    "tldts": "^7.6.10",
     "zod": "4.6.7"
   },
   "devDependencies": {

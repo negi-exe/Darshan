@@ -6,10 +6,12 @@ import "./index.css";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { BrowserRouter, Route, Routes } from "react-router";
 import { Shell } from "./components/shell";
 import { queryClient } from "./lib/queries";
 import { NotFoundPage } from "./pages/not-found-page";
+import { ResultsPage } from "./pages/results-page";
+import { SearchPage } from "./pages/search-page";
 import { SystemPage } from "./pages/system-page";
 
 const root = document.getElementById("root");
@@ -21,8 +23,8 @@ createRoot(root).render(
       <BrowserRouter>
         <Routes>
           <Route element={<Shell />}>
-            {/* Search takes over "/" when it is built. */}
-            <Route index element={<Navigate to="/system" replace />} />
+            <Route index element={<SearchPage />} />
+            <Route path="results" element={<ResultsPage />} />
             <Route path="system" element={<SystemPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

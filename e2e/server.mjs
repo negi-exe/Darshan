@@ -12,6 +12,27 @@ const root = path.join(import.meta.dirname, "..");
 /** @type {Record<string, { id: number, login: string }>} */
 const users = { owner: { id: OWNER_ID, login: OWNER_LOGIN }, other: { id: 2002, login: "someone-else" } };
 
+/** Answers for one made-up name, in the shape from each source's documentation. @param {import("miniflare").Request} request */
+function sources(request) {
+  const url = new URL(request.url);
+  if (url.origin === "https://cloudflare-dns.com") {
+    const name = url.searchParams.get("name");
+    const known = name === "found.e2e-target.com" && url.searchParams.get("type") === "A";
+    return Response.json(known ? { Status: 0, Answer: [{ name, type: 1, TTL: 300, data: "198.51.100.7" }] } : { Status: 0 });
+  }
+  if (url.href === "https://rdap.verisign.com/com/v1/domain/e2e-target.com") {
+    return Response.json({
+      objectClassName: "domain",
+      ldhName: "E2E-TARGET.COM",
+      entities: [
+        { roles: ["registrar"], publicIds: [{ type: "IANA Registrar ID", identifier: "292" }], vcardArray: ["vcard", [["fn", {}, "text", "Example Registrar"]]] },
+        { roles: ["registrant"], vcardArray: ["vcard", [["fn", {}, "text", "PRIVATE"], ["email", {}, "text", "PRIVATE"]]] },
+      ],
+    });
+  }
+  return new Response("blocked", { status: 599 });
+}
+
 /** A code is "<user>.<code challenge>". @param {import("miniflare").Request} request */
 async function github(request) {
   const { origin, pathname } = new URL(request.url);
@@ -29,7 +50,7 @@ async function github(request) {
     return user ? Response.json(user) : new Response("{}", { status: 401 });
   }
   if (address === `DELETE https://api.github.com/applications/${CLIENT_ID}/token`) return new Response(null, { status: 204 });
-  return new Response("blocked", { status: 599 });
+  return sources(request);
 }
 
 const configPath = path.join(root, "dist/darshan/wrangler.json");
