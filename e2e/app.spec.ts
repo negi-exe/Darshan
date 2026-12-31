@@ -730,6 +730,14 @@ test.describe("terminal", () => {
         await expect(page.getByRole("region", { name: "Prices" }).getByText("BTC")).toBeVisible();
         if (path === "/monitor") await panel(page, "Exploited vulnerabilities").getByRole("button").first().click();
         if (path.startsWith("/chart")) await expect(page.getByRole("img", { name: /^SPY/ })).toBeVisible();
+        // Checked with their data on the page, not while it loads.
+        if (path === "/compare") await expect(page.getByRole("img", { name: /^Change in percent/ })).toBeVisible();
+        if (path.startsWith("/country")) await expect(page.getByText(/^Air quality: 26|^26$/).first()).toBeVisible();
+        if (path === "/weather") await expect(page.getByRole("link", { name: "Auckland" })).toBeVisible();
+        if (path.startsWith("/find")) {
+          await expect(page.getByRole("region", { name: "GLEIF" })).toContainText("München");
+          for (const name of ["Places", "Vulnerabilities", "US government notices"]) await expect(page.getByRole("region", { name }).getByText("Raw value").first()).toBeVisible();
+        }
         const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
         expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html]), path).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBe(0);

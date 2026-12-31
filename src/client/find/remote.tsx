@@ -96,11 +96,11 @@ export function RemoteResults({ scope, text }: { scope: RemoteScope; text: strin
         {data?.hits.map((hit) => (
           <li key={hit.id} className="border-b border-line px-4 py-1.5 text-sm/5">
             <p className="wrap-anywhere">{hit.title}</p>
-            <div className="flex flex-wrap gap-x-4 text-xs text-muted">
+            <div className="flex flex-wrap gap-x-4 text-xs/6 text-muted">
               {hit.detail ? <span>{hit.detail}</span> : null}
-              {hit.links.map(({ to, label }) => <Link key={to} to={to} className="text-accent underline">{label}<span className="sr-only"> for {hit.title.slice(0, 60)}</span></Link>)}
-              {hit.outside ? <a href={hit.outside} target="_blank" rel="noopener noreferrer" className="text-accent underline">Read at the source</a> : null}
-              <details><summary className="w-fit cursor-pointer">Raw value</summary><pre tabIndex={0} aria-label="Raw value" className="max-h-40 overflow-auto font-mono whitespace-pre-wrap wrap-anywhere">{JSON.stringify(hit.raw, null, 2)}</pre></details>
+              {hit.links.map(({ to, label }) => <Link key={to} to={to} className="min-h-6 text-accent underline">{label}<span className="sr-only"> for {hit.title.slice(0, 60)}</span></Link>)}
+              {hit.outside ? <a href={hit.outside} target="_blank" rel="noopener noreferrer" className="min-h-6 text-accent underline">Read at the source</a> : null}
+              <details><summary className="min-h-6 w-fit cursor-pointer">Raw value</summary><pre tabIndex={0} aria-label="Raw value" className="max-h-40 overflow-auto font-mono whitespace-pre-wrap wrap-anywhere">{JSON.stringify(hit.raw, null, 2)}</pre></details>
             </div>
           </li>
         ))}
