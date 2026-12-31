@@ -3,7 +3,7 @@ import type { ApiErrorBody } from "../../shared/api";
 import type { SourceFailure } from "../../shared/lookup";
 import { FEED_IDS, RETRIEVED_AT_HEADER, SOURCE_URL_HEADER } from "../../shared/map";
 import type { AppEnv } from "../app";
-import { FEEDS, isRecentSlice } from "../map/feeds";
+import { FEEDS } from "../map/feeds";
 import { createClient } from "../sources/http";
 import { countLookup, limitStore, recordOutcome } from "../sources/store";
 import { SourceError } from "../sources/types";
@@ -18,24 +18,24 @@ mapRoutes.get("/map/:feed", async (c) => {
   const id = FEED_IDS.find((name) => name === c.req.param("feed"));
   if (!id) return problem(c, 404, "unknown_feed", "There is no such map feed.");
   const now = new Date();
-  const slice = c.req.query("slice");
-  if (slice !== undefined && (id !== "reports" || !isRecentSlice(slice, now))) {
-    return problem(c, 400, "invalid_slice", "That time is not available. Reload the page.");
-  }
+  const feed = FEEDS[id];
+  const sent = Object.entries(c.req.query());
+  const choice = feed.choice ? c.req.query(feed.choice.name) : undefined;
+  const allowed = choice === undefined ? sent.length === 0 && !feed.choice?.required : sent.length === 1 && feed.choice?.allows(choice, now);
+  if (!allowed) return problem(c, 400, "invalid_choice", "That part of the feed is not available. Reload the page.");
   if (await countLookup(c.env.DB, c.var.identity.userId, now)) {
     return problem(c, 429, "too_many_lookups", "Too many requests in the last minute. Wait a minute and try again.");
   }
 
-  const feed = FEEDS[id];
   const record = (outcome: SourceFailure | { status: "ok" }) => {
     const row = outcome.status === "ok" ? { status: "ok" as const, findings: [], retrievedAt: now.toISOString(), sourceUrl: "", warnings: [], notes: [] } : outcome;
     c.executionCtx.waitUntil(c.env.DB.batch(recordOutcome(c.env.DB, `map-${id}`, row, Date.now() - now.getTime(), now)).catch(() => undefined));
     console.log(JSON.stringify({ event: "map_feed", feed: id, status: outcome.status, ms: Date.now() - now.getTime() }));
   };
   try {
-    const found = await createClient(feed.hosts, limitStore(c.env.DB)).getStream(feed.urls(now, slice));
+    const found = await createClient(feed.hosts, limitStore(c.env.DB)).getStream(feed.urls(now, choice));
     if (!found) {
-      if (slice !== undefined) {
+      if (id === "reports" && choice !== undefined) {
         // Not published yet, or skipped by GDELT. The page counts these and says so.
         c.header("Cache-Control", "private, max-age=120");
         return c.body(null, 204);

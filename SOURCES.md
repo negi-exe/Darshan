@@ -32,7 +32,7 @@ Checked 2026-12-31. No key. Tested live the same day: Verisign (`.com`), PIR (`.
 | [Verisign](https://www.verisign.com/legal-center/rdap-terms/) | No high-volume automated queries. May restrict access at its discretion | Search summary only |
 | PIR | No high-volume automated queries. Queries are throttled per IP address | The notice in its answers |
 | [Nominet](https://nominet.uk/rdap-tos) | No high-volume automated queries. **Forbids copying or reusing any part of the database without permission** | The notice in its answers |
-| [ARIN](https://www.arin.net/resources/registry/whois/tou/) | Using the service means accepting its terms. Not read: the site was not reachable | Read this before phase 6 |
+| [ARIN](https://www.arin.net/resources/registry/whois/tou/) | Using the service means accepting its terms. Not read: the site was not reachable | Read this before phase 7 |
 | [RIPE NCC](https://docs.db.ripe.net/RIPE-Database-Acceptable-Use-Policy) | 1,000 personal data sets per IP address per 24 hours, then blocked. Its answers contain contacts, which count even though Darshan discards them | Search summary only |
 
 Darshan sends one request per lookup, only when the analyst searches, and keeps the answer for 24 hours.
@@ -45,22 +45,41 @@ Checked 2026-12-31, and tested live the same day through the production build. N
 
 | Layer | Source | Refresh | Terms and attribution | Good to know |
 |---|---|---|---|---|
-| Earthquakes | [USGS GeoJSON feeds](https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php) | 5 min | Public domain, credit USGS | |
+| Earthquakes | [USGS GeoJSON feeds](https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php) | 2 min | Public domain, credit USGS | |
 | Storms, fires, volcanoes | [NASA EONET v3](https://eonet.gsfc.nasa.gov/docs/v3) | 30 min | Credit NASA EONET | Repeats an event for each position |
 | Disaster alerts | [GDACS](https://www.gdacs.org/) | 10 min | [Terms](https://www.gdacs.org/About/termofuse.aspx): automatic, not reviewed, not a replacement for official warnings | |
 | Recorded conflict | [UCDP Candidate Events](https://ucdp.uu.se/downloads/) | 12 h | CC BY 4.0. Cite UCDP and its publications | Monthly, about a month behind |
 | Reported fighting, news | [GDELT](https://www.gdeltproject.org/about.html) event files (every 15 min) and article lists | 15 min | Free for any use. Must name the GDELT Project and link to it | Read by software and often wrong. Its search API (`api.gdeltproject.org`) refused most requests, so the files on Google Cloud Storage are used. No documentation was found for the article lists: their fields were read from real files |
 | Military aircraft | [adsb.lol](https://api.adsb.lol/docs) | 5 min | ODbL, with attribution | 500 requests a day per IP address, then 429. Cloudflare's addresses are shared, so this may run out |
-| Ships | [Fintraffic marine](https://www.digitraffic.fi/en/marine-traffic/) | 5 min | "Source: Fintraffic / digitraffic.fi, license CC 4.0 BY" | Baltic Sea only |
+| Ships | [Fintraffic marine](https://www.digitraffic.fi/en/marine-traffic/) | 1 min | "Source: Fintraffic / digitraffic.fi, license CC 4.0 BY" | Baltic Sea only |
 | Cameras, Finland | [Fintraffic road weather cameras](https://www.digitraffic.fi/en/road-traffic/) | 1 h | Same | |
 | Cameras, London | [TfL Unified API](https://api.tfl.gov.uk/), JamCam | 1 h | "Powered by TfL Open Data" | |
-| Cameras, Singapore | [data.gov.sg traffic images](https://data.gov.sg/) | 1 h | Singapore Open Data Licence, credit LTA | Positions tested live. The pictures were not |
+| Cameras, Singapore | [data.gov.sg traffic images](https://data.gov.sg/) | 1 h | Singapore Open Data Licence, credit LTA | Positions and pictures tested live |
 | Nuclear plants, bases, launch sites, straits | [Wikidata](https://www.wikidata.org/) | `npm run map:sites` | CC0 | Anyone can edit it |
 | Background map | [OpenFreeMap](https://openfreemap.org/) | | Free without limits. Credit OpenFreeMap, OpenMapTiles and OpenStreetMap, shown on the map | Loaded by the browser directly |
 
 Camera pictures and map tiles go straight to the browser, so those services see your IP address and which area or camera you look at.
 
 **Looked at and not used:** aisstream.io, the free worldwide ship feed, is reported to close on 31 December 2026 and takes no new sign-ups. No other free worldwide one was found. Windy webcams need a key and show ads.
+
+## Terminal sources
+
+Checked 2026-12-31, and tested live the same day through the production build. No keys. "Not found" means the terms could not be read, so check them before using the data anywhere but this private site.
+
+| Data | Source | Refresh | Terms and limits | Good to know |
+|---|---|---|---|---|
+| Currencies, crypto, metals, funds, shares, charts | [Kraken public market data](https://docs.kraken.com/api-reference/market-data/get-ticker-information) | 20 s, charts 5 min | About one request a second per IP address. Terms for showing the data: not found | Funds and shares are tokens, not the shares. `o` is the first trade after 00:00 UTC. Errors arrive inside a normal answer |
+| Reference rates | [European Central Bank through Frankfurter](https://frankfurter.dev/v1/) | 1 h | Usage limits: not found | Once each working day. v2 exists; v1 stays available |
+| Treasury yields | [US Treasury](https://home.treasury.gov/developer-notice-xml-changes) | 1 h | US government data | Once each working day. A new month's file starts empty |
+| Weather warnings | [US National Weather Service](https://www.weather.gov/documentation/services-web-api) | 5 min | Open data, free for any purpose. The limit is not published | Needs a User-Agent. Many warnings have no outline |
+| Volcanoes | [Smithsonian and USGS weekly report](https://volcano.si.edu/reports_weekly.cfm) | 6 h | Non-commercial use with credit. The full terms page refused the request | New each Thursday. Preliminary |
+| Internet disruption | [IODA, Georgia Tech](https://ioda.inetintel.cc.gatech.edu/) | 10 min | Not found | Answers in about 4 seconds |
+| Launches | [Launch Library 2, The Space Devs](https://thespacedevs.com/llapi) | 1 h | 15 requests an hour per IP address. Terms: not found | Cloudflare's addresses are shared, so the limit may already be used up |
+| Exploited vulnerabilities | [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | 1 h | The page links to a license that was not read | 1,882 entries. The newest 200 are shown |
+| Outbreaks | [World Health Organization](https://www.who.int/emergencies/disease-outbreak-news) | 1 h | Terms not read in full. Only titles and links are used | The feed's own documentation was not found |
+| Space weather | [NOAA SWPC](https://www.swpc.noaa.gov/) | 5 min | US government data. Its data page could not be read | |
+
+**Looked at and not used:** live share prices from exchanges (none free without a key), oil (none found), Feodo Tracker (five entries), and the US hurricane and tsunami centers (GDACS and USGS already cover these).
 
 ### AI briefings (Cloudflare Workers AI)
 

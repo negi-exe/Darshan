@@ -25,6 +25,17 @@ export interface Parsed {
   skipped: number;
 }
 
+/** "&lt;b&gt;" to "<b>". Enough for the feeds used here. */
+const NAMED: Readonly<Record<string, string>> = { lt: "<", gt: ">", quot: '"', apos: "'", amp: "&", nbsp: " " };
+const unescape = (text: string) => text.replace(/&(?:#(\d{1,6})|(\w+));/g, (all, code: string | undefined, name: string | undefined) => (code ? String.fromCodePoint(Math.min(Number(code), 0x10ffff)) : (NAMED[name ?? ""] ?? all)));
+/** The text of the first <name> in a piece of simple XML. */
+export function xmlText(xml: string, name: string): string | undefined {
+  const text = new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`).exec(xml)?.[1];
+  return text === undefined ? undefined : unescape(text).trim();
+}
+export const xmlBlocks = (xml: string, name: string) => xml.match(new RegExp(`<${name}[\\s>][\\s\\S]*?</${name}>`, "g")) ?? [];
+const plainText = (html: string) => unescape(html.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+
 const lat = z.number().min(-90).max(90);
 const lon = z.number().min(-180).max(180);
 const point = z.object({ type: z.literal("Point"), coordinates: z.tuple([lon, lat]).rest(z.unknown()) });
@@ -44,11 +55,11 @@ export function webLink(value: string | null | undefined): string | undefined {
   return url && (url.protocol === "https:" || url.protocol === "http:") ? url.href : undefined;
 }
 
-const facts = (...pairs: [string, string | number | null | undefined | false][]): [string, string][] =>
+export const facts = (...pairs: [string, string | number | null | undefined | false][]): [string, string][] =>
   pairs.flatMap(([label, value]) => (value === null || value === undefined || value === "" || value === false ? [] : [[label, String(value)] as [string, string]]));
 
 /** Dates without a zone are UTC in every feed used here. */
-const utc = (text: string) => Date.parse(/(?:Z|[+-]\d\d:?\d\d)$/.test(text) ? text : `${text.replace(" ", "T")}Z`);
+export const utc = (text: string) => Date.parse(/(?:Z|[+-]\d\d:?\d\d)$/.test(text) ? text : `${text.replace(" ", "T")}Z`);
 const provenance = (sourceName: string, { sourceUrl, retrievedAt }: FeedFile) => ({ sourceName, sourceUrl, retrievedAt });
 const withLink = (link: string | undefined) => (link ? { link } : {});
 
@@ -259,12 +270,15 @@ export function parseHeadlines(file: FeedFile): Parsed {
     const title = row.title.trim().slice(0, 240);
     const key = title.toLowerCase().replace(/\W+/g, " ").slice(0, 60);
     if (!link || row.lang !== "en" || !WORLD_NEWS.test(title) || unique.has(key)) continue;
+    const time = utc(row.date);
+    const wrong = time > Date.parse(file.retrievedAt) + 15 * 60_000;
     // Some sites put a sentence where their name should be.
     const name = row.outletName?.trim();
     const outlet = name && name.length <= 40 ? name : (row.domain ?? new URL(link).hostname);
     unique.set(key, {
-      id: link, title, time: utc(row.date), weight: 0, link,
-      facts: facts(["Published by", outlet]),
+      // Some sites date their pages wrongly. A time still to come says nothing about when it was published.
+      id: link, title, ...(wrong ? {} : { time }), weight: 0, link,
+      facts: facts(["Published by", outlet], ["Time", wrong && `The source gives ${row.date}, which had not happened yet`]),
       ...provenance("GDELT", file),
       raw: { date: row.date, url: row.url, title: row.title, outletName: row.outletName },
     });
@@ -370,7 +384,7 @@ export function parseSingaporeCameras(file: FeedFile): Parsed {
   };
 }
 
-const sitesFile = z.object({ source: z.string(), retrievedAt: z.string(), nuclear: z.array(z.unknown()), bases: z.array(z.unknown()), spaceports: z.array(z.unknown()), waterways: z.array(z.unknown()) });
+const sitesFile = z.object({ countries: z.record(z.string(), z.tuple([lat, lon])), source: z.string(), retrievedAt: z.string(), nuclear: z.array(z.unknown()), bases: z.array(z.unknown()), spaceports: z.array(z.unknown()), waterways: z.array(z.unknown()) });
 export type SiteKind = "nuclear" | "bases" | "spaceports" | "waterways";
 export function parseSites(file: FeedFile, kind: SiteKind): Parsed {
   const sites = parseJson(file.text, sitesFile);
@@ -381,5 +395,111 @@ export function parseSites(file: FeedFile, kind: SiteKind): Parsed {
       const link = `https://www.wikidata.org/wiki/${id}`;
       return { id, title, at: { lat: y, lon: x }, weight: 0 as const, facts: facts(["Reliability", "From Wikidata, which anyone can edit. May be out of date"]), link, sourceName: "Wikidata", sourceUrl: link, retrievedAt: sites.retrievedAt, raw: { id, label: title, latitude: y, longitude: x } };
     }),
+  };
+}
+
+const warning = z.object({
+  geometry: z.object({ type: z.string(), coordinates: z.unknown() }).nullable(),
+  properties: z.object({
+    id: z.string(), event: z.string(), areaDesc: z.string(), severity: z.string(), certainty: z.string(), urgency: z.string(),
+    sent: z.string(), expires: z.string(), ends: z.string().nullable(), senderName: z.string(), headline: z.string().nullable(),
+  }),
+});
+/** Weather warnings. Those for whole counties have no outline, so they are listed but not drawn. */
+export function parseWeather(file: FeedFile): Parsed {
+  const { rows, skipped } = checkRows(parseJson(file.text, collection).features, warning);
+  return {
+    skipped,
+    items: rows.map((row) => {
+      const { id, event, areaDesc, severity, certainty, urgency, sent, expires, ends, senderName, headline } = row.properties;
+      const outline = area.safeParse(row.geometry).data;
+      return {
+        id, title: `${event}, ${areaDesc.split("; ")[0] ?? areaDesc}`,
+        ...(outline ? { at: middle(outline) } : {}),
+        time: utc(sent), weight: severity === "Extreme" ? 2 : 1,
+        facts: facts(["Severity", severity], ["Certainty", certainty], ["Urgency", urgency], ["Until", (ends ?? expires).slice(0, 16).replace("T", " ")], ["Issued by", senderName], ["Area", areaDesc.slice(0, 400)], ["Summary", headline]),
+        link: `https://api.weather.gov/alerts/${encodeURIComponent(id)}`,
+        ...provenance("US National Weather Service", file),
+        raw: row,
+      };
+    }),
+  };
+}
+
+const volcano = z.object({ id: z.string().regex(/#vn_\d+$/), title: z.string().min(1), text: z.string(), time: z.number(), point: z.string().regex(/^-?[\d.]+ -?[\d.]+$/) });
+export function parseVolcanoes(file: FeedFile): Parsed {
+  if (!file.text.includes("<rss")) throw unreadable();
+  const { rows, skipped } = checkRows(
+    xmlBlocks(file.text, "item").map((item) => ({
+      id: xmlText(item, "guid"), title: xmlText(item, "title"), text: plainText(xmlText(item, "description") ?? ""),
+      time: Date.parse(xmlText(item, "pubDate") ?? ""), point: xmlText(item, "georss:point"),
+    })),
+    volcano,
+  );
+  return {
+    skipped,
+    items: rows.map((row) => {
+      const [y = 0, x = 0] = row.point.split(" ").map(Number);
+      // "Kanlaon (Philippines) - Report for 24 December-30 December 2026 - New Unrest"
+      const [name = row.title, period, kind] = row.title.split(" - ");
+      return {
+        id: row.id, title: `${name}${kind ? `, ${kind.toLowerCase()}` : ""}`, at: { lat: y, lon: x }, time: row.time,
+        weight: /new/i.test(kind ?? "") ? 2 : 1,
+        facts: facts(["Period", period?.replace(/^Report for /, "")], ["Report", row.text.slice(0, 700)]),
+        link: row.id, ...provenance("Smithsonian and USGS", file), raw: row,
+      };
+    }),
+  };
+}
+
+const SIGNALS: Readonly<Record<string, string>> = { bgp: "Networks visible in global routing", "ping-slash24": "Networks answering probes", "merit-nt": "Background traffic", "gtr-norm": "Google traffic" };
+const signal = z.object({ datasource: z.string(), entity: z.object({ code: z.string(), name: z.string() }), time: z.number(), level: z.string(), value: z.number().nullable(), historyValue: z.number().nullable() });
+/**
+ * IODA writes an alert when a country's signal drops and another when it returns. The newest one
+ * for each signal says how it is now. Very small signals jump around by chance, so they are left out.
+ */
+export function parseInternet(file: FeedFile, sites: FeedFile): Parsed {
+  const { data } = parseJson(file.text, z.object({ data: z.array(z.unknown()) }));
+  const { countries } = parseJson(sites.text, sitesFile);
+  const { rows, skipped } = checkRows(data, signal);
+  const newest = new Map<string, z.infer<typeof signal>>();
+  for (const row of rows) {
+    const key = `${row.entity.code} ${row.datasource}`;
+    if (row.time >= (newest.get(key)?.time ?? 0)) newest.set(key, row);
+  }
+  return {
+    skipped,
+    items: [...newest].flatMap(([id, row]): MapItem[] => {
+      if (row.level === "normal" || row.value === null || !row.historyValue || row.historyValue < 100) return [];
+      const drop = 1 - row.value / row.historyValue;
+      if (drop <= 0) return [];
+      const at = countries[row.entity.code];
+      const percent = `${(drop * 100).toFixed(drop < 0.1 ? 1 : 0)}%`;
+      return [{
+        id, title: `${row.entity.name}, ${percent} below normal`, ...(at ? { at: { lat: at[0], lon: at[1] } } : {}), time: row.time * 1_000,
+        weight: drop >= 0.5 ? 3 : drop >= 0.2 ? 2 : drop >= 0.05 ? 1 : 0,
+        facts: facts(["Signal", SIGNALS[row.datasource] ?? row.datasource], ["Drop", percent], ["Now and normal", `${row.value.toLocaleString("en")} and ${row.historyValue.toLocaleString("en")}`], ["Drawn at", at && "The middle of the country"]),
+        link: `https://ioda.inetintel.cc.gatech.edu/country/${encodeURIComponent(row.entity.code)}`,
+        ...provenance("IODA, Georgia Tech", file), raw: row,
+      }];
+    }),
+  };
+}
+
+const launch = z.object({
+  id: z.string(), name: z.string(), net: z.string(), slug: z.string(), status: z.object({ name: z.string() }), net_precision: z.object({ name: z.string() }).nullable(),
+  launch_service_provider: z.object({ name: z.string() }).nullable(),
+  pad: z.object({ name: z.string(), latitude: lat.nullable(), longitude: lon.nullable(), location: z.object({ name: z.string() }) }),
+});
+export function parseLaunches(file: FeedFile): Parsed {
+  const { rows, skipped } = checkRows(parseJson(file.text, z.object({ results: z.array(z.unknown()) })).results, launch);
+  return {
+    skipped,
+    items: rows.map((row) => ({
+      id: row.id, title: row.name, weight: 0 as const,
+      ...(row.pad.latitude !== null && row.pad.longitude !== null ? { at: { lat: row.pad.latitude, lon: row.pad.longitude } } : {}),
+      facts: facts(["Planned for", `${row.net.slice(0, 16).replace("T", " ")} UTC`], ["Time is known to the", row.net_precision?.name.toLowerCase()], ["Status", row.status.name], ["Operator", row.launch_service_provider?.name], ["Pad", `${row.pad.name}, ${row.pad.location.name}`]),
+      ...provenance("The Space Devs", file), raw: row,
+    })),
   };
 }

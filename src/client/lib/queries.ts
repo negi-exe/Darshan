@@ -2,6 +2,7 @@ import { QueryClient, queryOptions } from "@tanstack/react-query";
 import { sessionSchema, systemStatusSchema } from "../../shared/api";
 import type { Indicator } from "../../shared/indicator";
 import { lookupResponseSchema, sourceListSchema } from "../../shared/lookup";
+import { loadQuotes } from "../monitor/data";
 import { ApiError, apiAsk, apiGet } from "./api";
 
 export const queryClient = new QueryClient({
@@ -12,6 +13,16 @@ export const queryClient = new QueryClient({
       refetchOnWindowFocus: false,
     },
   },
+});
+
+/** Prices for the strip, the panels and the charts. One pair of requests serves them all. */
+export const quotesQuery = queryOptions({
+  queryKey: ["quotes"],
+  queryFn: ({ signal }) => loadQuotes(signal),
+  staleTime: 15_000,
+  refetchInterval: 20_000,
+  refetchOnWindowFocus: true,
+  retry: false,
 });
 
 export const sessionQuery = queryOptions({

@@ -8,6 +8,7 @@ import { gzipSync } from "node:zlib";
 import { convertV4MiniflareOptions, Miniflare, Response } from "miniflare";
 import { unstable_getMiniflareWorkerOptions, unstable_splitSqlQuery } from "wrangler";
 import feeds from "../test/fixtures/map.json" with { type: "json" };
+import monitor from "../test/fixtures/monitor.json" with { type: "json" };
 import { CLIENT_ID, CLIENT_SECRET, OTHER_SESSION, OWNER_ID, OWNER_LOGIN, OWNER_SESSION, PORT } from "./settings.mjs";
 
 const root = path.join(import.meta.dirname, "..");
@@ -27,6 +28,17 @@ function sources(request) {
   if (url.hostname === "api.tfl.gov.uk") return Response.json(feeds.camerasLondon);
   if (url.pathname.includes("/gdeltv3/gal/")) return new Response(headlines);
   if (url.hostname === "storage.googleapis.com") return new Response("missing", { status: 404 });
+  if (url.hostname === "api.kraken.com") return Response.json(url.pathname.endsWith("OHLC") ? monitor.candles : url.searchParams.has("asset_class") ? monitor.stockQuotes : monitor.quotes);
+  if (url.hostname === "api.weather.gov") return Response.json(monitor.weather);
+  if (url.hostname === "volcano.si.edu") return new Response(monitor.volcanoes);
+  if (url.hostname === "api.ioda.inetintel.cc.gatech.edu") return Response.json(monitor.internet);
+  if (url.hostname === "ll.thespacedevs.com") return Response.json(monitor.launches);
+  if (url.hostname === "api.frankfurter.dev") return Response.json(monitor.rates);
+  if (url.hostname === "home.treasury.gov") return new Response(monitor.yields);
+  if (url.hostname === "www.cisa.gov") return Response.json(monitor.exploited);
+  // Down on purpose: a panel must say so.
+  if (url.hostname === "www.who.int") return new Response("down", { status: 500 });
+  if (url.hostname === "services.swpc.noaa.gov") return Response.json(url.pathname.includes("scales") ? monitor.scales : monitor.kp);
   if (url.origin === "https://cloudflare-dns.com") {
     const name = url.searchParams.get("name");
     const known = name === "found.e2e-target.com" && url.searchParams.get("type") === "A";
@@ -98,5 +110,8 @@ for (const [session, user] of /** @type {const} */ ([[OWNER_SESSION, "owner"], [
     .bind(createHash("sha256").update(session).digest("hex"), users[user]?.id, users[user]?.login, new Date(now).toISOString(), new Date(now + 3_600_000).toISOString())
     .run();
 }
+// Every test is the same user at the same time, so the limit per minute would fail them at random.
+// The limit itself is tested in test/worker.
+setInterval(() => void db.exec("DELETE FROM user_rate_limits"), 2_000);
 await mf.ready;
 console.log(`Production build on http://localhost:${PORT}`);

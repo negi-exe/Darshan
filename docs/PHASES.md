@@ -2,7 +2,7 @@
 
 Suggested order and ready-to-paste prompts. If you already have your own phase list, use that and delete this file. Start each phase in a fresh session (`/clear`), and commit at the end of each.
 
-Phases 1, 1b, 2 and 3 are done. The live map was moved up to phase 3 at the owner’s request, so the later phases each moved by one.
+Phases 1, 1b, 2, 3 and 4 are done. The live map (3) and the terminal (4) were added at the owner’s request, so the later phases each moved by two.
 
 ## Phase 2: search, adapter framework, DNS and RDAP
 
@@ -22,40 +22,46 @@ Read each source's documentation first and tell me where it differs from the spe
 
 Built from the owner's request for a live world map like worldmonitor.app, with cameras, ships and AI briefings, all free. See decisions 19 to 24 in `DECISIONS.md`.
 
-Possible additions, each free with a key the owner would have to create: internet outages (Cloudflare Radar) and more webcams (Windy, which shows ads).
+Possible addition, free with a key the owner would have to create: more webcams (Windy, which shows ads).
 
-## Phase 4: infrastructure sources and pivoting
+## Phase 4: terminal
+
+Built from the owner's request for as much free live data as possible, presented like a Bloomberg terminal: a command line, clocks and prices on every page, a monitor of 15 live panels, price charts, four more map layers and faster updates. See decisions 25 to 30.
+
+Possible addition, free with a key the owner would have to create: real exchange prices for US shares.
+
+## Phase 5: infrastructure sources and pivoting
 
 ```text
-Build phase 4: adapters for crt.sh, Cert Spotter (fallback for crt.sh), RIPEstat, Shodan InternetDB and the Wayback Machine CDX. Label InternetDB results "last observed". Make every domain, IP, ASN and certificate clickable, with a breadcrumb trail, and add a copy button to every indicator and the right-hand detail drawer. Watch CPU time on large certificate lists: limit rows on the server and sort in the browser. Read each source's documentation first, test each one live, then stop.
+Build phase 5: adapters for crt.sh, Cert Spotter (fallback for crt.sh), RIPEstat, Shodan InternetDB and the Wayback Machine CDX. Label InternetDB results "last observed". Make every domain, IP, ASN and certificate clickable, with a breadcrumb trail, and add a copy button to every indicator and the right-hand detail drawer. Watch CPU time on large certificate lists: limit rows on the server and sort in the browser. Read each source's documentation first, test each one live, then stop.
 ```
 
-## Phase 5: vulnerabilities and organizations
+## Phase 6: vulnerabilities and organizations
 
 ```text
-Build phase 5: adapters for NVD, FIRST EPSS, GLEIF and SEC EDGAR. Load CISA KEV and the OFAC list through scheduled GitHub Actions into new D1 tables: organizations and vessels only, and drop every individual before anything is stored. Use a Cloudflare token limited to this database. An import that fails or looks too small must keep the old data and show its age. EDGAR needs a contact email in its User-Agent: add a CONTACT_EMAIL secret and never put the address in the repository. Read each source's documentation first, test live, then stop.
+Build phase 6: adapters for NVD, FIRST EPSS, GLEIF and SEC EDGAR. Load CISA KEV (phase 4 only shows it live) and the OFAC list through scheduled GitHub Actions into new D1 tables: organizations and vessels only, and drop every individual before anything is stored. Use a Cloudflare token limited to this database. An import that fails or looks too small must keep the old data and show its age. EDGAR needs a contact email in its User-Agent: add a CONTACT_EMAIL secret and never put the address in the repository. Read each source's documentation first, test live, then stop.
 ```
 
-## Phase 6: cases, ratings and reports
+## Phase 7: cases, ratings and reports
 
 ```text
-Build phase 6: cases with saved findings, notes, tags and a timeline, using the existing tables. Check ownership on every read and write, and test that another owner's case looks the same as one that does not exist. Admiralty ratings start blank and only I set them. Save each source's status with the case, including failures. Export as Markdown, JSON, CSV and print-ready HTML with a source appendix, retrieval times, failed sources and limitations. Defang malicious indicators and protect CSV cells against formula injection. Then stop.
+Build phase 7: cases with saved findings, notes, tags and a timeline, using the existing tables. Check ownership on every read and write, and test that another owner's case looks the same as one that does not exist. Admiralty ratings start blank and only I set them. Save each source's status with the case, including failures. Export as Markdown, JSON, CSV and print-ready HTML with a source appendix, retrieval times, failed sources and limitations. Defang malicious indicators and protect CSV cells against formula injection. Then stop.
 ```
 
-## Phase 7: sources that need a key, and source health
+## Phase 8: sources that need a key, and source health
 
 ```text
-Build phase 7: adapters for urlscan.io Search (search only, never submit), abuse.ch URLhaus and ThreatFox, and GreyNoise Community (runs on click only). Hide each one cleanly when its key is missing. Add the source health page: status, last success, error rate and quota used. I will add the keys myself; tell me where to get each one and confirm it needs no payment card. Then stop.
+Build phase 8: adapters for urlscan.io Search (search only, never submit), abuse.ch URLhaus and ThreatFox, and GreyNoise Community (runs on click only). Hide each one cleanly when its key is missing. Add the source health page: status, last success, error rate and quota used. I will add the keys myself; tell me where to get each one and confirm it needs no payment card. Then stop.
 ```
 
-## Phase 8: graph and watchlist
+## Phase 9: graph and watchlist
 
 ```text
-Build phase 8: the relationship graph with Cytoscape.js (typed nodes, sourced edges, expand on click, 300-node cap, equivalent table view) and the watchlist (25 items, checked daily for DNS, certificate and KEV changes, with before and after). Spread the checks so no cron run passes 10 ms of CPU or 50 outbound requests. A source that fails must not be recorded as a change. Then stop.
+Build phase 9: the relationship graph with Cytoscape.js (typed nodes, sourced edges, expand on click, 300-node cap, equivalent table view) and the watchlist (25 items, checked daily for DNS, certificate and KEV changes, with before and after). Spread the checks so no cron run passes 10 ms of CPU or 50 outbound requests. A source that fails must not be recorded as a change. Then stop.
 ```
 
-## Phase 9: command menu and final audit
+## Phase 10: command menu and final audit
 
 ```text
-Build phase 9: add the Ctrl/Cmd+K command menu. Then audit the whole app against the definition of done in docs/SPEC.md. Go through it line by line, give evidence for each, and list anything that falls short.
+Build phase 10: add the Ctrl/Cmd+K command menu. Then audit the whole app against the definition of done in docs/SPEC.md. Go through it line by line, give evidence for each, and list anything that falls short.
 ```

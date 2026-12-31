@@ -1,12 +1,11 @@
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
-import { SearchBox } from "../components/search-box";
 import { StatusLabel } from "../components/status";
 import { describeAge } from "../components/time";
 import { ApiError } from "../lib/api";
 import { Briefing, chooseItems } from "./briefing";
 import { Details } from "./details";
-import { inRange, LAYER_IDS, layerOf, loadHeadlines, RANGES, type LayerId, type Range } from "./layers";
+import { inRange, LAYER_IDS, layerOf, loadHeadlines, loadLayer, RANGES, type LayerId, type Range } from "./layers";
 import type { MapItem } from "./parse";
 import { readView, REGIONS, writeView, type View } from "./view";
 import { WorldMap, type Bounds, type Selection } from "./world-map";
@@ -22,6 +21,7 @@ function subscribeToTheme(notify: () => void) {
   observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
   return () => { observer.disconnect(); };
 }
+const interval = (minutes: number) => (minutes === 1 ? "minute" : minutes < 60 ? `${minutes} minutes` : minutes === 60 ? "hour" : `${minutes / 60} hours`);
 const isDark = () => document.documentElement.dataset.theme === "dark";
 
 const message = (error: Error) => (error instanceof ApiError ? error.message : "It could not be read.");
@@ -46,14 +46,15 @@ export default function MapPage() {
 
   const queries = useQueries({
     queries: LAYER_IDS.map((id) => {
-      const { load, refreshMinutes } = layerOf(id);
+      const { refreshMinutes } = layerOf(id);
       return {
         // Only earthquakes use another file for another range.
         queryKey: ["map", id, id === "quakes" && range === "30d" ? "month" : "week"],
-        queryFn: ({ signal }: { signal: AbortSignal }) => load(range, signal),
+        queryFn: ({ signal }: { signal: AbortSignal }) => loadLayer(id, range, signal),
         enabled: layers.includes(id),
         staleTime: refreshMinutes ? refreshMinutes * MINUTE_MS : Infinity,
         refetchInterval: refreshMinutes ? refreshMinutes * MINUTE_MS : (false as const),
+        refetchOnWindowFocus: true,
         retry: false,
         placeholderData: keepPreviousData,
       };
@@ -85,6 +86,9 @@ export default function MapPage() {
         .sort((a, b) => (b.item.time ?? 0) - (a.item.time ?? 0)),
     [shown, inView, bounds],
   );
+  const fresh = useMemo(() => new Set(LAYER_IDS.flatMap((id, index) => [...(queries[index]?.data?.fresh ?? [])].map((item) => `${id} ${item}`))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [updated]);
   const choices = useMemo(() => chooseItems(shown, headlines.data?.items ?? NO_ITEMS, now), [shown, headlines.data, now]);
 
   const onMove = useCallback((next: Pick<View, "lat" | "lon" | "zoom">, nextBounds: Bounds) => {
@@ -110,11 +114,10 @@ export default function MapPage() {
   };
 
   return (
-    <div className="flex flex-col lg:h-dvh">
+    <div className="flex flex-col lg:h-full">
       <title>Map | Darshan</title>
       <h1 className="sr-only">World map</h1>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-panel px-3 py-2">
-        <div className="min-w-0 basis-full xl:basis-96"><SearchBox compact /></div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-panel px-3 py-1.5">
         <fieldset className="flex flex-wrap items-center gap-1">
           <legend className="sr-only">Time range</legend>
           {(Object.keys(RANGES) as Range[]).map((id) => (
@@ -137,7 +140,7 @@ export default function MapPage() {
         </label>
       </div>
 
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[15.5rem_minmax(0,1fr)_21rem]">
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[14.5rem_minmax(0,1fr)_20rem]">
         <section aria-label="Layers" className="order-3 min-h-0 overflow-y-auto border-line bg-panel max-lg:border-t lg:order-1 lg:border-r">
           {(["Events", "Movement", "Places"] as const).map((group) => (
             <fieldset key={group} className="border-b border-line px-3 py-2">
@@ -150,6 +153,17 @@ export default function MapPage() {
             </fieldset>
           ))}
           <p className="px-3 py-2 text-xs text-muted">Colors only tell layers apart. A larger dot means the source rated it more serious.</p>
+          <section aria-label="About these layers" className="border-t border-line px-3 py-2 text-xs text-muted">
+            <h2 className="font-semibold text-ink">About these layers</h2>
+            <dl className="mt-1 space-y-1.5">
+              {layers.map((id) => (
+                <div key={id}>
+                  <dt className="font-medium text-ink">{layerOf(id).label}</dt>
+                  <dd>{layerOf(id).about}{layerOf(id).refreshMinutes ? ` Checked every ${interval(layerOf(id).refreshMinutes)}.` : ""} <a href={layerOf(id).credit.url} target="_blank" rel="noopener noreferrer" className="underline">{layerOf(id).credit.text}</a></dd>
+                </div>
+              ))}
+            </dl>
+          </section>
         </section>
 
         <div className="order-1 h-[55dvh] min-h-0 lg:order-2 lg:h-auto">
@@ -167,7 +181,7 @@ export default function MapPage() {
                 <input type="checkbox" checked={inView} onChange={(event) => { setInView(event.target.checked); }} className="size-4 accent-accent" />
                 Only what the map shows now
               </label>
-              <ItemList items={events} empty="No events in the layers that are on. Check the layer list for sources that did not answer." onOpen={open} />
+              <ItemList items={events} fresh={fresh} empty="No events in the layers that are on. Check the layer list for sources that did not answer." onOpen={open} />
             </>
           ) : tab === "news" ? (
             headlines.error ? (
@@ -206,11 +220,11 @@ interface LayerQuery {
   refetch: () => Promise<unknown>;
 }
 function LayerRow({ id, on, count, query, onToggle }: { id: LayerId; on: boolean; count: number; query: LayerQuery | undefined; onToggle: () => void }) {
-  const { label, color, about, credit } = layerOf(id);
+  const { label, color } = layerOf(id);
   const oldest = query?.data?.items[0]?.retrievedAt;
   return (
-    <div className="py-1">
-      <label className="flex min-h-7 items-center gap-2">
+    <div className="py-px">
+      <label className="flex min-h-6 text-sm items-center gap-2">
         <input type="checkbox" checked={on} onChange={onToggle} className="size-4 shrink-0 accent-accent" />
         <svg aria-hidden="true" viewBox="0 0 10 10" className="size-3 shrink-0"><circle cx="5" cy="5" r="4.2" fill={color} stroke="var(--ink)" strokeWidth="0.8" /></svg>
         <span className="min-w-0 flex-1">{label}</span>
@@ -227,14 +241,13 @@ function LayerRow({ id, on, count, query, onToggle }: { id: LayerId; on: boolean
           ) : null}
           {query?.isFetching && !query.data ? <p role="status" className="text-muted">Loading…</p> : null}
           {query?.data?.problems.map((problem) => <p key={problem}><StatusLabel tone="warn">Incomplete</StatusLabel> {problem}</p>)}
-          <p className="text-muted">{about} <a href={credit.url} target="_blank" rel="noopener noreferrer" className="underline">{credit.text}</a></p>
         </div>
       ) : null}
     </div>
   );
 }
 
-function ItemList({ items, empty, onOpen }: { items: Selection[]; empty: string; onOpen: (selection: Selection) => void }) {
+function ItemList({ items, fresh, empty, onOpen }: { items: Selection[]; fresh?: ReadonlySet<string>; empty: string; onOpen: (selection: Selection) => void }) {
   if (items.length === 0) return <p className="px-4 py-3 text-muted">{empty}</p>;
   return (
     <>
@@ -242,9 +255,9 @@ function ItemList({ items, empty, onOpen }: { items: Selection[]; empty: string;
       <ul>
         {items.slice(0, LIST_LENGTH).map((selection) => (
           <li key={`${selection.layer} ${selection.item.id}`} className="border-t border-line">
-            <button type="button" onClick={() => { onOpen(selection); }} className="block w-full px-4 py-2 text-left hover:bg-accent-soft">
-              <span className="block wrap-anywhere">{selection.item.title}</span>
-              <span className="block text-sm text-muted">
+            <button type="button" onClick={() => { onOpen(selection); }} className="block w-full px-3 py-1.5 text-left text-sm/5 hover:bg-accent-soft">
+              <span className="block wrap-anywhere">{fresh?.has(`${selection.layer} ${selection.item.id}`) ? <span className="mr-1.5 border border-accent px-1 text-xs font-medium text-accent">New</span> : null}{selection.item.title}</span>
+              <span className="block text-xs text-muted">
                 {selection.layer === "headlines" ? selection.item.facts[0]?.[1] : layerOf(selection.layer).label}
                 {selection.item.time === undefined ? "" : `, ${describeAge(new Date(selection.item.time).toISOString())}`}
               </span>

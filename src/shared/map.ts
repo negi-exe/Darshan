@@ -4,6 +4,9 @@ import { z } from "zod";
 export const FEED_IDS = [
   "quakes-week", "quakes-month", "natural", "disasters", "conflicts", "reports", "headlines",
   "aircraft", "ships", "ship-details", "cameras-fi", "cameras-london", "cameras-sg",
+  "weather-us", "volcanoes", "internet", "launches",
+  "quotes", "stock-quotes", "candles", "fx-rates", "yields", "yields-previous",
+  "exploited", "outbreaks", "space-scales", "space-kp",
 ] as const;
 export type FeedId = (typeof FEED_IDS)[number];
 

@@ -28,7 +28,7 @@ describe("map feeds", () => {
   });
 
   it.each(FEED_IDS)("asks only the hosts listed for %s, over https", (id) => {
-    const urls = FEEDS[id].urls(new Date("2026-01-01T00:00:00Z"), undefined);
+    const urls = FEEDS[id].urls(new Date("2026-01-01T00:00:00Z"), FEEDS[id].choice?.required ? "SPYxUSD" : undefined);
     expect(urls.length).toBeGreaterThan(0);
     for (const url of urls) expect([new URL(url).protocol, FEEDS[id].hosts.has(new URL(url).hostname)]).toEqual(["https:", true]);
   });
@@ -40,7 +40,7 @@ describe("map feeds", () => {
     expect(await response.text()).toBe('{"features":[]}');
     expect(response.headers.get("content-type")).toBe("application/json");
     expect(response.headers.get("set-cookie")).toBeNull();
-    expect(response.headers.get("cache-control")).toBe("private, max-age=240");
+    expect(response.headers.get("cache-control")).toBe("private, max-age=90");
     expect(response.headers.get("x-source-url")).toBe("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson");
     expect(Date.parse(response.headers.get("x-retrieved-at") ?? "")).toBeGreaterThan(0);
     expect(await env.DB.prepare("SELECT requests, successes FROM source_usage WHERE source_id = 'map-quakes-week'").first()).toEqual({ requests: 1, successes: 1 });
@@ -63,6 +63,21 @@ describe("map feeds", () => {
     }
     expect((await callAsOwner("/api/map/evil")).status).toBe(404);
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for the prices of listed pairs only", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response("{}"));
+    const response = await callAsOwner("/api/map/candles?pair=SPYxUSD");
+    expect(response.headers.get("x-source-url")).toBe("https://api.kraken.com/0/public/OHLC?interval=60&pair=SPYxUSD&asset_class=tokenized_asset");
+    for (const query of ["candles", "candles?pair=", "candles?pair=EVIL", "candles?pair=SPYxUSD%26x=1", "candles?pair=SPYxUSD&x=1", "quotes?pair=SPYxUSD"]) {
+      expect((await callAsOwner(`/api/map/${query}`)).status, query).toBe(400);
+    }
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for last month's yields across a new year", () => {
+    const [url = ""] = FEEDS["yields-previous"].urls(new Date("2027-01-31T00:00:00Z"), undefined);
+    expect(url).toMatch(/value_month=202612$/);
   });
 
   it("keeps away from a source that asked it to wait", async () => {

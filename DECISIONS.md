@@ -103,7 +103,7 @@ Text that fits no other kind and contains a letter is treated as an organization
 
 ## 19. The live map is the home page (2026-12-31)
 
-The owner wanted a live world map first and the lookup tool second. The map took over phase 3 and `/`; search moved to `/search` and also sits above the map. The view, time range and layers are kept after the `#` in the address, for the same reason as decision 16.
+The owner wanted a live world map first and the lookup tool second. The map took over phase 3 and `/`; search moved to `/search` and, since phase 4, the command line on every page. The view, time range and layers are kept after the `#` in the address, for the same reason as decision 16.
 
 ## 20. Map feeds pass through the Worker unread
 
@@ -138,3 +138,37 @@ The browser sends up to 60 titles from the map's own sources, chosen so that one
 `connect-src` adds OpenFreeMap, `img-src` adds three camera hosts (London's only for its own folder), and `worker-src` is this site. MapLibre normally starts its worker from a `blob:` address; `setWorkerUrl` points it to our own file instead, so `blob:` stays blocked.
 
 The client name sent to sources is `osint-workbench/1.0`, which says nothing about the owner or this site.
+
+## 25. The app works like a terminal (2026-12-31)
+
+The owner asked for something like a Bloomberg terminal, with as much free data as possible. A header on every page now holds a command line, clocks, sections and a price strip, and replaces the sidebar. The search box is the command line: an exact code (`MON`) or symbol (`NVDA`) opens its page, and anything else is looked up as before. A test keeps codes and symbols from clashing. To look up an organization whose name is also a symbol, such as Meta, add a word: "Meta Platforms".
+
+Dark with amber is the default look, for the terminal feel. Light and "same as system" are still there. The specification's "no hacker theme" still holds: no neon, no moving ticker, nothing that is not data. Up and down always have an arrow and a sign beside the color.
+
+## 26. Shares are shown as tokens, and say so
+
+No free source without a key gives live exchange prices. Kraken publishes prices for tokens that follow shares and funds, around the clock. Each panel, chart and row says it is a token and not the share.
+
+- Kraken's "open" is the first trade after 00:00 UTC, so a token traded once today has no change. It shows "1 trade", not 0.00%.
+- A price of 0 means nobody has traded it yet. It counts as missing.
+- Oil has no free live source, so it is absent.
+
+## 27. Panels are described once
+
+`monitor/panels.tsx` lists each panel's code, source, columns and loading. The monitor, the markets page and the panel's own page are all drawn from it. Every row opens to its source address, time and raw value. Panels use the same pass-through feeds as the map (decision 20).
+
+## 28. The browser may choose from a list, never write an address
+
+Two feeds take one value from the browser: a recent quarter-hour, and a trading pair from `shared/markets.ts`. Anything else, including an extra parameter, is refused.
+
+## 29. How often things update
+
+Prices every 20 seconds, ships every minute, earthquakes every 2 minutes, and the rest as fast as each source changes or allows. Updates pause while the tab is hidden and catch up when it is shown again. One tab left open all day costs about 10,000 of the 100,000 free daily requests, and each request also writes to D1, so several visible tabs all day could reach a free limit. Reaching it stops the site until the next day. It never bills.
+
+On the map, items that appear after the page was opened are marked "New" for 15 minutes.
+
+## 30. What the new map layers do not claim
+
+- Weather warnings for whole counties come without an outline. They are listed, not drawn.
+- An internet disruption is drawn in the middle of its country, and its details say so. Only a signal that is still low is shown, and signals under 100 units are skipped as noise.
+- A headline dated in the future loses its time. Some sites date their pages wrongly.

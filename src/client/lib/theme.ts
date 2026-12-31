@@ -6,16 +6,15 @@ const systemDark = () => matchMedia("(prefers-color-scheme: dark)");
 export function readThemeChoice(): ThemeChoice {
   try {
     const saved = localStorage.getItem(KEY);
-    return saved === "light" || saved === "dark" ? saved : "system";
+    return saved === "light" || saved === "system" ? saved : "dark";
   } catch {
-    return "system";
+    return "dark";
   }
 }
 
 export function saveThemeChoice(choice: ThemeChoice): void {
   try {
-    if (choice === "system") localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, choice);
+    localStorage.setItem(KEY, choice);
   } catch {
     // Storage can be blocked. The choice then lasts until the page is closed.
   }

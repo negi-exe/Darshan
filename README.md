@@ -2,13 +2,15 @@
 
 A passive OSINT workbench for one analyst. It runs on one Cloudflare Worker with a D1 database. Only the owner can sign in, with GitHub.
 
-**Built so far (phases 1 to 3):** GitHub sign-in, a live world map with AI briefings, and search with two sources: DNS records and RDAP registration data. No cases, graph or reports yet. [SOURCES.md](SOURCES.md) has each source's terms and limits.
+**Built so far (phases 1 to 4):** GitHub sign-in, a live world map with AI briefings, a monitor with 15 live panels, price charts, and search with two sources: DNS records and RDAP registration data. No cases, graph or reports yet. [SOURCES.md](SOURCES.md) has each source's terms and limits.
 
-The map has 12 layers: reported fighting, recorded conflict, earthquakes, storms and fires, disaster alerts, military aircraft, Baltic Sea ships, road cameras in Finland, London and Singapore, straits, nuclear plants, military bases and launch sites. Click a dot or a list entry for its source and raw value. The address keeps your view, so you can bookmark it.
+Every page has a command line. Press `/`, type a code or symbol and press Enter: `MON` opens the monitor, `MKT` the markets, `NVDA` or `BTC` a price chart, and `HELP` the full list. Anything else is looked up. Fund and share prices are for tokens that follow them, not exchange prices.
+
+The map has 16 layers: reported fighting, recorded conflict, earthquakes, storms and fires, disaster alerts, US weather warnings, volcanoes, internet disruption, military aircraft, Baltic Sea ships, road cameras in Finland, London and Singapore, straits, nuclear plants, military bases, launch sites and upcoming launches. Pages update by themselves. Click a dot or a list entry for its source and raw value. The address keeps your view, so you can bookmark it.
 
 AI briefings use Cloudflare Workers AI, which is free up to a daily limit. They work only on the deployed site, 15 times a day.
 
-Press `/` to search. Domains, IP addresses, AS numbers, URLs, hashes, CVEs and organizations are recognised, including defanged ones like `example[.]com`. Only domains, IP addresses and AS numbers have sources so far.
+Domains, IP addresses, AS numbers, URLs, hashes, CVEs and organizations are recognised, including defanged ones like `example[.]com`. Only domains, IP addresses and AS numbers have sources so far.
 
 ## Run it on your computer
 

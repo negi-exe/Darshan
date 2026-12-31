@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
 import fixtures from "../test/fixtures/map.json" with { type: "json" };
+import monitor from "../test/fixtures/monitor.json" with { type: "json" };
 import { OTHER_SESSION, OWNER_LOGIN, OWNER_SESSION } from "./settings.mjs";
 
 const COOKIE = "__Host-darshan-session";
@@ -10,6 +11,15 @@ const cookie = (session: string) => ({ headers: { Cookie: `${COOKIE}=${session}`
 const useSession = (page: Page, session: string) =>
   page.context().addCookies([{ name: COOKIE, value: session, url: "https://localhost", secure: true, httpOnly: true, sameSite: "Lax" }]);
 
+/** The price strip is on every page. Only the tests about prices need the real answer. */
+const stubPrices = async (page: Page) => {
+  const headers = { "x-source-url": "https://api.kraken.com/", "x-retrieved-at": new Date().toISOString() };
+  await page.route("**/api/map/quotes", (route) => route.fulfill({ json: monitor.quotes, headers }));
+  await page.route("**/api/map/stock-quotes", (route) => route.fulfill({ json: monitor.stockQuotes, headers }));
+};
+
+const useTheme = (page: Page, theme: "light" | "dark") => page.addInitScript((choice) => { localStorage.setItem("darshan-theme", choice); }, theme);
+
 /** Fails the test if the browser reports an error, including anything the CSP blocks. */
 const test = base.extend<{ signedIn: Page }>({
   signedIn: async ({ page }, use) => {
@@ -18,6 +28,7 @@ const test = base.extend<{ signedIn: Page }>({
       if (message.type() === "error") problems.push(message.text());
     });
     page.on("pageerror", (error) => problems.push(error.message));
+    await stubPrices(page);
     await useSession(page, OWNER_SESSION);
     await use(page);
     expect(problems).toEqual([]);
@@ -117,7 +128,7 @@ test("shows the owner and a migrated database", async ({ signedIn: page }) => {
   await expect(page.getByText("Protected")).toBeVisible();
   await expect(page.getByText("Up to date")).toBeVisible();
   await expect(page.getByText("0006_source_limits.sql")).toBeVisible();
-  await expect(page.getByText(OWNER_LOGIN).first()).toBeVisible();
+  await expect(page.getByRole("main").getByText(OWNER_LOGIN)).toBeVisible();
 });
 
 test("loads fonts from this site only", async ({ signedIn: page }) => {
@@ -131,16 +142,17 @@ test("loads fonts from this site only", async ({ signedIn: page }) => {
 
 test("remembers the chosen theme", async ({ signedIn: page }) => {
   await page.goto("/system");
-  await page.getByLabel("Theme").selectOption("dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByLabel("Theme").selectOption("light");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(page.getByLabel("Theme")).toHaveValue("dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.getByLabel("Theme")).toHaveValue("light");
 });
 
 for (const theme of ["light", "dark"] as const) {
   test(`has no detectable accessibility problems in the ${theme} theme`, async ({ signedIn: page }) => {
-    await page.emulateMedia({ colorScheme: theme });
+    await useTheme(page, theme);
     await page.goto("/system");
     await expect(page.getByText("Up to date")).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
@@ -207,7 +219,7 @@ test.describe("search", () => {
   test("explains what cannot be searched, and stays put", async ({ signedIn: page }) => {
     await page.goto("/search");
     await page.getByRole("textbox").fill("192.168.1.1");
-    await page.getByRole("button", { name: "Search" }).click();
+    await page.getByRole("button", { name: "Go" }).click();
     await expect(page.getByRole("alert")).toContainText("reserved for a private network");
     await expect(page.getByRole("textbox")).toBeFocused();
     await expect(page).toHaveURL(/\/search$/);
@@ -238,11 +250,11 @@ test.describe("search", () => {
     await expect(panel(page, "stale")).toContainText("may have changed");
     await expect(panel(page, "limited")).toContainText("2030");
     await expect(panel(page, "limited").getByRole("link", { name: "open it at the source" })).toBeVisible();
-    await expect(page.getByRole("region")).toHaveCount(8);
+    await expect(page.getByRole("main").getByRole("region")).toHaveCount(8);
     await expect(page.getByText("8 sources: 3 with findings, 1 with nothing, 3 did not answer, 1 not finished.")).toBeVisible();
 
     for (const theme of ["light", "dark"] as const) {
-      await page.emulateMedia({ colorScheme: theme });
+      await page.getByLabel("Theme").selectOption(theme);
       const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
       expect(violations.map((violation) => violation.id)).toEqual([]);
       await page.screenshot({ path: `.tmp/shots/${test.info().project.name}-results-${theme}.png`, fullPage: true });
@@ -287,7 +299,7 @@ test.describe("map", () => {
   const tiles = (page: Page) =>
     page.route("https://tiles.openfreemap.org/**", (route) =>
       route.fulfill({ json: { version: 8, sources: {}, layers: [{ id: "background", type: "background", paint: { "background-color": "#345" } }] }, headers: { "access-control-allow-origin": "*" } }));
-  const layers = (page: Page) => page.getByRole("region", { name: "Layers" });
+  const layers = (page: Page) => page.getByRole("region", { name: "Layers", exact: true });
   const reports = (page: Page) => page.getByRole("complementary", { name: "Reports" });
   const quake = /^M 6\.0 earthquake/;
 
@@ -300,6 +312,7 @@ test.describe("map", () => {
       if (/Content Security Policy|Refused/.test(message.text())) blocked.push(message.text());
     });
     page.on("pageerror", (error) => blocked.push(error.message));
+    await stubPrices(page);
     await tiles(page);
     await useSession(page, OWNER_SESSION);
     await page.goto(`/${hash}`);
@@ -352,7 +365,7 @@ test.describe("map", () => {
     await layers(page).getByRole("checkbox", { name: "Earthquakes" }).uncheck();
     await page.getByRole("button", { name: "24 hours" }).click();
     await page.getByLabel("Go to").selectOption("Europe");
-    await expect(page).toHaveURL(/#lat=51\.\d+&lon=15\.\d+&zoom=3\.40&range=24h&layers=reports,conflicts,natural,disasters,aircraft,waterways,spaceports$/);
+    await expect(page).toHaveURL(/#lat=51\.\d+&lon=15\.\d+&zoom=3\.40&range=24h&layers=reports,conflicts,natural,disasters,weather,volcanoes,internet,aircraft,waterways,spaceports$/);
     await page.reload();
     await expect(layers(page).getByRole("checkbox", { name: "Launch sites" })).toBeChecked();
     await expect(layers(page).getByRole("checkbox", { name: "Earthquakes" })).not.toBeChecked();
@@ -398,12 +411,75 @@ test.describe("map", () => {
 
   for (const theme of ["light", "dark"] as const) {
     test(`has no detectable accessibility problems in the ${theme} theme`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme: theme });
+      await useTheme(page, theme);
       await open(page);
       await expect(reports(page).getByRole("button", { name: quake })).toBeVisible();
       await reports(page).getByRole("button", { name: quake }).click();
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    });
+  }
+});
+
+test.describe("terminal", () => {
+  const panel = (page: Page, name: string) => page.getByRole("region", { name });
+
+  test("shows every panel, and says which one failed", async ({ page }) => {
+    const blocked: string[] = [];
+    page.on("pageerror", (error) => blocked.push(error.message));
+    await useSession(page, OWNER_SESSION);
+    await page.goto("/monitor");
+    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(15);
+    await expect(panel(page, "Disease outbreaks").getByText("Unavailable")).toBeVisible();
+    await expect(panel(page, "Disease outbreaks").getByRole("button", { name: /^Try again/ })).toBeVisible();
+    await expect(panel(page, "Internet disruption")).toContainText("Venezuela, 60% below normal");
+    await expect(panel(page, "US Treasury yields").getByRole("img")).toBeVisible();
+    await expect(panel(page, "Crypto")).toContainText("Bitcoin");
+    await panel(page, "Exploited vulnerabilities").getByRole("button").first().click();
+    await expect(panel(page, "Exploited vulnerabilities")).toContainText("https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json");
+    expect(blocked).toEqual([]);
+  });
+
+  test("goes where a code or symbol says, from any page", async ({ signedIn: page }) => {
+    await page.goto("/system");
+    await expect(page.getByRole("heading", { name: "System status" })).toBeVisible();
+    const command = async (text: string) => { await page.keyboard.press("/"); await page.keyboard.type(text); await page.keyboard.press("Enter"); };
+    await command("cryp");
+    await expect(page.getByRole("heading", { level: 1, name: "Crypto" })).toBeVisible();
+    await command("spy");
+    await expect(page.getByRole("heading", { level: 1, name: "SPY S&P 500" })).toBeVisible();
+    await expect(page.getByText("It is not the share or fund itself")).toBeVisible();
+    await expect(page.getByRole("img", { name: /^SPY, hourly closing price, from / })).toBeVisible();
+    await page.getByRole("button", { name: "1 day" }).click();
+    await expect(page.getByText("Over 1 day")).toBeVisible();
+    await command("help");
+    await expect(page.getByRole("heading", { level: 1, name: "Codes and symbols" })).toBeVisible();
+    await page.goto("/panel/none");
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  });
+
+  test("says when prices are down", async ({ page }) => {
+    await useSession(page, OWNER_SESSION);
+    await page.route("**/api/map/*quotes", (route) => route.fulfill({ status: 502, json: { error: { code: "x", message: "Kraken did not answer.", requestId: "r" } } }));
+    await page.goto("/panel/CRYP");
+    await expect(page.getByRole("region", { name: "Prices" })).toContainText("Prices are unavailable");
+    await expect(panel(page, "Crypto").getByText("Unavailable")).toBeVisible();
+  });
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`has no detectable accessibility problems in the ${theme} theme`, async ({ page }) => {
+      await stubPrices(page);
+      await useSession(page, OWNER_SESSION);
+      await useTheme(page, theme);
+      for (const path of ["/monitor", "/chart/SPY", "/help"]) {
+        await page.goto(path);
+        await expect(page.getByRole("region", { name: "Prices" }).getByText("BTC")).toBeVisible();
+        if (path === "/monitor") await panel(page, "Exploited vulnerabilities").getByRole("button").first().click();
+        if (path.startsWith("/chart")) await expect(page.getByRole("img", { name: /^SPY/ })).toBeVisible();
+        const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+        expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html]), path).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBe(0);
+      }
     });
   }
 });

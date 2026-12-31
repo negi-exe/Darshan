@@ -29,11 +29,11 @@ interface Layer {
   load: (range: Range, signal: AbortSignal) => Promise<LayerData>;
 }
 
-const file = async (feed: FeedId, signal: AbortSignal) => readFeed(await apiFeed(`/api/map/${feed}`, signal));
+export const file = async (feed: FeedId, signal: AbortSignal) => readFeed(await apiFeed(`/api/map/${feed}`, signal));
 const single = (feed: FeedId, read: (file: FeedFile) => Parsed) => async (_range: Range, signal: AbortSignal) => finish([read(await file(feed, signal))]);
 const sites = (kind: parse.SiteKind) => async (_range: Range, signal: AbortSignal) => finish([parse.parseSites(await readFeed(await ownFile("/map/sites.json", signal)), kind)]);
 
-function finish(parts: Parsed[], problems: string[] = []): LayerData {
+export function finish(parts: Parsed[], problems: string[] = []): LayerData {
   const skipped = parts.reduce((sum, part) => sum + part.skipped, 0);
   return {
     items: parts.flatMap((part) => part.items),
@@ -84,6 +84,11 @@ async function loadReports(_range: Range, signal: AbortSignal): Promise<LayerDat
   return { ...data, items: [...new Map(data.items.map((item) => [`${item.link ?? ""} ${item.title}`, item])).values()] };
 }
 
+export async function loadInternet(_range: Range, signal: AbortSignal): Promise<LayerData> {
+  const [alerts, places] = await Promise.all([file("internet", signal), ownFile("/map/sites.json", signal).then(readFeed)]);
+  return finish([parse.parseInternet(alerts, places)]);
+}
+
 async function loadCameras(_range: Range, signal: AbortSignal): Promise<LayerData> {
   const { good, failed } = await gather(
     [
@@ -108,7 +113,7 @@ export const LAYERS = {
     credit: { text: "UCDP Candidate Events, CC BY 4.0", url: "https://ucdp.uu.se/downloads/" }, load: single("conflicts", parse.parseConflicts),
   },
   quakes: {
-    label: "Earthquakes", color: "#f7d354", group: "Events", on: true, timed: true, refreshMinutes: 5,
+    label: "Earthquakes", color: "#f7d354", group: "Events", on: true, timed: true, refreshMinutes: 2,
     about: "Magnitude 2.5 and up. For 30 days, 4.5 and up.",
     credit: { text: "U.S. Geological Survey", url: "https://earthquake.usgs.gov/" },
     load: async (range, signal) => finish([parse.parseQuakes(await file(range === "30d" ? "quakes-month" : "quakes-week", signal))]),
@@ -123,13 +128,28 @@ export const LAYERS = {
     about: "Automatic impact estimates. Small earthquakes are left out.",
     credit: { text: "GDACS", url: "https://www.gdacs.org/" }, load: single("disasters", parse.parseDisasters),
   },
+  weather: {
+    label: "Weather warnings, US", color: "#3f7cff", group: "Events", on: true, timed: false, refreshMinutes: 5,
+    about: "Severe and extreme warnings in force. The count includes those for whole counties, which have no outline and are only in the list.",
+    credit: { text: "US National Weather Service", url: "https://www.weather.gov/" }, load: single("weather-us", parse.parseWeather),
+  },
+  volcanoes: {
+    label: "Volcanoes", color: "#ff3d8b", group: "Events", on: true, timed: false, refreshMinutes: 360,
+    about: "Active volcanoes in the newest weekly report. Preliminary, and not a complete list.",
+    credit: { text: "Global Volcanism Program, Smithsonian Institution", url: "https://volcano.si.edu/" }, load: single("volcanoes", parse.parseVolcanoes),
+  },
+  internet: {
+    label: "Internet disruption", color: "#c9ced1", group: "Events", on: true, timed: false, refreshMinutes: 10,
+    about: "Countries where a measured internet signal is below normal now. A small drop is often routine.",
+    credit: { text: "IODA, Georgia Institute of Technology", url: "https://ioda.inetintel.cc.gatech.edu/" }, load: loadInternet,
+  },
   aircraft: {
     label: "Military aircraft", color: "#5cc8ff", group: "Movement", on: true, timed: false, refreshMinutes: 5,
     about: "Only those that broadcast their position near a volunteer’s receiver.",
     credit: { text: "adsb.lol, ODbL", url: "https://www.adsb.lol/" }, load: single("aircraft", parse.parseAircraft),
   },
   ships: {
-    label: "Ships, Baltic Sea", color: "#8aa4ff", group: "Movement", on: false, timed: false, refreshMinutes: 5,
+    label: "Ships, Baltic Sea", color: "#8aa4ff", group: "Movement", on: false, timed: false, refreshMinutes: 1,
     about: "Working ships near Finland. Private boats are left out. No free worldwide feed is available.",
     credit: { text: "Fintraffic / digitraffic.fi, CC BY 4.0", url: "https://www.digitraffic.fi/en/marine-traffic/" },
     load: async (_range, signal) => {
@@ -152,6 +172,11 @@ export const LAYERS = {
     about: "Includes some that are planned or shut.",
     credit: { text: "Wikidata", url: "https://www.wikidata.org/" }, load: sites("nuclear"),
   },
+  launches: {
+    label: "Upcoming launches", color: "#7ef0c0", group: "Places", on: false, timed: false, refreshMinutes: 60,
+    about: "The next 25 rocket launches, at their pads.",
+    credit: { text: "The Space Devs", url: "https://thespacedevs.com/llapi" }, load: single("launches", parse.parseLaunches),
+  },
   bases: {
     label: "Military bases", color: "#d08b6a", group: "Places", on: false, timed: false, refreshMinutes: 0,
     about: "Publicly listed bases. Incomplete, and some are historic.",
@@ -173,4 +198,19 @@ export async function loadHeadlines(signal: AbortSignal): Promise<LayerData> {
 
 export function inRange(layer: LayerId, items: MapItem[], range: Range, now: number): MapItem[] {
   return layerOf(layer).timed ? items.filter((item) => item.time !== undefined && item.time >= now - RANGE_MS[range]) : items;
+}
+
+/** When each item was first seen, by layer. Items in a layer's first answer are not news. */
+const seen = new Map<string, Map<string, number>>();
+const NEW_FOR_MS = 15 * 60_000;
+
+/** Loads a layer and marks what has appeared since the page was opened. */
+export async function loadLayer(id: LayerId, range: Range, signal: AbortSignal): Promise<LayerData & { fresh: ReadonlySet<string> }> {
+  const data = await layerOf(id).load(range, signal);
+  const key = `${id} ${range === "30d"}`;
+  const now = Date.now();
+  const before = seen.get(key);
+  const times = new Map(data.items.map((item) => [item.id, before ? (before.get(item.id) ?? now) : 0]));
+  seen.set(key, times);
+  return { ...data, fresh: new Set([...times].filter(([, time]) => now - time < NEW_FOR_MS).map(([item]) => item)) };
 }
