@@ -12,7 +12,17 @@ const cookie = (session: string) => ({ headers: { Cookie: `${COOKIE}=${session}`
 const useSession = async (page: Page, session: string, { opened = true } = {}) => {
   await page.context().addCookies([{ name: COOKIE, value: session, url: "https://localhost", secure: true, httpOnly: true, sameSite: "Lax" }]);
   // Only the test about the opening screen needs to see it.
-  if (opened) await page.addInitScript(() => { sessionStorage.setItem("darshan-opened", "yes"); });
+  // The others press it twice as soon as it is there, which skips it.
+  if (opened) {
+    await page.addInitScript(() => {
+      new MutationObserver((_, watcher) => {
+        const eye = document.querySelector<HTMLButtonElement>(".intro button");
+        if (!eye) return;
+        eye.click();
+        if (eye.getAttribute("aria-label") === "Skip the opening") { eye.click(); watcher.disconnect(); }
+      }).observe(document, { childList: true, subtree: true, attributes: true });
+    });
+  }
   await page.route("https://en.wikipedia.org/**", (route) => route.fulfill({ json: wars, headers: { "access-control-allow-origin": "*" } }));
 };
 
@@ -441,7 +451,7 @@ test.describe("map", () => {
 });
 
 test.describe("opening screen", () => {
-  test("opens when pressed, once per tab", async ({ page }) => {
+  test("opens when pressed, and is closed again after a refresh", async ({ page }) => {
     await stubPrices(page);
     await useSession(page, OWNER_SESSION, { opened: false });
     await page.goto("/system");
@@ -458,9 +468,12 @@ test.describe("opening screen", () => {
     await expect.poll(look).not.toBe(closed);
     await expect(page.locator(".intro")).toHaveCount(0);
     await expect(page.getByRole("combobox", { name: "Command or search" })).toBeVisible();
-    await page.reload();
+    // Moving between pages does not close it.
+    await page.getByRole("link", { name: "Help" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.locator(".intro")).toHaveCount(0);
+    await page.reload();
+    await expect(eye).toBeVisible();
   });
 
   test("goes straight in for people who want less motion", async ({ page }) => {
@@ -471,6 +484,83 @@ test.describe("opening screen", () => {
     await page.getByRole("button", { name: "Open Darshan" }).click();
     await expect(page.locator(".intro")).toHaveCount(0, { timeout: 400 });
   });
+});
+
+test.describe("the logo", () => {
+  const look = (page: Page) => page.locator(".eye-logo canvas").evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+
+  test("is at the top right and follows the cursor", async ({ signedIn: page }) => {
+    await page.goto("/help");
+    const box = await page.getByRole("link", { name: "Darshan home" }).boundingBox();
+    const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeGreaterThan(width - 24);
+    expect(box?.y).toBeLessThan(24);
+    const ahead = await look(page);
+    await page.mouse.move(5, 30);
+    const left = await look(page);
+    await page.mouse.move(width - 40, height - 5);
+    const down = await look(page);
+    expect(new Set([ahead, left, down]).size).toBe(3);
+  });
+
+  test("follows a finger, then looks ahead again", async ({ signedIn: page }) => {
+    await page.goto("/help");
+    const ahead = await look(page);
+    const touch = (type: string, x: number, y: number) => page.evaluate(([name, clientX, clientY]) => {
+      const finger = new Touch({ identifier: 1, target: document.body, clientX, clientY });
+      document.body.dispatchEvent(new TouchEvent(name, { bubbles: true, touches: name === "touchend" ? [] : [finger], changedTouches: [finger] }));
+    }, [type, x, y] as const);
+    await touch("touchstart", 5, 30);
+    const left = await look(page);
+    await touch("touchmove", 300, 600);
+    expect(new Set([ahead, left, await look(page)]).size).toBe(3);
+    await touch("touchend", 300, 600);
+    await expect.poll(() => look(page)).toBe(ahead);
+  });
+
+  test("keeps still for people who want less motion", async ({ signedIn: page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/help");
+    const ahead = await look(page);
+    await page.mouse.move(5, 30);
+    expect(await look(page)).toBe(ahead);
+  });
+});
+
+test("sets a price alert from a chart, shows that it went off, and deletes it", async ({ signedIn: page }) => {
+  await page.goto("/chart/BTC");
+  await page.getByRole("link", { name: "Set an alert" }).click();
+  const form = page.getByRole("form", { name: "New alert" });
+  await expect(form.getByLabel("Price of")).toHaveValue("BTC");
+  await form.getByRole("button", { name: "Set alert" }).click();
+  await expect(form.getByText("Type a number for the alert.")).toBeVisible();
+  // Every test shares one list, so the number must be its own.
+  const line = String(Math.round(Math.random() * 1e6) / 1e6 + 0.000001);
+  await form.getByLabel("Number").fill(line);
+  await form.getByRole("button", { name: "Set alert" }).click();
+  await expect(form.getByText("Alert set.")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: `above ${Number(line)}` }).filter({ hasText: "Kraken" })).toHaveCount(1);
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /^Alerts ?\d+ new$/ })).toBeVisible();
+  await page.getByRole("button", { name: `Delete the alert: BTC rises above ${Number(line)}` }).click();
+  await expect(page.getByText(`BTC rises above ${Number(line)}`, { exact: true })).toHaveCount(0);
+});
+
+test("saves headlines while open, fills gaps and searches them", async ({ signedIn: page }) => {
+  const saved = page.waitForResponse("**/api/headlines");
+  await page.goto("/archive");
+  await saved;
+  await expect(page.getByText(/^\d+ headlines from .* the oldest from/)).toBeVisible();
+  const results = page.getByRole("region", { name: "Archive results" });
+  await expect(results.getByRole("listitem").first()).toBeVisible();
+  const fill = page.getByRole("button", { name: /^Fill the last 6 hours/ });
+  // The other browser may have filled them already.
+  if (await fill.isVisible()) {
+    await fill.click();
+    await expect(page.getByText(/^Finished: (\d+) of \1/)).toBeVisible({ timeout: 20_000 });
+  }
+  await page.getByLabel("Words in the headline").fill("no such words at all");
+  await page.getByRole("button", { name: "Search archive" }).click();
+  await expect(results.getByText(/^No headline from \d+ saved quarter-hours?/)).toBeVisible();
 });
 
 test.describe("wars", () => {
@@ -725,7 +815,7 @@ test.describe("terminal", () => {
       await stubPrices(page);
       await useSession(page, OWNER_SESSION);
       await useTheme(page, theme);
-      for (const path of ["/monitor", "/chart/SPY", "/help", "/compare", "/country/JP", "/weather", "/watchlist", "/find#Siemens"]) {
+      for (const path of ["/monitor", "/chart/SPY", "/help", "/compare", "/country/JP", "/weather", "/watchlist", "/find#Siemens", "/alerts", "/archive"]) {
         await page.goto(path);
         await expect(page.getByRole("region", { name: "Prices" }).getByText("BTC")).toBeVisible();
         if (path === "/monitor") await panel(page, "Exploited vulnerabilities").getByRole("button").first().click();
@@ -734,6 +824,8 @@ test.describe("terminal", () => {
         if (path === "/compare") await expect(page.getByRole("img", { name: /^Change in percent/ })).toBeVisible();
         if (path.startsWith("/country")) await expect(page.getByText(/^Air quality: 26|^26$/).first()).toBeVisible();
         if (path === "/weather") await expect(page.getByRole("link", { name: "Auckland" })).toBeVisible();
+        if (path === "/alerts") await expect(page.getByRole("heading", { name: /^Alerts you have set/ })).toBeVisible();
+        if (path === "/archive") await expect(page.getByRole("region", { name: "Archive results" }).getByRole("listitem").first()).toBeVisible();
         if (path.startsWith("/find")) {
           await expect(page.getByRole("region", { name: "GLEIF" })).toContainText("München");
           for (const name of ["Places", "Vulnerabilities", "US government notices"]) await expect(page.getByRole("region", { name }).getByText("Raw value").first()).toBeVisible();

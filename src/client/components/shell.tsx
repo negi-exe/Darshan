@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { sessionQuery } from "../lib/queries";
+import { alertsQuery } from "../alerts/data";
+import { Background } from "./background";
 import { Clocks } from "./clocks";
+import { EyeLogo } from "./eye-logo";
 import { PriceStrip } from "./price-strip";
 import { SearchBox } from "./search-box";
 import { SignOutButton } from "./sign-out-button";
@@ -14,6 +17,8 @@ const SECTIONS = [
   { to: "/markets", label: "Markets" },
   { to: "/weather", label: "Weather" },
   { to: "/watchlist", label: "Watchlist" },
+  { to: "/alerts", label: "Alerts" },
+  { to: "/archive", label: "Archive" },
   { to: "/search", label: "Search" },
   { to: "/system", label: "System status" },
   { to: "/help", label: "Help" },
@@ -23,6 +28,7 @@ const DENSE = /^\/(?:$|monitor$|markets$|panel\/|chart\/|country\/|weather$|comp
 
 export function Shell() {
   const session = useQuery(sessionQuery);
+  const unseen = useQuery(alertsQuery).data?.unseen ?? 0;
   const { pathname } = useLocation();
   const dense = DENSE.test(pathname);
   return (
@@ -31,14 +37,11 @@ export function Shell() {
         Skip to content
       </a>
       <header className="border-b border-line bg-panel">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-3 py-2">
-          <p className="flex items-center gap-2 text-lg font-semibold">
-            <img src="/favicon.svg" alt="" width="22" height="22" />
-            Darshan
-          </p>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 px-3 sm:gap-x-5 py-2">
+          <p className="wordmark text-lg sm:text-2xl font-semibold">Darshan</p>
           <div className="order-last min-w-0 basis-full md:order-none md:max-w-2xl md:flex-1 md:basis-60"><SearchBox /></div>
           <Clocks />
-          <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+          <div className="ml-auto flex flex-wrap items-center gap-x-2 sm:gap-x-3 gap-y-1 text-sm text-muted">
             <ThemeSelect />
             {session.data ? (
               <>
@@ -48,6 +51,7 @@ export function Shell() {
                 {session.data.signInMethod === "github" ? <SignOutButton /> : null}
               </>
             ) : null}
+            <EyeLogo />
           </div>
         </div>
         <nav aria-label="Main" className="px-1">
@@ -55,7 +59,7 @@ export function Shell() {
             {SECTIONS.map(({ to, label }) => (
               <li key={to}>
                 <NavLink to={to} end={to === "/"} className="block border-b-2 border-transparent px-2.5 py-1 text-sm hover:bg-accent-soft aria-[current=page]:border-accent aria-[current=page]:font-medium aria-[current=page]:text-accent">
-                  {label}
+                  {label}{to === "/alerts" && unseen > 0 ? <span className="ml-1.5 bg-accent px-1 text-xs font-medium text-panel">{unseen}<span className="sr-only"> new</span></span> : null}
                 </NavLink>
               </li>
             ))}
@@ -63,6 +67,7 @@ export function Shell() {
         </nav>
       </header>
       <PriceStrip />
+      <Background />
       <main id="main" tabIndex={-1} className={`min-h-0 min-w-0 flex-1 outline-none ${dense ? "" : "px-4 py-6 md:px-8"}`}>
         <Outlet />
       </main>

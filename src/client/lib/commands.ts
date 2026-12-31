@@ -11,6 +11,8 @@ export const COMMANDS = [
   { code: "TEMP", path: "/#overlay=temperature", label: "Temperature on the map" },
   { code: "SAT", path: "/#overlay=clouds", label: "Clouds on the map" },
   { code: "W", path: "/watchlist", label: "Your watchlist" },
+  { code: "AL", path: "/alerts", label: "Your alerts" },
+  { code: "ARCH", path: "/archive", label: "Headline archive" },
   { code: "COMP", path: "/compare", label: "Compare prices" },
   { code: "MOST", path: "/panel/MOST", label: "Biggest price moves today" },
   { code: "ECST", path: "/panel/ECST", label: "Economies compared" },
@@ -50,6 +52,7 @@ export function findCommand(text: string): string | undefined {
 export const countryLink = (code: string) => `/country/${code}`;
 export const mapLink = ({ lat, lon, zoom }: Pick<Place, "lat" | "lon" | "zoom">) => `/#lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&zoom=${zoom.toFixed(2)}`;
 export const compareLink = (symbols: readonly string[]) => `/compare#${symbols.join(",")}`;
+export const archiveLink = (text: string) => `/archive#${new URLSearchParams({ q: text }).toString()}`;
 export const weatherLink = (place: string) => `/weather#${new URLSearchParams({ q: place }).toString()}`;
 
 /** Views that need a subject, such as "AAPL GP" or "WETR Japan". For the help page. */

@@ -12,7 +12,7 @@ export function StatusLabel({ tone, children }: { tone: Tone; children: string }
   const { className, path } = TONES[tone];
   return (
     <span className={`inline-flex items-center gap-1.5 font-medium ${className}`}>
-      <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" shapeRendering="crispEdges">
         <path d={path} />
       </svg>
       {children}

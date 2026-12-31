@@ -6,7 +6,7 @@ export function ThemeSelect() {
   useEffect(() => applyTheme(choice), [choice]);
   return (
     <label className="flex items-center gap-2 text-sm text-muted">
-      Theme
+      <span className="sr-only sm:not-sr-only">Theme</span>
       <select
         value={choice}
         onChange={(event) => {
@@ -14,7 +14,7 @@ export function ThemeSelect() {
           saveThemeChoice(next);
           setChoice(next);
         }}
-        className="min-h-8 border border-line bg-panel px-1.5 text-ink"
+        className="min-h-8 border border-line bg-panel px-0.5 sm:px-1.5 text-ink"
       >
         <option value="system">System</option>
         <option value="light">Light</option>

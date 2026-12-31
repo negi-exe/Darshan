@@ -230,7 +230,7 @@ export default function MapPage() {
 
 function Choice({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: string }) {
   return (
-    <button type="button" aria-pressed={pressed} onClick={onClick} className="min-h-8 border border-line px-2.5 text-sm hover:bg-accent-soft aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-medium aria-pressed:text-accent">
+    <button type="button" aria-pressed={pressed} onClick={onClick} className="min-h-8 border border-line px-1.5 text-sm hover:bg-accent-soft aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-medium aria-pressed:text-accent">
       {children}
     </button>
   );

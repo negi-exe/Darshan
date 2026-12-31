@@ -1,3 +1,6 @@
+import { KEEP_DAYS } from "../../shared/alerts";
+import { sliceName } from "../../shared/map";
+
 const DAY_MS = 24 * 60 * 60 * 1_000;
 const KEEP_USAGE_DAYS = 90;
 
@@ -9,6 +12,8 @@ export async function cleanUp(db: D1Database, now: Date): Promise<Record<string,
     source_limits: db.prepare("DELETE FROM source_limits WHERE next_allowed_at <= ?").bind(at),
     source_usage: db.prepare("DELETE FROM source_usage WHERE day < ?").bind(new Date(now.getTime() - KEEP_USAGE_DAYS * DAY_MS).toISOString().slice(0, 10)),
     user_rate_limits: db.prepare("DELETE FROM user_rate_limits WHERE window_start < ?").bind(Math.floor((now.getTime() - DAY_MS) / 1_000)),
+    alert_hits: db.prepare("DELETE FROM alert_hits WHERE retrieved_at < ?").bind(new Date(now.getTime() - KEEP_DAYS * DAY_MS).toISOString()),
+    headline_slices: db.prepare("DELETE FROM headline_slices WHERE slice < ?").bind(sliceName(now.getTime() - KEEP_DAYS * DAY_MS)),
     sessions: db.prepare("DELETE FROM sessions WHERE expires_at <= ?").bind(at),
   };
   const results = await db.batch(Object.values(jobs));

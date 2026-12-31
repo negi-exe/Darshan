@@ -27,13 +27,13 @@ export function signInPage(message: string, canSignIn: boolean) {
 
 // Colors match src/client/index.css. The app's own files stay behind the sign-in check.
 export const SIGN_IN_CSS = `
-:root { color-scheme: light; --page: #eef1f1; --panel: #fff; --line: #cdd5d6; --ink: #182326; --accent: #0f5a6e; --on-accent: #fff; }
+:root { color-scheme: light; --page: #cfdedb; --panel: #fbf6e6; --line: #35545c; --ink: #17212b; --accent: #0f5a6e; --on-accent: #fff; }
 @media (prefers-color-scheme: dark) {
-  :root { color-scheme: dark; --page: #1a2124; --panel: #222b2f; --line: #3b484d; --ink: #e4eaeb; --accent: #86c5d8; --on-accent: #182326; }
+  :root { color-scheme: dark; --page: #070a14; --panel: #0f1524; --line: #4d7f92; --ink: #f3efe0; --accent: #ffa62b; --on-accent: #0f1524; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 1rem; background: var(--page); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
-main { width: 100%; max-width: 24rem; padding: 1.75rem; background: var(--panel); border: 1px solid var(--line); }
+main { width: 100%; max-width: 24rem; padding: 1.75rem; background: var(--panel); border: 1px solid var(--line); box-shadow: 4px 4px 0 var(--line); }
 h1 { margin: 0; font-size: 1.375rem; font-weight: 600; }
 p { margin: 0.5rem 0 1.25rem; }
 a { display: inline-block; padding: 0.5rem 1rem; background: var(--accent); color: var(--on-accent); font-weight: 500; text-decoration: none; }

@@ -4,6 +4,7 @@ import { Link, useLocation } from "react-router";
 import { sky } from "../../shared/weather";
 import { ErrorNotice } from "../components/error-notice";
 import { StatusLabel } from "../components/status";
+import { alertLink } from "../alerts/data";
 import { Views } from "../components/views";
 import { countriesQuery } from "../country/data";
 import { citiesQuery, foundPlacesQuery, placeSpot, spotLink, type Spot } from "./data";
@@ -42,7 +43,7 @@ function Forecast({ spot }: { spot: Spot }) {
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={fahrenheit} onChange={(event) => { setFahrenheit(event.target.checked); }} className="size-4 accent-accent" />Fahrenheit and miles</label>
       </div>
       <div className="mb-4">
-        <Views subject={{ title: `Weather: ${spot.name}`.slice(0, 120), to: spotLink(spot) }} views={[{ code: "RAIN", label: "Rain radar", to: `/#${near}&overlay=radar` }, { code: "TEMP", label: "Temperature map", to: `/#${near}&overlay=temperature` }, { code: "SAT", label: "Clouds", to: `/#${near}&overlay=clouds` }]} />
+        <Views subject={{ title: `Weather: ${spot.name}`.slice(0, 120), to: spotLink(spot) }} views={[{ code: "AL", label: "Set an alert", to: alertLink({ kind: "weather", subject: `${spot.lat.toFixed(2)},${spot.lon.toFixed(2)}`, label: spot.name }) }, { code: "RAIN", label: "Rain radar", to: `/#${near}&overlay=radar` }, { code: "TEMP", label: "Temperature map", to: `/#${near}&overlay=temperature` }, { code: "SAT", label: "Clouds", to: `/#${near}&overlay=clouds` }]} />
       </div>
       <ForecastView key={spotLink(spot)} spot={spot} />
     </>

@@ -42,8 +42,9 @@ Read before planning work:
 - `src/worker/map/search.ts` builds the address for each typed search and forecast. `routes/map.ts` serves both.
 - `src/client/weather/`, `country/` (also the economy panels' parsers) and `lib/saved.ts` (watchlist and recent searches, in the browser only). `map/overlay.tsx` is the weather on the map.
 - `find/places.ts` holds the search signs, `find/remote.tsx` the outside results, `find/live.ts` the loaded data that search and country pages share.
+- `src/worker/jobs/check-alerts.ts` checks the alerts every 15 minutes. `routes/headlines.ts` keeps the archive that `client/components/background.tsx` fills. `client/alerts/` and `client/archive/` are their pages.
 - `src/client/find/suggest.ts` turns typed text into suggestions and decides what Enter does. `find/match.ts` searches the live data.
-- `src/client/map/wars.ts` lists the wars and reads Wikipedia's maps; `map/fronts.ts` estimates the front lines. `src/client/intro/` is the opening eye.
+- `src/client/map/wars.ts` lists the wars and reads Wikipedia's maps; `map/fronts.ts` estimates the front lines. `src/client/intro/` is the opening eye and `components/eye-logo.tsx` the one that follows the cursor.
 - `src/client/map/layers.ts` defines the map layers. `public/map/sites.json` comes from `npm run map:sites`; do not edit it by hand.
 - `src/shared/indicator.ts` recognises what was typed. The browser and the Worker both use it.
 - `src/shared/api.ts` holds the Zod schemas used by both sides. The client checks every response with them.

@@ -7,6 +7,8 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
+import { AlertsPage } from "./alerts/alerts-page";
+import { ArchivePage } from "./archive/archive-page";
 import { Shell } from "./components/shell";
 import { CountryPage } from "./country/country-page";
 import { FindPage } from "./find/find-page";
@@ -45,6 +47,8 @@ createRoot(root).render(
               <Route path="country/:code" element={<CountryPage />} />
               <Route path="weather" element={<WeatherPage />} />
               <Route path="watchlist" element={<WatchlistPage />} />
+              <Route path="alerts" element={<AlertsPage />} />
+              <Route path="archive" element={<ArchivePage />} />
               <Route path="help" element={<HelpPage />} />
               <Route path="search" element={<SearchPage />} />
               <Route path="find" element={<FindPage />} />

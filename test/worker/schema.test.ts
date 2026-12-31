@@ -145,6 +145,12 @@ describe("indexes", () => {
     ["session clean-up", "DELETE FROM sessions WHERE expires_at <= 'a'"],
     ["watchlist by owner", "SELECT id FROM watchlist_items WHERE owner_id = 1"],
     ["watchlist due", "SELECT id FROM watchlist_items WHERE last_checked_at < 'a'"],
+    ["alerts of an owner", "SELECT id FROM alert_rules WHERE owner_id = 1 AND kind = 'headline'"],
+    ["alerts to check", "SELECT id FROM alert_rules WHERE kind IN ('price', 'weather', 'quake')"],
+    ["hits of an alert", "SELECT id FROM alert_hits WHERE rule_id = 'a'"],
+    ["alert clean-up", "DELETE FROM alert_hits WHERE retrieved_at < 'a'"],
+    ["archive by time, newest first", "SELECT items_json FROM headline_slices WHERE owner_id = 1 AND slice BETWEEN 'a' AND 'b' ORDER BY slice DESC"],
+    ["archive clean-up", "DELETE FROM headline_slices WHERE slice < 'a'"],
     ["watchlist changes", "SELECT id FROM watchlist_changes WHERE item_id = 'a' ORDER BY detected_at DESC"],
   ])("finds %s without a full scan", async (_name, sql) => {
     const { results } = await env.DB.prepare(`EXPLAIN QUERY PLAN ${sql}`).all<{ detail: string }>();
