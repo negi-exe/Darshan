@@ -2,7 +2,7 @@
 
 Suggested order and ready-to-paste prompts. If you already have your own phase list, use that and delete this file. Start each phase in a fresh session (`/clear`), and commit at the end of each.
 
-Phases 1, 1b, 2, 3 and 4 are done. The live map (3) and the terminal (4) were added at the owner’s request, so the later phases each moved by two.
+Phases 1, 1b, 2, 3, 4 and 5 are done. The live map (3) and the terminal (4) were added at the owner’s request, so the later phases each moved by two.
 
 ## Phase 2: search, adapter framework, DNS and RDAP
 
@@ -37,6 +37,8 @@ Then alerts, the headline archive and the 16-bit look (42 to 45), and the Buzz p
 Possible next, all free: notifications while the site is closed (web push), and company accounts from the SEC (needs a contact email from the owner).
 
 ## Phase 5: infrastructure sources and pivoting
+
+Done. See decision 49.
 
 ```text
 Build phase 5: adapters for crt.sh, Cert Spotter (fallback for crt.sh), RIPEstat, Shodan InternetDB and the Wayback Machine CDX. Label InternetDB results "last observed". Make every domain, IP, ASN and certificate clickable, with a breadcrumb trail, and add a copy button to every indicator and the right-hand detail drawer. Watch CPU time on large certificate lists: limit rows on the server and sort in the browser. Read each source's documentation first, test each one live, then stop.

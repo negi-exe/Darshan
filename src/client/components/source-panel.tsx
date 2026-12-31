@@ -4,11 +4,24 @@ import type { Indicator } from "../../shared/indicator";
 import type { Finding, LookupResponse, SourceInfo } from "../../shared/lookup";
 import { ApiError } from "../lib/api";
 import { lookupQuery } from "../lib/queries";
+import { DetailDrawer } from "./detail-drawer";
+import { CopyButton, Value } from "./pivot-link";
 import { StatusLabel } from "./status";
 import { describeAge, Time } from "./time";
 
-export function SourcePanel({ source, indicator }: { source: SourceInfo; indicator: Indicator }) {
-  const [asked, setAsked] = useState(!source.manualOnly);
+/** True once the main source gave a fresh answer, so its stand-in can rest. */
+export const answered = (data: LookupResponse | undefined) => data !== undefined && "findings" in data && !data.stale;
+
+/** `main` is the source this one stands in for, when that one is in use. */
+export function SourcePanel({ source, indicator, main }: { source: SourceInfo; indicator: Indicator; main?: SourceInfo | undefined }) {
+  // Reads the main source's own request. It never starts one.
+  const mainLookup = useQuery({ ...lookupQuery(main?.id ?? source.id, indicator), enabled: false });
+  const [chosen, setAsked] = useState(false);
+  const mainFailed = mainLookup.isError || (mainLookup.data !== undefined && !answered(mainLookup.data));
+  const [needed, setNeeded] = useState(false);
+  // Stays asked while the main source is being tried again.
+  if (main && mainFailed && !mainLookup.isFetching && !needed) setNeeded(true);
+  const asked = chosen || (main ? needed : !source.manualOnly);
   const lookup = useQuery({ ...lookupQuery(source.id, indicator), enabled: asked });
   const heading = useId();
   const retry = () => void lookup.refetch();
@@ -19,18 +32,18 @@ export function SourcePanel({ source, indicator }: { source: SourceInfo; indicat
         <h2 id={heading} className="font-semibold">
           {source.name}
         </h2>
-        <div role="status">{asked ? <PanelStatus loading={lookup.isFetching} data={lookup.data} error={lookup.error} /> : <StatusLabel tone="neutral">Not asked</StatusLabel>}</div>
+        <div role="status">{asked ? <PanelStatus loading={lookup.isFetching} data={lookup.data} error={lookup.error} /> : main && !answered(mainLookup.data) ? <span className="text-muted">Standing by</span> : <StatusLabel tone="neutral">Not asked</StatusLabel>}</div>
       </header>
       {!asked ? (
         <Message action={<ActionButton onClick={() => { setAsked(true); }}>Ask {source.name}</ActionButton>}>
-          This source allows few lookups, so it only runs when you ask.
+          {!main ? "This source allows few lookups, so it only runs when you ask." : answered(mainLookup.data) ? `${main.name} answered, so this stand-in was not needed. It allows few lookups.` : `This will be asked if ${main.name} does not answer.`}
         </Message>
       ) : lookup.isFetching ? (
         <Skeleton />
       ) : lookup.error ? (
         <RequestProblem error={lookup.error} onRetry={retry} />
       ) : lookup.data ? (
-        <PanelBody data={lookup.data} source={source} onRetry={retry} />
+        <PanelBody data={lookup.data} source={source} indicator={indicator} onRetry={retry} />
       ) : null}
     </section>
   );
@@ -55,7 +68,7 @@ function PanelStatus({ loading, data, error }: { loading: boolean; data: LookupR
   }
 }
 
-function PanelBody({ data, source, onRetry }: { data: LookupResponse; source: SourceInfo; onRetry: () => void }) {
+function PanelBody({ data, source, indicator, onRetry }: { data: LookupResponse; source: SourceInfo; indicator: Indicator; onRetry: () => void }) {
   if (!("findings" in data)) {
     if (data.status === "not_configured") return <Message>{data.message}</Message>;
     return (
@@ -90,7 +103,7 @@ function PanelBody({ data, source, onRetry }: { data: LookupResponse; source: So
         </p>
       ))}
       {data.findings.length > 0 ? (
-        <Findings findings={data.findings} linksOpen={source.linksOpen} />
+        <Findings findings={data.findings} source={source} indicator={indicator} />
       ) : (
         <p className="max-w-prose px-4 py-3">The source answered and has nothing on this. That does not mean it is safe.</p>
       )}
@@ -102,34 +115,47 @@ function PanelBody({ data, source, onRetry }: { data: LookupResponse; source: So
   );
 }
 
-function Findings({ findings, linksOpen }: { findings: Finding[]; linksOpen: boolean }) {
+const FIRST = 12;
+
+function Findings({ findings, source, indicator }: { findings: Finding[]; source: SourceInfo; indicator: Indicator }) {
+  const [all, setAll] = useState(false);
+  const [filter, setFilter] = useState("");
+  const [open, setOpen] = useState<Finding>();
+  const words = filter.trim().toLowerCase();
+  const matching = words ? findings.filter(({ title, value }) => `${title} ${value}`.toLowerCase().includes(words)) : findings;
+  // One hidden finding is not worth a button.
+  const shown = all || matching.length <= FIRST + 1 ? matching : matching.slice(0, FIRST);
   return (
-    <ul>
-      {findings.map((finding, index) => (
-        <li key={index} className="grid gap-x-6 gap-y-0.5 border-line px-4 py-2 not-first:border-t sm:grid-cols-[11rem_minmax(0,1fr)]">
-          <span className="text-sm text-muted sm:pt-px">{finding.title}</span>
-          <div className="min-w-0">
-            <span className="font-mono text-[0.875em] wrap-anywhere">{finding.value}</span>
-            <details className="text-sm">
-              <summary className="w-fit cursor-pointer text-accent hover:underline">
-                Source<span className="sr-only"> of {finding.title} {finding.value}</span>
-              </summary>
-              <p className="mt-1 wrap-anywhere">
-                {finding.sourceName}, <Time iso={finding.retrievedAt} />
-                <br />
-                <span className="font-mono">
-                  {linksOpen ? <SourceLink href={finding.sourceUrl}>{finding.sourceUrl}</SourceLink> : finding.sourceUrl}
-                </span>
-                {linksOpen ? null : " (for programs, does not open in a browser)"}
-              </p>
-              <pre tabIndex={0} aria-label="Raw value" className="mt-1.5 max-h-72 overflow-auto border border-line bg-page p-2 font-mono text-xs">
-                {JSON.stringify(finding.raw, null, 2)}
-              </pre>
-            </details>
-          </div>
-        </li>
-      ))}
-    </ul>
+    <>
+      {findings.length > FIRST + 1 ? (
+        <div className="flex flex-wrap items-center gap-3 px-4 pt-3 pb-1 text-sm">
+          <label className="flex items-center gap-2">
+            Filter<span className="sr-only"> {source.name} findings</span>
+            <input type="text" value={filter} onChange={(event) => { setFilter(event.target.value); }} maxLength={100} autoComplete="off" spellCheck={false} className="min-h-8 w-44 border border-muted bg-page px-2" />
+          </label>
+          <span aria-live="polite" className="text-muted">{words ? `${matching.length} of ${findings.length} match` : ""}</span>
+        </div>
+      ) : null}
+      <ul>
+        {shown.map((finding, index) => (
+          <li key={index} className="grid gap-x-6 gap-y-0.5 border-line px-4 py-2 not-first:border-t sm:grid-cols-[11rem_minmax(0,1fr)_auto]">
+            <span className="text-sm text-muted sm:pt-px">{finding.title}</span>
+            <span className="min-w-0 font-mono text-[0.875em] wrap-anywhere"><Value value={finding.value} sourceId={source.id} current={indicator} /></span>
+            <span className="flex gap-3">
+              <CopyButton text={finding.value} label={`${finding.title} ${finding.value.slice(0, 80)}`} />
+              <button type="button" aria-haspopup="dialog" onClick={() => { setOpen(finding); }} className="min-h-6 text-sm text-accent hover:underline">
+                Details<span className="sr-only"> of {finding.title} {finding.value.slice(0, 80)}</span>
+              </button>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {words && matching.length === 0 ? <p className="px-4 py-3">No finding here has those letters.</p> : null}
+      {shown.length < matching.length || (all && matching.length > FIRST + 1) ? (
+        <div className="border-t border-line px-4 py-2.5"><ActionButton onClick={() => { setAll(!all); }}>{all ? "Show fewer" : `Show all ${matching.length}`}</ActionButton></div>
+      ) : null}
+      {open ? <DetailDrawer finding={open} value={<Value value={open.value} sourceId={source.id} current={indicator} />} linksOpen={source.linksOpen} onClose={() => { setOpen(undefined); }} /> : null}
+    </>
   );
 }
 

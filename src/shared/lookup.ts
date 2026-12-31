@@ -56,6 +56,8 @@ export const sourceListSchema = z.object({
       accepts: z.array(z.enum(INDICATOR_TYPES)),
       configured: z.boolean(),
       manualOnly: z.boolean(),
+      /** The source this one stands in for. */
+      fallbackFor: z.string().optional(),
       termsUrl: z.string(),
       /** False when the source's addresses only answer programs, not browsers. */
       linksOpen: z.boolean(),

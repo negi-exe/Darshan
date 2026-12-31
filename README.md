@@ -2,7 +2,7 @@
 
 A passive OSINT workbench for one analyst. It runs on one Cloudflare Worker with a D1 database. Only the owner can sign in, with GitHub, and people the owner gives a guest pass.
 
-**Built so far (phases 1 to 4):** GitHub sign-in, a live world map with AI briefings, a monitor with 20 live panels, price charts and comparison, weather, country pages, a watchlist, and lookups in five sources: DNS, RDAP registrations, NVD and EPSS for CVEs, and GLEIF for companies. No cases, graph or reports yet. [SOURCES.md](SOURCES.md) has each source's terms and limits.
+**Built so far (phases 1 to 5):** GitHub sign-in, a live world map with AI briefings, a monitor with 20 live panels, price charts and comparison, weather, country pages, a watchlist, and lookups in ten sources: DNS, RDAP registrations, certificates (crt.sh, with Cert Spotter as its stand-in), routing (RIPEstat), open ports (Shodan InternetDB), saved pages (Wayback Machine), NVD and EPSS for CVEs, and GLEIF for companies. No cases, graph or reports yet. [SOURCES.md](SOURCES.md) has each source's terms and limits.
 
 Every page has a command line. Press `/`, type a code or symbol and press Enter: `MON` opens the monitor, `MKT` the markets, `NVDA` or `BTC` a price chart, and `HELP` the full list. A subject and a view work in either order: `JAPAN DES` is the country page, `WETR ROTTERDAM` a forecast, `SPY QQQ BTC COMP` a comparison, `SUDAN MAP` the map. Domains and other indicators are looked up. Fund and share prices are for tokens that follow them, not exchange prices.
 

@@ -48,6 +48,7 @@ Read before planning work:
 - `src/client/find/suggest.ts` turns typed text into suggestions and decides what Enter does. `find/match.ts` searches the live data.
 - `src/client/map/wars.ts` lists the wars and reads Wikipedia's maps; `map/fronts.ts` estimates the front lines. `src/client/intro/` is the opening eye and `components/eye-logo.tsx` the one that follows the cursor.
 - `src/client/map/layers.ts` defines the map layers. `public/map/sites.json` comes from `npm run map:sites`; do not edit it by hand.
+- `src/client/lib/pivots.ts` finds the indicators inside a finding and keeps the trail. `components/pivot-link.tsx` and `detail-drawer.tsx` show them.
 - `src/shared/indicator.ts` recognises what was typed. The browser and the Worker both use it.
 - `src/shared/api.ts` holds the Zod schemas used by both sides. The client checks every response with them.
 - `src/client/lib/api.ts` is the only place the client calls `fetch`.

@@ -5,7 +5,7 @@ State on 2026-12-31, after phase 4 (the terminal), the smart search, the war map
 ## Start here
 
 1. Clone the repository, open a terminal in its folder and run `claude`. It reads `CLAUDE.md` by itself.
-2. Paste the phase 5 prompt from `docs/PHASES.md`, then one phase prompt at a time.
+2. Paste the phase 6 prompt from `docs/PHASES.md`, then one phase prompt at a time.
 
 Running Claude Code on your own computer suits this project best: it can sign in to Cloudflare through your browser and reach the data sources. In a Claude Code cloud session, network access is limited by default, so live tests of the sources need their hostnames allowed first.
 
@@ -15,7 +15,7 @@ Before `npm run dev`, copy `.dev.vars.example` to `.dev.vars` and set `DEV_USER_
 
 - **Worker:** GitHub sign-in with state and PKCE; a session check on every page, file and API route; refuses everything when a setting is missing; admits only `GITHUB_OWNER_ID`. Security headers, same-origin rule for writes, `/api/session`, `/api/system`, `/api/sign-out`.
 - **Database:** `0001_cases`, `0002_lookups`, `0003_watchlist`, `0004_case_integrity`, `0005_github_sign_in`, `0006_source_limits`, `0007_alerts_and_headlines`, `0008_guest_passes`. The case and watchlist tables are tested but unused.
-- **Lookups:** indicator detection, `/api/sources`, `/api/lookup/:source`, the adapter framework, and the DNS, RDAP, EPSS, NVD and GLEIF adapters. A daily clean-up at 08:17 UTC.
+- **Lookups:** indicator detection, `/api/sources`, `/api/lookup/:source`, the adapter framework, and the DNS, RDAP, EPSS, NVD, GLEIF, crt.sh, Cert Spotter, RIPEstat, Shodan InternetDB and Wayback Machine adapters. Results have links to other indicators (`lib/pivots.ts`), a trail, copy buttons and a detail drawer. A daily clean-up at 08:17 UTC.
 - **Terminal:** command line, clocks and price strip on every page; `/monitor`, `/markets`, `/panel/:code`, `/chart/:symbol`, `/compare` and `/help`. 20 panels, 50 instruments. Commands with a subject, such as `JAPAN DES`.
 - **Weather:** `/weather`, city table, and radar, temperature and clouds on the map.
 - **Countries:** `/country/:code`. **Watchlist:** `/watchlist`, in the browser only.
@@ -29,7 +29,7 @@ Before `npm run dev`, copy `.dev.vars.example` to `.dev.vars` and set `DEV_USER_
 - **War maps:** 14 wars, towns by side, estimated fronts, a Wars tab, satellite and city lights backgrounds, night shading.
 - **Map:** 19 layers, news headlines and AI briefings. `/api/map/:feed` and `/api/briefing`. MapLibre loads only on the map page (about 280 KB compressed).
 - **Client:** shell, results page with one panel per source, sign-out, themes, System status page, not-found page, and error handling that covers an ended session.
-- **Tooling:** 562 Vitest tests, 134 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
+- **Tooling:** 592 Vitest tests, 138 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
 
 ## Checked on the live site
 
@@ -50,8 +50,12 @@ The heat, displaced, EPSS and NASA picture sources did too. Wikipedia's maps wer
 
 The Buzz page's eight lists loaded the same way on 2026-12-31.
 
+Phase 5: crt.sh, Cert Spotter, RIPEstat (addresses and networks) and Shodan InternetDB answered the same way on 2026-12-31.
+
 ## What has not been tested
 
+- **The Wayback Machine with a real answer.** It refused every connection from the build container. The code follows its documentation. It may refuse Cloudflare too; the panel then says unavailable and links to the Archive.
+- **crt.sh, Cert Spotter and RIPEstat from Cloudflare's shared addresses,** and the CPU time of large certificate lists there.
 - **The "is it a person" check on the Buzz page with real answers.** Wikipedia limits the build container's address, so it is tested with made-up answers. In your browser, a famous person in "In several places at once" should have no archive or alert link. If one does, note the name.
 - **The Buzz sources from Cloudflare's shared addresses.** Google, Wikimedia and CoinGecko are the likeliest to refuse. The panel would say so.
 - **Forecasts and city weather with real data.** Open-Meteo refused the build container's shared address all day. The code follows its documentation and is tested with made-up answers of that shape. Open `/weather` after deploying; if it says unavailable, note the message.

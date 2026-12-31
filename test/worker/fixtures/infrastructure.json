@@ -1,0 +1,581 @@
+{
+ "note": "Captured 2026-12-31 and shortened. Wayback follows its documentation, because it refused the connection.",
+ "crtsh": [
+  {
+   "issuer_ca_id": 432477,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR2",
+   "common_name": "dyn.manpages.debian.org",
+   "name_value": "dyn.manpages.debian.org",
+   "id": 30066389366,
+   "not_before": "2026-10-11T01:14:08",
+   "not_after": "2027-01-09T01:14:07",
+   "serial_number": "06b60068e59c104428b79a0d7d1fb139b181",
+   "result_count": 2
+  },
+  {
+   "issuer_ca_id": 432476,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR1",
+   "common_name": "l10n.debian.org",
+   "name_value": "l10n.debian.org",
+   "id": 29999442040,
+   "not_before": "2026-10-11T01:09:07",
+   "not_after": "2027-01-09T01:09:06",
+   "serial_number": "05e0b768a3cd945366f0220e3d29c59438fc",
+   "result_count": 2
+  },
+  {
+   "issuer_ca_id": 432476,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR1",
+   "common_name": "mailly.debian.org",
+   "name_value": "mailly.debian.org",
+   "id": 29958729492,
+   "not_before": "2026-10-10T01:02:33",
+   "not_after": "2027-01-08T01:02:32",
+   "serial_number": "062bfa0ba894f86dce89c68666e2a34e3a28",
+   "result_count": 2
+  },
+  {
+   "issuer_ca_id": 432476,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR1",
+   "common_name": "dsa.debian.org",
+   "name_value": "dsa.debian.org",
+   "id": 29958594764,
+   "not_before": "2026-10-10T00:57:31",
+   "not_after": "2027-01-08T00:57:30",
+   "serial_number": "06d53696e2936de91e90e0ee7f46e78cf47c",
+   "result_count": 2
+  },
+  {
+   "issuer_ca_id": 432477,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR2",
+   "common_name": "mon.debian.org",
+   "name_value": "mon.debian.org",
+   "id": 29985967460,
+   "not_before": "2026-10-09T00:23:24",
+   "not_after": "2027-01-07T00:23:23",
+   "serial_number": "0608f871194041ebb9884edba9d3c37a9987",
+   "result_count": 2
+  },
+  {
+   "issuer_ca_id": 431054,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YE2",
+   "common_name": "grafana.debian.org",
+   "name_value": "grafana.debian.org",
+   "id": 29735402213,
+   "not_before": "2026-10-04T10:51:09",
+   "not_after": "2027-01-02T10:51:08",
+   "serial_number": "06c216307793ec9c4b9cf272dc87162347b8",
+   "result_count": 2
+  },
+  {
+   "issuer_ca_id": 432477,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR2",
+   "common_name": "security-cdn1.debian.org",
+   "name_value": "security-cdn1.debian.org\nsecurity-cdn.debian.org\nsecurity.debian.org\nsecurity.eu.debian.org\nsecurity.ipv6.debian.org\nsecurity.na.debian.org\nsecurity.us.debian.org",
+   "id": 29741854304,
+   "not_before": "2026-10-04T00:38:34",
+   "not_after": "2027-01-02T00:38:33",
+   "serial_number": "0681268ab93ee720599b53a5ee58788c6634",
+   "result_count": 8
+  },
+  {
+   "issuer_ca_id": 432477,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR2",
+   "common_name": "syncproxy4.eu.debian.org",
+   "name_value": "syncproxy4.eu.debian.org",
+   "id": 29616122817,
+   "not_before": "2026-10-03T00:14:48",
+   "not_after": "2027-01-01T00:14:47",
+   "serial_number": "06db280e6f6e168ccce0c442a7f5533e6aac",
+   "result_count": 2
+  },
+  {
+   "issuer_ca_id": 432477,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR2",
+   "common_name": "metadata-backend.security.debian.org",
+   "name_value": "metadata-backend.security.debian.org",
+   "id": 29653173883,
+   "not_before": "2026-10-03T00:13:54",
+   "not_after": "2027-01-01T00:13:53",
+   "serial_number": "05907ff494e269734ac2eacf8f77c571d68e",
+   "result_count": 2
+  },
+  {
+   "issuer_ca_id": 432477,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR2",
+   "common_name": "packages-fastly.debian.org",
+   "name_value": "packages.debian.org\npackages-fastly.debian.org",
+   "id": 29616174062,
+   "not_before": "2026-10-03T00:12:45",
+   "not_after": "2027-01-01T00:12:44",
+   "serial_number": "052854750a45f9f57b4038376f8048c62b94",
+   "result_count": 3
+  },
+  {
+   "issuer_ca_id": 432477,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR2",
+   "common_name": "micronews.debian.org",
+   "name_value": "micronews.debian.org",
+   "id": 29652840947,
+   "not_before": "2026-10-03T00:10:42",
+   "not_after": "2027-01-01T00:10:41",
+   "serial_number": "05c094dbf8eb59454cb8a06d447248411c7c",
+   "result_count": 2
+  },
+  {
+   "issuer_ca_id": 432477,
+   "issuer_name": "C=US, O=Let's Encrypt, CN=YR2",
+   "common_name": "cdn-fastly.deb.debian.org",
+   "name_value": "cdn-fastly.deb.debian.org\ncdn-fastly-v6.deb.debian.org\ndeb.debian.org\nftp.debian.org\nftp.ipv6.debian.org\nhttpredir.debian.org",
+   "id": 29619615316,
+   "not_before": "2026-10-03T00:08:57",
+   "not_after": "2027-01-01T00:08:56",
+   "serial_number": "06a3f100895ac80a67c4aebf13a2eac526d9",
+   "result_count": 7
+  }
+ ],
+ "certspotter": [
+  {
+   "id": "17552039899",
+   "tbs_sha256": "ed2ee13a94e707ad0103f0cf132a07ec602bfa55fdf0688b39709520b8d0dfd5",
+   "cert_sha256": "b0d2617f6e184f491432f058a43412086d3c795e79b6a3dce36db248ccd1fe55",
+   "dns_names": [
+    "cdn-fastly-v6.deb.debian.org",
+    "cdn-fastly.deb.debian.org",
+    "deb.debian.org",
+    "ftp.debian.org",
+    "ftp.ipv6.debian.org",
+    "httpredir.debian.org"
+   ],
+   "pubkey_sha256": "26cfa8ee7a8748153c13891414360936218f2f0e2dc7982ef2e5fbb2c1407e6d",
+   "issuer": {
+    "friendly_name": "Let's Encrypt",
+    "pubkey_sha256": "9d637b3d27a9e570d07607b9ccadb80a70915c7af72afce12841b1b1da825fd1",
+    "name": "C=US, O=Let's Encrypt, CN=YR2"
+   },
+   "not_before": "2026-10-03T00:08:57Z",
+   "not_after": "2027-01-01T00:08:56Z",
+   "ca": false,
+   "server_auth": true,
+   "revoked": false
+  },
+  {
+   "id": "17552062998",
+   "tbs_sha256": "df3bfcd49a0fe8a0d1ad3a72d96987bbf249bd4247ff9d2e29722d04f0ac244a",
+   "cert_sha256": "00a8732047b8c41fdf0331724b88bb093a4c8981c623cef7c3e8ad8d94c1326a",
+   "dns_names": [
+    "micronews.debian.org"
+   ],
+   "pubkey_sha256": "f884b349d21531728faa82771fc4e8819a0dfa7cb21cd02b0c8b2e120d0f2254",
+   "issuer": {
+    "friendly_name": "Let's Encrypt",
+    "pubkey_sha256": "9d637b3d27a9e570d07607b9ccadb80a70915c7af72afce12841b1b1da825fd1",
+    "name": "C=US, O=Let's Encrypt, CN=YR2"
+   },
+   "not_before": "2026-10-03T00:10:42Z",
+   "not_after": "2027-01-01T00:10:41Z",
+   "ca": false,
+   "server_auth": true,
+   "revoked": false
+  },
+  {
+   "id": "17552088160",
+   "tbs_sha256": "78358bd7904d22424fed7cf98ef58b88eb06eb98dad2c3590737d3bf59e7fc2f",
+   "cert_sha256": "455e2d904f907bfbb131c192505d5ff27f1763713a4f79d162eac0e6c0ee164d",
+   "dns_names": [
+    "packages-fastly.debian.org",
+    "packages.debian.org"
+   ],
+   "pubkey_sha256": "351f91c366665cc2cb117b18db2ca46887066af99452d1005697f189a379e0aa",
+   "issuer": {
+    "friendly_name": "Let's Encrypt",
+    "pubkey_sha256": "9d637b3d27a9e570d07607b9ccadb80a70915c7af72afce12841b1b1da825fd1",
+    "name": "C=US, O=Let's Encrypt, CN=YR2"
+   },
+   "not_before": "2026-10-03T00:12:45Z",
+   "not_after": "2027-01-01T00:12:44Z",
+   "ca": false,
+   "server_auth": true,
+   "revoked": false
+  }
+ ],
+ "internetdb": {
+  "cpes": [
+   "cpe:/a:apache:http_server:2.4.7",
+   "cpe:/a:ntp:ntp:3",
+   "cpe:/a:openbsd:openssh:6.6.1p1",
+   "cpe:/o:canonical:ubuntu_linux"
+  ],
+  "hostnames": [
+   "scanme.nmap.org"
+  ],
+  "ip": "45.33.32.156",
+  "ports": [
+   22,
+   80,
+   123,
+   31337
+  ],
+  "tags": [
+   "self-signed",
+   "cloud"
+  ],
+  "vulns": [
+   "CVE-2016-5387",
+   "CVE-2022-29404",
+   "CVE-2021-26691",
+   "CVE-2009-2299",
+   "CVE-2017-9788"
+  ]
+ },
+ "internetdbNone": {
+  "detail": "No information available"
+ },
+ "ripestat": {
+  "network-info": {
+   "status": "ok",
+   "messages": [],
+   "data": {
+    "asns": [
+     "3333"
+    ],
+    "prefix": "193.0.0.0/21"
+   }
+  },
+  "network-info none": {
+   "status": "ok",
+   "messages": [],
+   "data": {
+    "asns": [],
+    "prefix": ""
+   }
+  },
+  "reverse-dns-ip": {
+   "status": "ok",
+   "messages": [],
+   "data": {
+    "query_time": "2026-12-31T21:57:00",
+    "resource": "193.0.6.139",
+    "result": [
+     "www.ripe.net"
+    ],
+    "error": ""
+   }
+  },
+  "as-overview": {
+   "status": "ok",
+   "messages": [],
+   "data": {
+    "type": "as",
+    "resource": "3333",
+    "block": {
+     "resource": "3154-3353",
+     "desc": "Assigned by RIPE NCC",
+     "name": "IANA 16-bit Autonomous System (AS) Numbers Registry"
+    },
+    "holder": "RIPE-NCC-AS Reseaux IP Europeens Network Coordination Centre (RIPE NCC)",
+    "announced": true,
+    "query_starttime": "2026-12-31T16:00:00",
+    "query_endtime": "2026-12-31T16:00:00"
+   }
+  },
+  "announced-prefixes": {
+   "status": "ok",
+   "messages": [
+    [
+     "info",
+     "Results exclude routes with very low visibility (less than 10 RIS full-feed peers seeing)."
+    ]
+   ],
+   "data": {
+    "prefixes": [
+     {
+      "prefix": "2a13:27c0::/44",
+      "timelines": [
+       {
+        "starttime": "2026-12-17T16:00:00",
+        "endtime": "2026-12-31T16:00:00"
+       }
+      ]
+     },
+     {
+      "prefix": "193.0.12.0/23",
+      "timelines": [
+       {
+        "starttime": "2026-12-17T16:00:00",
+        "endtime": "2026-12-31T16:00:00"
+       }
+      ]
+     },
+     {
+      "prefix": "193.0.0.0/21",
+      "timelines": [
+       {
+        "starttime": "2026-12-17T16:00:00",
+        "endtime": "2026-12-31T16:00:00"
+       }
+      ]
+     },
+     {
+      "prefix": "2001:67c:2e8::/48",
+      "timelines": [
+       {
+        "starttime": "2026-12-17T16:00:00",
+        "endtime": "2026-12-31T16:00:00"
+       }
+      ]
+     },
+     {
+      "prefix": "193.0.10.0/23",
+      "timelines": [
+       {
+        "starttime": "2026-12-17T16:00:00",
+        "endtime": "2026-12-31T16:00:00"
+       }
+      ]
+     },
+     {
+      "prefix": "193.0.22.0/23",
+      "timelines": [
+       {
+        "starttime": "2026-12-17T16:00:00",
+        "endtime": "2026-12-31T16:00:00"
+       }
+      ]
+     },
+     {
+      "prefix": "193.0.18.0/23",
+      "timelines": [
+       {
+        "starttime": "2026-12-17T16:00:00",
+        "endtime": "2026-12-31T16:00:00"
+       }
+      ]
+     },
+     {
+      "prefix": "193.0.20.0/23",
+      "timelines": [
+       {
+        "starttime": "2026-12-17T16:00:00",
+        "endtime": "2026-12-31T16:00:00"
+       }
+      ]
+     }
+    ],
+    "query_starttime": "2026-12-17T16:00:00",
+    "query_endtime": "2026-12-31T16:00:00",
+    "resource": "3333",
+    "latest_time": "2026-12-31T16:00:00",
+    "earliest_time": "2000-08-01T00:00:00"
+   }
+  },
+  "asn-neighbours": {
+   "status": "ok",
+   "messages": [
+    [
+     "info",
+     "Query time has been set to the latest available time (2026-12-31 00:00 UTC)"
+    ]
+   ],
+   "data": {
+    "resource": "3333",
+    "query_starttime": "2026-12-31T00:00:00",
+    "query_endtime": "2026-12-31T00:00:00",
+    "latest_time": "2026-12-31T00:00:00",
+    "earliest_time": "2019-11-23T00:00:00",
+    "neighbour_counts": {
+     "left": 43,
+     "right": 2,
+     "unique": 914,
+     "uncertain": 870
+    },
+    "neighbours": [
+     {
+      "asn": 1103,
+      "type": "left",
+      "power": 16400,
+      "v4_peers": 86181,
+      "v6_peers": 9056
+     },
+     {
+      "asn": 1136,
+      "type": "left",
+      "power": 4599,
+      "v4_peers": 39384,
+      "v6_peers": 5375
+     },
+     {
+      "asn": 1273,
+      "type": "left",
+      "power": 8090,
+      "v4_peers": 77520,
+      "v6_peers": 26858
+     },
+     {
+      "asn": 12859,
+      "type": "left",
+      "power": 2877,
+      "v4_peers": 19013,
+      "v6_peers": 5498
+     },
+     {
+      "asn": 137409,
+      "type": "left",
+      "power": 1348,
+      "v4_peers": 5089,
+      "v6_peers": 2197
+     },
+     {
+      "asn": 15576,
+      "type": "left",
+      "power": 49,
+      "v4_peers": 164,
+      "v6_peers": 43
+     },
+     {
+      "asn": 15802,
+      "type": "left",
+      "power": 55,
+      "v4_peers": 334,
+      "v6_peers": 248
+     },
+     {
+      "asn": 15958,
+      "type": "left",
+      "power": 3,
+      "v4_peers": 10,
+      "v6_peers": 1
+     },
+     {
+      "asn": 1764,
+      "type": "left",
+      "power": 4,
+      "v4_peers": 72,
+      "v6_peers": 16
+     },
+     {
+      "asn": 20485,
+      "type": "left",
+      "power": 1213,
+      "v4_peers": 5560,
+      "v6_peers": 422
+     },
+     {
+      "asn": 205103,
+      "type": "left",
+      "power": 70,
+      "v4_peers": 282,
+      "v6_peers": 23
+     },
+     {
+      "asn": 20764,
+      "type": "left",
+      "power": 1294,
+      "v4_peers": 7464,
+      "v6_peers": 1119
+     },
+     {
+      "asn": 209022,
+      "type": "left",
+      "power": 13,
+      "v4_peers": 0,
+      "v6_peers": 34
+     },
+     {
+      "asn": 209090,
+      "type": "left",
+      "power": 6,
+      "v4_peers": 11,
+      "v6_peers": 7
+     },
+     {
+      "asn": 24961,
+      "type": "left",
+      "power": 253,
+      "v4_peers": 338,
+      "v6_peers": 392
+     },
+     {
+      "asn": 25091,
+      "type": "left",
+      "power": 102,
+      "v4_peers": 294,
+      "v6_peers": 79
+     },
+     {
+      "asn": 262761,
+      "type": "left",
+      "power": 1,
+      "v4_peers": 6,
+      "v6_peers": 0
+     },
+     {
+      "asn": 29632,
+      "type": "left",
+      "power": 17,
+      "v4_peers": 74,
+      "v6_peers": 14
+     },
+     {
+      "asn": 12654,
+      "type": "right",
+      "power": 3,
+      "v4_peers": 2,
+      "v6_peers": 8
+     },
+     {
+      "asn": 2121,
+      "type": "right",
+      "power": 406,
+      "v4_peers": 335,
+      "v6_peers": 345
+     },
+     {
+      "asn": 1140,
+      "type": "uncertain",
+      "power": 2,
+      "v4_peers": 7,
+      "v6_peers": 3
+     },
+     {
+      "asn": 1257,
+      "type": "uncertain",
+      "power": 2,
+      "v4_peers": 7,
+      "v6_peers": 3
+     }
+    ]
+   }
+  }
+ },
+ "wayback": [
+  [
+   "timestamp",
+   "original",
+   "mimetype",
+   "statuscode",
+   "digest"
+  ],
+  [
+   "19970126045828",
+   "http://www.archive.org:80/",
+   "text/html",
+   "200",
+   "B8SV6RQZ6TPAMZGPJ3QTLYTVMCZ6NMN5"
+  ],
+  [
+   "19980109140106",
+   "http://archive.org:80/",
+   "text/html",
+   "200",
+   "4DWNB7JYFHDXGQGJ2MKF9QEYMJ6CEEFM"
+  ],
+  [
+   "20020120142510",
+   "http://www.archive.org:80/",
+   "warc/revisit",
+   "-",
+   "DWMBBSLGRKSNKOOP3JLX5AZQYB9FVFYU"
+  ]
+ ]
+}

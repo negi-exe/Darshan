@@ -47,7 +47,7 @@ export async function runLookup(
 
 async function ask(adapter: SourceAdapter, input: Indicator, env: Env): Promise<SourceResult> {
   try {
-    return await adapter.lookup(input, { client: createClient(adapter.hosts, limitStore(env.DB)), now: () => new Date() });
+    return await adapter.lookup(input, { client: createClient(adapter.hosts, limitStore(env.DB), { timeoutMs: adapter.timeoutMs }), now: () => new Date() });
   } catch (error) {
     if (error instanceof SourceError) return error.failure;
     // Only the type: the message can quote the source or the search.
