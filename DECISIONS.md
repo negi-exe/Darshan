@@ -191,3 +191,28 @@ The owner has Mistral's Student plan, which includes a monthly API allowance. Th
 - When Cloudflare answers in Mistral's place, the page says why, so a wrong key does not go unnoticed.
 
 `ai.ts` makes this one request itself instead of using `sources/http.ts`, which is for reading public data without credentials.
+
+## 33. An eye opens the site
+
+The owner asked for it. It shows once per tab, a second press skips it, and people who ask for less motion go straight in. The site loads behind it, so it costs no time. The picture is drawn by code, 96 by 64 pixels, with no image file. It is decoration, so its colors do not come from the tokens.
+
+## 34. War fronts come from Wikipedia and are estimates (2026-12-31)
+
+The two best-known front line maps do not allow this use (see "Looked at and not used" in `SOURCES.md`), and neither do copies of them. Wikipedia's editors list who holds each town in 14 wars, under CC BY-SA.
+
+- **The browser asks Wikipedia directly.** Wikipedia allows a server far fewer requests unless it gives contact details, which would publish the owner's. The page titles are fixed, no referrer is sent, and nothing typed is included. Wikipedia does see the owner's IP address.
+- **Lines and areas are worked out by Darshan.** Each spot within 32 km of a listed town goes to its nearest town; where opposing sides meet, a line is drawn. The layer says it is an estimate. Israel, Palestine and Lebanon get no lines, because control there is mixed.
+- **Allies share a side** when deciding where lines go. This simplifies some wars, above all Myanmar's.
+- Towns keep Wikipedia's colors so the two maps can be compared. The Wars tab has the names and the date of the last edit, and marks maps older than 90 days as old.
+
+## 35. More map data, and what it does not claim
+
+- **Heat** is not proof of an attack. Most fires in the Sahel are farm fires, so only heat near recorded fighting is shown.
+- **City lights are from 2016.** NASA's daily night pictures are mostly clouds and moonlight at this scale.
+- **Night shading** is calculated from the time, with no source.
+- The security policy now also lets the browser reach `en.wikipedia.org` and `gibs.earthdata.nasa.gov`, and nothing else new.
+- **EPSS** moved forward from phase 6. It is an estimate about attacks, not a score for the owner's risk.
+
+## 36. Charteris, the planned voice assistant
+
+Not built. It could use what exists: the command codes, `/find#` links, `/api/lookup/:source` and `/api/briefing`. All of them need the owner's signed-in browser session, so an assistant running elsewhere needs its own way to sign in. That is a security decision for the owner.

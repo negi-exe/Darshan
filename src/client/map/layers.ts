@@ -1,9 +1,10 @@
 import { queryOptions } from "@tanstack/react-query";
 import { recentSlices, type FeedId } from "../../shared/map";
-import { apiFeed, ApiError, ownFile } from "../lib/api";
+import { apiFeed, ApiError, ownFile, wikipediaPages } from "../lib/api";
 import * as parse from "./parse";
 import type { MapItem, Parsed } from "./parse";
 import { readFeed, type FeedFile } from "./read";
+import { parseWars, WAR_PAGES, type WarState } from "./wars";
 
 export const RANGES = { "24h": "24 hours", "7d": "7 days", "30d": "30 days" } as const;
 export type Range = keyof typeof RANGES;
@@ -14,13 +15,17 @@ export interface LayerData {
   items: MapItem[];
   /** Parts that failed or could not be read. The rest is still shown. */
   problems: string[];
+  /** Only for the layer about who holds each town. */
+  wars?: WarState[];
 }
 
 interface Layer {
   label: string;
   /** Tells layers apart. Never a status, and always beside the layer's name. */
   color: string;
-  group: "Events" | "Movement" | "Places";
+  group: "Events" | "War zones" | "Movement" | "Places";
+  /** Drawn only from this zoom level on. */
+  minZoom?: number;
   about: string;
   credit: { text: string; url: string };
   on: boolean;
@@ -90,6 +95,14 @@ export async function loadInternet(_range: Range, signal: AbortSignal): Promise<
   return finish([parse.parseInternet(alerts, places)]);
 }
 
+async function loadWars(_range: Range, signal: AbortSignal): Promise<LayerData> {
+  const { wars, missing, skipped } = parseWars(await readFeed(await wikipediaPages(WAR_PAGES, signal)));
+  return {
+    ...finish([{ items: wars.flatMap(({ items }) => items), skipped }], missing.length > 0 ? [`The map of ${missing.join(", ")} could not be read.`] : []),
+    wars,
+  };
+}
+
 async function loadCameras(_range: Range, signal: AbortSignal): Promise<LayerData> {
   const { good, failed } = await gather(
     [
@@ -143,6 +156,29 @@ export const LAYERS = {
     label: "Internet disruption", color: "#c9ced1", group: "Events", on: true, timed: false, refreshMinutes: 10,
     about: "Countries where a measured internet signal is below normal now. A small drop is often routine.",
     credit: { text: "IODA, Georgia Institute of Technology", url: "https://ioda.inetintel.cc.gatech.edu/" }, load: loadInternet,
+  },
+  control: {
+    label: "Who holds each town", color: "#4a90ff", group: "War zones", on: true, timed: false, refreshMinutes: 360, minZoom: 4.4,
+    about: "Zoom in to a war to see it. Wikipedia editors record who holds each town from news reports. Darshan estimates the shaded areas and front lines from the nearest towns, so they are not exact.",
+    credit: { text: "Wikipedia contributors, CC BY-SA 4.0", url: "https://en.wikipedia.org/wiki/Module:Russo-Ukrainian_war_detailed_map" }, load: loadWars,
+  },
+  heat: {
+    label: "Heat near fighting", color: "#ff7a1a", group: "War zones", on: true, timed: false, refreshMinutes: 60, minZoom: 3.5,
+    about: "Zoom in to see it. Fires a satellite saw in the last 24 hours, where fighting was recorded nearby. In Africa’s dry season most are bush fires.",
+    credit: { text: "NASA FIRMS", url: "https://www.earthdata.nasa.gov/data/tools/firms" },
+    load: async (_range, signal) => {
+      const [heat, conflicts] = await Promise.all([file("heat", signal), file("conflicts", signal)]);
+      return finish([parse.parseHeat(heat, conflicts)]);
+    },
+  },
+  displaced: {
+    label: "People displaced", color: "#e8c7ff", group: "War zones", on: false, timed: false, refreshMinutes: 0,
+    about: "Totals for the country people fled from or within, from the newest year with figures.",
+    credit: { text: "UNHCR Refugee Population Statistics", url: "https://www.unhcr.org/refugee-statistics/" },
+    load: async (_range, signal) => {
+      const [totals, countries, places] = await Promise.all([file("displaced", signal), file("displaced-countries", signal), ownFile("/map/sites.json", signal).then(readFeed)]);
+      return finish([parse.parseDisplaced(totals, countries, places)]);
+    },
   },
   aircraft: {
     label: "Military aircraft", color: "#5cc8ff", group: "Movement", on: true, timed: false, refreshMinutes: 5,

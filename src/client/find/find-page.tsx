@@ -15,7 +15,7 @@ import { exploitedQuery, outbreaksQuery } from "../monitor/panels";
 import { findMatches, mix, type Found } from "./match";
 import { suggest } from "./suggest";
 
-const SEARCHED = LAYER_IDS.filter((id) => layerOf(id).group === "Events" || ["launches", "nuclear", "bases", "spaceports", "waterways"].includes(id));
+const SEARCHED = LAYER_IDS.filter((id) => layerOf(id).group === "Events" || ["control", "displaced", "launches", "nuclear", "bases", "spaceports", "waterways"].includes(id));
 const SHOWN = 100;
 /** What the Worker accepts for one question. */
 const FOR_AI = 60;

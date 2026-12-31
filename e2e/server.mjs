@@ -23,6 +23,9 @@ function sources(request) {
   const url = new URL(request.url);
   if (url.hostname === "earthquake.usgs.gov") return Response.json(feeds.quakes);
   if (url.hostname === "ucdp.uu.se") return new Response(feeds.conflicts);
+  if (url.hostname === "firms.modaps.eosdis.nasa.gov") return new Response("latitude,longitude,acq_date,acq_time,satellite,confidence,frp,daynight\n");
+  if (url.hostname === "api.unhcr.org") return Response.json({ items: [] });
+  if (url.hostname === "api.first.org") return Response.json({ data: [{ cve: url.searchParams.get("cve"), epss: "0.909000000", percentile: "0.998090000", date: "2026-12-30" }] });
   if (url.hostname === "api.adsb.lol") return new Response("slow down", { status: 429, headers: { "retry-after": "600" } });
   if (url.hostname === "tie.digitraffic.fi") return Response.json(feeds.camerasFi);
   if (url.hostname === "api.tfl.gov.uk") return Response.json(feeds.camerasLondon);

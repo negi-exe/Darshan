@@ -87,3 +87,52 @@
 @media (prefers-reduced-motion: no-preference) {
   .changed { animation: changed 900ms ease-out; }
 }
+
+/* The opening screen. Always dark, in both themes. */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.5rem;
+  background: #050708;
+  color: #a8a59d;
+  overflow: hidden;
+}
+.intro button {
+  padding: 1rem;
+}
+.intro button:focus-visible {
+  outline-color: #ffa62b;
+}
+.intro canvas {
+  width: min(80vw, 36rem);
+  height: auto;
+  image-rendering: pixelated;
+}
+.intro p {
+  min-height: 1.5em;
+  font-family: var(--font-mono);
+}
+.intro.opening button,
+.intro.leaving button {
+  outline: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .intro.closed canvas { animation: breathe 3.2s steps(8) infinite; }
+  .intro.leaving { animation: leave 600ms ease-in forwards; }
+  .intro.leaving canvas { animation: enter 600ms ease-in forwards; }
+}
+@keyframes breathe {
+  50% { transform: translateY(-6px); }
+}
+@keyframes leave {
+  60% { opacity: 1; }
+  to { opacity: 0; }
+}
+/* Into the pupil, which is just above the middle. */
+@keyframes enter {
+  to { transform: scale(14); }
+}

@@ -40,6 +40,7 @@ Read before planning work:
 - `src/worker/map/feeds.ts` lists the map's feeds. `routes/map.ts` passes them through unread; `src/client/map/parse.ts` checks and parses them in the browser. `routes/briefing.ts` checks AI answers, and `ai.ts` is the only code that calls Mistral or Workers AI.
 - `src/client/monitor/panels.tsx` defines the terminal's panels, `monitor/data.ts` parses them, `lib/commands.ts` lists the command codes, and `src/shared/markets.ts` the instruments the Worker may ask prices for.
 - `src/client/find/suggest.ts` turns typed text into suggestions and decides what Enter does. `find/match.ts` searches the live data.
+- `src/client/map/wars.ts` lists the wars and reads Wikipedia's maps; `map/fronts.ts` estimates the front lines. `src/client/intro/` is the opening eye.
 - `src/client/map/layers.ts` defines the map layers. `public/map/sites.json` comes from `npm run map:sites`; do not edit it by hand.
 - `src/shared/indicator.ts` recognises what was typed. The browser and the Worker both use it.
 - `src/shared/api.ts` holds the Zod schemas used by both sides. The client checks every response with them.
@@ -60,7 +61,7 @@ Read before planning work:
 ## Things that will trip you up
 
 - Free plan: 10 ms CPU per request, 50 outbound requests, 6 at once. One source per API request. Sort and filter large results in the browser.
-- The CSP allows this origin only. OpenFreeMap and the camera hosts are the exceptions. A new library or image host that needs more means a deliberate change in `security/headers.ts` plus a browser test.
+- The CSP allows this origin only. OpenFreeMap, NASA GIBS, Wikipedia and the camera hosts are the exceptions. A new library or image host that needs more means a deliberate change in `security/headers.ts` plus a browser test.
 - Workers AI does not answer in local development or tests. Tests pass in a stand-in.
 - `import.meta.env.DEV` is true in Vitest and false in the build. Only the browser tests exercise the production sign-in path.
 - Keep `@cloudflare/vite-plugin` on 1.x and TypeScript on 6.0. See decision 10.

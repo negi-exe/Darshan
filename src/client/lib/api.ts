@@ -44,6 +44,28 @@ export async function ownFile(path: `/map/${string}`, signal?: AbortSignal): Pro
   return send(path, "GET", { signal });
 }
 
+/**
+ * Wikipedia's war maps, asked straight from this browser. Wikipedia lets a browser ask 200 times a minute,
+ * but a server that does not say who runs it only 10. The titles are fixed in map/wars.ts, never typed.
+ */
+export async function wikipediaPages(titles: readonly string[], signal?: AbortSignal): Promise<Response> {
+  const url = new URL("https://en.wikipedia.org/w/api.php");
+  url.search = new URLSearchParams({
+    action: "query", prop: "revisions", rvprop: "ids|timestamp|content", rvslots: "main", titles: titles.join("|"),
+    format: "json", formatversion: "2", origin: "*", maxage: "21600", smaxage: "21600",
+  }).toString();
+  let response: Response;
+  try {
+    response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", signal: signal ?? null });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new ApiError("offline", "Wikipedia could not be reached.");
+  }
+  if (response.status === 429) throw new ApiError("server", "Wikipedia is limiting requests from your connection. Try again in a minute.");
+  if (!response.ok) throw new ApiError("server", `Wikipedia answered with status ${response.status}.`);
+  return response;
+}
+
 /** Sends a change that has no answer beyond "done". */
 export async function apiPost(path: `/api/${string}`): Promise<void> {
   await send(path, "POST");
