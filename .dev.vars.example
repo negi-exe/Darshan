@@ -1,0 +1,11 @@
+# Copy to .dev.vars for local development. Names only: never commit values.
+
+# Local development only: the email you are signed in as on localhost.
+# The code that reads this is removed from the production build.
+DEV_USER_EMAIL=
+
+# Production values. Set each one with `npx wrangler secret put NAME`.
+# You do not need them for local development.
+OWNER_EMAIL=
+ACCESS_TEAM_DOMAIN=
+ACCESS_AUD=

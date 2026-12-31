@@ -1,0 +1,115 @@
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+
+const NOW = "2026-01-01T00:00:00.000Z";
+const run = (sql: string, ...values: unknown[]) => env.DB.prepare(sql).bind(...values).run();
+const count = async (table: string) => (await env.DB.prepare(`SELECT count(*) AS n FROM ${table}`).first<{ n: number }>())?.n;
+
+const addCase = (id: string, owner = "owner@example.com") =>
+  run("INSERT INTO cases (id, owner_email, title, created_at, updated_at) VALUES (?, ?, 'Test', ?, ?)", id, owner, NOW, NOW);
+const addFinding = (id: string, caseId: string, raw = "{}") =>
+  run(
+    `INSERT INTO case_findings (id, case_id, indicator_type, indicator_value, title, source_id, source_name, source_url, retrieved_at, raw_json, saved_at)
+     VALUES (?, ?, 'domain', 'example.com', 'A record', 'doh', 'DNS', 'https://source.example/', ?, ?, ?)`,
+    id, caseId, NOW, raw, NOW,
+  );
+const watch = (value: string, owner = "owner@example.com") =>
+  run("INSERT INTO watchlist_items (id, owner_email, indicator_type, indicator_value, created_at) VALUES (?, ?, 'domain', ?, ?)", crypto.randomUUID(), owner, value, NOW);
+
+beforeEach(async () => {
+  await env.DB.batch(["cases", "watchlist_items", "lookup_cache"].map((table) => env.DB.prepare(`DELETE FROM ${table}`)));
+});
+
+describe("cases", () => {
+  it("stores owners in lowercase only", async () => {
+    await expect(addCase("c1", "Owner@Example.com")).rejects.toThrow(/CHECK/);
+  });
+
+  it("deletes everything in a case with the case", async () => {
+    await addCase("c1");
+    await addFinding("f1", "c1");
+    await run("INSERT INTO case_notes (id, case_id, finding_id, body, created_at, updated_at) VALUES ('n1', 'c1', 'f1', 'note', ?, ?)", NOW, NOW);
+    await run("INSERT INTO case_tags (case_id, tag) VALUES ('c1', 'phishing')");
+    await run("INSERT INTO case_events (case_id, kind, created_at) VALUES ('c1', 'created', ?)", NOW);
+    await run("INSERT INTO case_source_runs (id, case_id, indicator_type, indicator_value, source_id, source_name, status, attempted_at) VALUES ('r1', 'c1', 'domain', 'example.com', 'crtsh', 'crt.sh', 'unavailable', ?)", NOW);
+    await run("DELETE FROM cases WHERE id = 'c1'");
+    for (const table of ["case_findings", "case_notes", "case_tags", "case_events", "case_source_runs"]) expect(await count(table), table).toBe(0);
+  });
+
+  it("refuses findings for a case that does not exist", async () => {
+    await expect(addFinding("f1", "nope")).rejects.toThrow(/FOREIGN KEY/);
+  });
+});
+
+describe("case findings", () => {
+  beforeEach(async () => {
+    await addCase("c1");
+    await addFinding("f1", "c1");
+  });
+
+  it.each(["raw_json", "source_url", "retrieved_at", "indicator_value", "title"])("does not allow %s to change", async (column) => {
+    await expect(run(`UPDATE case_findings SET ${column} = '{}' WHERE id = 'f1'`)).rejects.toThrow(/fixed snapshots/);
+  });
+
+  it("starts unrated and records when a rating is set", async () => {
+    const row = await env.DB.prepare("SELECT source_reliability, info_credibility, rated_at FROM case_findings").first();
+    expect(row).toEqual({ source_reliability: null, info_credibility: null, rated_at: null });
+    await expect(run("UPDATE case_findings SET source_reliability = 'B'")).rejects.toThrow(/CHECK/);
+    await run("UPDATE case_findings SET source_reliability = 'B', info_credibility = 2, rated_at = ?", NOW);
+  });
+
+  it("accepts Admiralty ratings only", async () => {
+    await expect(run("UPDATE case_findings SET source_reliability = 'G', rated_at = ?", NOW)).rejects.toThrow(/CHECK/);
+    await expect(run("UPDATE case_findings SET info_credibility = 7, rated_at = ?", NOW)).rejects.toThrow(/CHECK/);
+  });
+
+  it("requires valid JSON for the raw value", async () => {
+    await expect(addFinding("f2", "c1", "not json")).rejects.toThrow(/CHECK/);
+  });
+});
+
+describe("watchlist", () => {
+  it("stops at 25 items per owner", async () => {
+    for (let i = 0; i < 25; i++) await watch(`host-${i}.example`);
+    await expect(watch("one-more.example")).rejects.toThrow(/25 items/);
+    await watch("one-more.example", "second@example.com");
+  });
+
+  it("refuses duplicates", async () => {
+    await watch("example.com");
+    await expect(watch("example.com")).rejects.toThrow(/UNIQUE/);
+  });
+});
+
+describe("lookup cache", () => {
+  it("refuses to store a failure as a result", async () => {
+    await expect(
+      run("INSERT INTO lookup_cache VALUES ('crtsh', 'domain', 'example.com', 'unavailable', '{}', 'https://source.example/', ?, ?, ?)", NOW, NOW, NOW),
+    ).rejects.toThrow(/CHECK/);
+  });
+});
+
+describe("indexes", () => {
+  it.each([
+    ["cases by owner", "SELECT id FROM cases WHERE owner_email = 'a' ORDER BY updated_at DESC"],
+    ["findings by case", "SELECT id FROM case_findings WHERE case_id = 'a' ORDER BY saved_at"],
+    ["findings by indicator", "SELECT id FROM case_findings WHERE indicator_type = 'ip' AND indicator_value = 'a'"],
+    ["runs by case", "SELECT id FROM case_source_runs WHERE case_id = 'a'"],
+    ["notes by case", "SELECT id FROM case_notes WHERE case_id = 'a'"],
+    ["notes by finding", "SELECT id FROM case_notes WHERE finding_id = 'a'"],
+    ["cases by tag", "SELECT case_id FROM case_tags WHERE tag = 'a'"],
+    ["events by case", "SELECT id FROM case_events WHERE case_id = 'a'"],
+    ["cache entry", "SELECT result_json FROM lookup_cache WHERE source_id = 'a' AND indicator_type = 'ip' AND indicator_value = 'a'"],
+    ["cache clean-up", "DELETE FROM lookup_cache WHERE delete_after < 'a'"],
+    ["usage clean-up", "DELETE FROM source_usage WHERE day < 'a'"],
+    ["rate limit clean-up", "DELETE FROM user_rate_limits WHERE window_start < 1"],
+    ["watchlist by owner", "SELECT id FROM watchlist_items WHERE owner_email = 'a'"],
+    ["watchlist due", "SELECT id FROM watchlist_items WHERE last_checked_at < 'a'"],
+    ["watchlist changes", "SELECT id FROM watchlist_changes WHERE item_id = 'a' ORDER BY detected_at DESC"],
+  ])("finds %s without a full scan", async (_name, sql) => {
+    const { results } = await env.DB.prepare(`EXPLAIN QUERY PLAN ${sql}`).all<{ detail: string }>();
+    const plan = results.map((row) => row.detail).join("; ");
+    expect(plan).toMatch(/SEARCH/);
+    expect(plan).not.toMatch(/SCAN|TEMP B-TREE/);
+  });
+});

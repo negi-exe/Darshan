@@ -1,0 +1,58 @@
+{
+  "name": "darshan",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Darshan: a passive OSINT workbench for one analyst.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm run db:local && vite",
+    "build": "vite build && node scripts/check-bundle.mjs",
+    "types": "wrangler types --include-env=false src/worker/runtime.d.ts",
+    "typecheck": "npm run types && tsc -b",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build && npm run test:e2e",
+    "db:local": "wrangler d1 migrations apply darshan --local",
+    "db:remote": "wrangler d1 migrations apply darshan --remote",
+    "deploy": "npm run build && npm run db:remote && wrangler deploy"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.109.0",
+    "hono": "5.0.7",
+    "jose": "6.3.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "8.5.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@cloudflare/vite-plugin": "1.72.4",
+    "@cloudflare/vitest-plugin": "1.13.2",
+    "@eslint/js": "10.0.1",
+    "@fontsource/ibm-plex-mono": "6.0.2",
+    "@fontsource/ibm-plex-sans": "6.0.2",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "miniflare": "5.20261217.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.79.0",
+    "vite": "8.4.6",
+    "vitest": "5.1.2",
+    "wrangler": "4.177.0"
+  },
+  "overrides": {
+    "ws": "8.23.4"
+  }
+}

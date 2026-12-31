@@ -1,0 +1,55 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import { ApiError, apiGet } from "../../src/client/lib/api";
+
+const schema = z.object({ ok: z.boolean() });
+const respond = (response: Response | Error) =>
+  vi.spyOn(globalThis, "fetch").mockImplementation(() => (response instanceof Error ? Promise.reject(response) : Promise.resolve(response)));
+const failure = async () => {
+  const error: unknown = await apiGet("/api/x", schema).catch((e: unknown) => e);
+  if (!(error instanceof ApiError)) throw new Error("expected an ApiError");
+  return error;
+};
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("apiGet", () => {
+  it("returns a checked body", async () => {
+    respond(Response.json({ ok: true }));
+    expect(await apiGet("/api/x", schema)).toEqual({ ok: true });
+  });
+
+  it("treats a redirect to the login page as signed out", async () => {
+    const redirect = new Response(null);
+    Object.defineProperty(redirect, "type", { value: "opaqueredirect" });
+    respond(redirect);
+    expect((await failure()).kind).toBe("signed_out");
+  });
+
+  it("treats 401 as signed out", async () => {
+    respond(new Response("no", { status: 401 }));
+    expect((await failure()).kind).toBe("signed_out");
+  });
+
+  it("keeps the server's message and request id", async () => {
+    respond(Response.json({ error: { code: "x", message: "Broken.", requestId: "r1" } }, { status: 500 }));
+    expect(await failure()).toMatchObject({ kind: "server", message: "Broken.", requestId: "r1" });
+  });
+
+  it("copes with an error that is not JSON", async () => {
+    respond(new Response("<html>", { status: 429 }));
+    expect(await failure()).toMatchObject({ kind: "refused" });
+  });
+
+  it("refuses an answer with the wrong shape", async () => {
+    respond(Response.json({ ok: "yes" }));
+    expect((await failure()).kind).toBe("unexpected_response");
+  });
+
+  it("reports a network failure as offline", async () => {
+    respond(new TypeError("fetch failed"));
+    expect((await failure()).kind).toBe("offline");
+  });
+});
