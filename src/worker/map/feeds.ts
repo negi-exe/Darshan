@@ -82,6 +82,10 @@ export const FEEDS: Readonly<Record<FeedId, Feed>> = {
   }, 9 * MINUTE),
   // 15 requests an hour per address, so this must not refresh more often.
   launches: json("https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=25&mode=normal", 60 * MINUTE),
+  // One of three satellites that carry this instrument. The file is rebuilt about every 3 hours.
+  heat: { ...json("https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-20-viirs-c2/csv/J1_VIIRS_C2_Global_24h.csv", 60 * MINUTE), contentType: "text/csv; charset=utf-8" },
+  displaced: dated((now) => `https://api.unhcr.org/population/v1/population/?limit=1000&yearFrom=${now.getUTCFullYear() - 2}&yearTo=${now.getUTCFullYear()}&coo_all=true`, 24 * 60 * MINUTE),
+  "displaced-countries": json("https://api.unhcr.org/population/v1/countries/?limit=400", 24 * 60 * MINUTE),
   quotes: json(`${KRAKEN}/Ticker?pair=${pairs(false)}`, 10),
   "stock-quotes": json(`${KRAKEN}/Ticker?asset_class=tokenized_asset&pair=${pairs(true)}`, 10),
   candles: {

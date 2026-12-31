@@ -1,11 +1,13 @@
-import type { FeatureCollection } from "geojson";
+import type { FeatureCollection, Geometry } from "geojson";
 import { AttributionControl, Map as MapLibre, NavigationControl, setWorkerUrl, type GeoJSONSource, type MapLayerMouseEvent } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import { LAYER_IDS, layerOf, type LayerId } from "./layers";
 import type { MapItem } from "./parse";
-import type { View } from "./view";
+import { nightArea } from "./night";
+import type { Background, View } from "./view";
+import { type WarState } from "./wars";
 
 // From our own address, because the Content-Security-Policy does not allow blob: workers.
 setWorkerUrl(workerUrl);
@@ -18,32 +20,63 @@ export interface Selection {
 interface Props {
   start: Pick<View, "lat" | "lon" | "zoom">;
   dark: boolean;
+  background: Background;
+  /** Shades the half of the world where the sun is down. */
+  showNight: boolean;
+  wars: readonly WarState[];
   shown: Partial<Record<LayerId, MapItem[]>>;
   selected: Selection | undefined;
   /** Changes when the map should move there. */
   target: Pick<View, "lat" | "lon" | "zoom"> | undefined;
   onMove: (view: Pick<View, "lat" | "lon" | "zoom">, bounds: Bounds) => void;
   onSelect: (layer: LayerId, id: string) => void;
+  onWar: (id: string) => void;
 }
 
 const SELECTED = "selected";
+const WAR_NAMES = "war-names";
+/** From this zoom level on, a war shows as areas and towns instead of its name. */
+const WAR_ZOOM = 4.4;
 const styleUrl = (dark: boolean) => `https://tiles.openfreemap.org/styles/${dark ? "dark" : "positron"}`;
 
 const toGeoJson = (items: readonly MapItem[]): FeatureCollection => ({
   type: "FeatureCollection",
-  features: items.flatMap(({ id, at, weight }) => (at ? [{ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: [at.lon, at.lat] }, properties: { id, weight } }] : [])),
+  features: items.flatMap(({ id, at, weight, color }) => (at ? [{ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: [at.lon, at.lat] }, properties: { id, weight, ...(color ? { color } : {}) } }] : [])),
 });
 
-export function WorldMap({ start, dark, shown, selected, target, onMove, onSelect }: Props) {
+const collect = (shapes: { geometry: Geometry; properties?: Record<string, unknown> }[]): FeatureCollection => ({
+  type: "FeatureCollection",
+  features: shapes.map(({ geometry, properties = {} }) => ({ type: "Feature", geometry, properties })),
+});
+/** Creates the source, or gives it new data. Says whether it is new, so its layers can be added. */
+function fill(map: MapLibre, id: string, data: FeatureCollection): boolean {
+  const source = map.getSource<GeoJSONSource>(id);
+  if (source) void source.setData(data);
+  else map.addSource(id, { type: "geojson", data });
+  return !source;
+}
+/** The first layer with names, so pictures and areas can go under it. */
+const firstLabel = (map: MapLibre) => map.getStyle().layers.find(({ id, type }) => id.startsWith("boundary") || (type === "symbol" && id.startsWith("place")))?.id;
+
+const GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best";
+/** Yesterday, because today's pictures are still coming in. */
+function pictures(background: Exclude<Background, "map">) {
+  const day = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  return background === "satellite"
+    ? { tiles: [`${GIBS}/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/${day}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`], maxzoom: 9 }
+    : { tiles: [`${GIBS}/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png`], maxzoom: 8 };
+}
+
+export function WorldMap({ start, dark, background, showNight, wars, shown, selected, target, onMove, onSelect, onWar }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibre>();
   const [problem, setProblem] = useState<string>();
   // Counts style loads. Each one clears the layers, so they are added again.
   const [styled, setStyled] = useState(0);
-  const latest = useRef({ start, dark, onMove, onSelect });
+  const latest = useRef({ start, dark, onMove, onSelect, onWar });
   useEffect(() => {
-    latest.current = { ...latest.current, onMove, onSelect };
-  }, [onMove, onSelect]);
+    latest.current = { ...latest.current, onMove, onSelect, onWar };
+  }, [onMove, onSelect, onWar]);
 
   useEffect(() => {
     if (!box.current) return;
@@ -82,8 +115,12 @@ export function WorldMap({ start, dark, shown, selected, target, onMove, onSelec
       const id: unknown = feature?.properties.id;
       if (feature && typeof id === "string") latest.current.onSelect(feature.source as LayerId, id);
     };
-    for (const id of LAYER_IDS) {
-      created.on("click", id, click);
+    created.on("click", WAR_NAMES, (event) => {
+      const id: unknown = event.features?.[0]?.properties.id;
+      if (typeof id === "string") latest.current.onWar(id);
+    });
+    for (const id of [...LAYER_IDS, WAR_NAMES]) {
+      if (id !== WAR_NAMES) created.on("click", id, click);
       created.on("mouseenter", id, () => { created.getCanvas().style.cursor = "pointer"; });
       created.on("mouseleave", id, () => { created.getCanvas().style.cursor = ""; });
     }
@@ -100,6 +137,64 @@ export function WorldMap({ start, dark, shown, selected, target, onMove, onSelec
     map.setStyle(styleUrl(dark), { diff: false });
   }, [map, dark]);
 
+  // The picture goes under borders and names, and everything else on top of it.
+  useEffect(() => {
+    if (!map || styled === 0 || background === "map") return;
+    map.addSource("picture", { type: "raster", tileSize: 256, attribution: "NASA GIBS", ...pictures(background) });
+    map.addLayer({ id: "picture", type: "raster", source: "picture" }, map.getLayer("night") ? "night" : firstLabel(map));
+    // Names are made for the plain map, so they need more contrast on a picture.
+    const before = map.getStyle().layers.flatMap(({ id, type }) => (type === "symbol" && id !== WAR_NAMES ? [{ id, color: map.getPaintProperty(id, "text-color"), halo: map.getPaintProperty(id, "text-halo-color") }] : []));
+    for (const { id } of before) {
+      map.setPaintProperty(id, "text-color", "#ffffff");
+      map.setPaintProperty(id, "text-halo-color", "#000000");
+    }
+    return () => {
+      for (const { id, color, halo } of before) {
+        if (!(map.style as unknown) || !map.getLayer(id)) continue;
+        map.setPaintProperty(id, "text-color", color);
+        map.setPaintProperty(id, "text-halo-color", halo);
+      }
+      // A new style has already removed them.
+      if (map.style as unknown && map.getLayer("picture")) map.removeLayer("picture");
+      if (map.style as unknown && map.getSource("picture")) map.removeSource("picture");
+    };
+  }, [map, styled, background]);
+
+  useEffect(() => {
+    if (!map || styled === 0) return;
+    const draw = () => {
+      if (fill(map, "night", collect(showNight ? [{ geometry: nightArea(Date.now()) }] : []))) {
+        map.addLayer({ id: "night", type: "fill", source: "night", paint: { "fill-color": dark ? "#000000" : "#1b2a4a", "fill-opacity": dark ? 0.38 : 0.16 } }, firstLabel(map));
+      }
+    };
+    draw();
+    const timer = setInterval(draw, 60_000);
+    return () => { clearInterval(timer); };
+  }, [map, styled, showNight, dark]);
+
+  useEffect(() => {
+    if (!map || styled === 0) return;
+    const areas = collect(wars.flatMap(({ patches }) => patches.map(({ color, ring }) => ({ geometry: { type: "Polygon" as const, coordinates: [ring] }, properties: { color } }))));
+    const lines = collect(wars.flatMap(({ fronts }) => (fronts.length > 0 ? [{ geometry: { type: "MultiLineString" as const, coordinates: fronts } }] : [])));
+    const names = collect(wars.map(({ war }) => ({ geometry: { type: "Point" as const, coordinates: [war.at.lon, war.at.lat] }, properties: { id: war.id, name: war.name.toUpperCase() } })));
+    const above = firstLabel(map);
+    if (fill(map, "war-areas", areas)) {
+      map.addLayer({ id: "war-areas", type: "fill", source: "war-areas", minzoom: 3.6, paint: { "fill-color": ["get", "color"], "fill-antialias": false, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 3.6, 0, WAR_ZOOM, 0.24, 9, 0.14] } }, above);
+    }
+    if (fill(map, "war-fronts", lines)) {
+      const width = (base: number) => ["interpolate", ["linear"], ["zoom"], 4, base * 0.6, 8, base * 1.4] as ["interpolate", ["linear"], ["zoom"], number, number, number, number];
+      map.addLayer({ id: "war-front-glow", type: "line", source: "war-fronts", minzoom: 3.6, layout: { "line-cap": "round" }, paint: { "line-color": "#ff3b30", "line-width": width(11), "line-blur": width(9), "line-opacity": 0.6 } }, above);
+      map.addLayer({ id: "war-front", type: "line", source: "war-fronts", minzoom: 3.6, layout: { "line-cap": "round" }, paint: { "line-color": dark ? "#fff1df" : "#7a0f08", "line-width": width(1.8) } }, above);
+    }
+    if (fill(map, WAR_NAMES, names)) {
+      map.addLayer({
+        id: WAR_NAMES, type: "symbol", source: WAR_NAMES, maxzoom: WAR_ZOOM,
+        layout: { "text-field": ["concat", "◉ ", ["get", "name"]], "text-font": ["Noto Sans Bold"], "text-size": ["interpolate", ["linear"], ["zoom"], 1, 10, 4, 14], "text-letter-spacing": 0.08, "text-allow-overlap": false, "text-padding": 4 },
+        paint: { "text-color": dark ? "#ffb4ac" : "#8f1d14", "text-halo-color": dark ? "#1a0503" : "#ffffff", "text-halo-width": 1.6 },
+      });
+    }
+  }, [map, styled, wars, dark]);
+
   useEffect(() => {
     if (!map || styled === 0) return;
     // Places first, so events are drawn on top of them.
@@ -112,17 +207,18 @@ export function WorldMap({ start, dark, shown, selected, target, onMove, onSelec
       }
       map.addSource(id, { type: "geojson", data });
       map.addLayer({
-        id, type: "circle", source: id,
+        id, type: "circle", source: id, minzoom: layerOf(id).minZoom ?? 0,
         layout: { "circle-sort-key": ["get", "weight"] },
         paint: {
-          "circle-color": layerOf(id).color,
-          "circle-opacity": 0.8,
+          "circle-color": ["coalesce", ["get", "color"], layerOf(id).color],
+          "circle-opacity": id === "heat" ? 0.55 : 0.8,
           "circle-stroke-color": dark ? "#0b0f11" : "#1a2124",
-          "circle-stroke-width": 0.8,
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, ["+", 2.2, ["*", 1.8, ["get", "weight"]]], 6, ["+", 5, ["*", 3, ["get", "weight"]]], 12, ["+", 8, ["*", 4, ["get", "weight"]]]],
+          "circle-stroke-width": id === "control" ? 0.5 : 0.8,
+          "circle-radius": id === "control" ? ["interpolate", ["linear"], ["zoom"], 4, ["+", 1.4, ["*", 0.8, ["get", "weight"]]], 7, ["+", 2.6, ["*", 1.6, ["get", "weight"]]], 12, ["+", 7, ["*", 3, ["get", "weight"]]]] : ["interpolate", ["linear"], ["zoom"], 1, ["+", 2.2, ["*", 1.8, ["get", "weight"]]], 6, ["+", 5, ["*", 3, ["get", "weight"]]], 12, ["+", 8, ["*", 4, ["get", "weight"]]]],
         },
       });
     }
+    if (map.getLayer(WAR_NAMES)) map.moveLayer(WAR_NAMES);
   }, [map, styled, shown, dark]);
 
   useEffect(() => {

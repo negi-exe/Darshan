@@ -8,13 +8,17 @@ import { Briefing, chooseItems } from "./briefing";
 import { Details } from "./details";
 import { headlinesQuery, inRange, LAYER_IDS, layerOf, layerQuery, RANGES, type LayerId, type Range } from "./layers";
 import type { MapItem } from "./parse";
-import { readView, REGIONS, writeView, type View } from "./view";
+import { BACKGROUNDS, readView, REGIONS, writeView, type Background, type View } from "./view";
+import { WarList } from "./war-list";
+import { WARS, type WarState } from "./wars";
 import { WorldMap, type Bounds, type Selection } from "./world-map";
 
 const LIST_LENGTH = 100;
-const TABS = { events: "Events", news: "News", briefing: "AI briefing" } as const;
+const TABS = { events: "Events", wars: "Wars", news: "News", briefing: "AI briefing" } as const;
 type Tab = keyof typeof TABS;
 const NO_ITEMS: MapItem[] = [];
+const NO_WARS: WarState[] = [];
+const CONTROL = LAYER_IDS.indexOf("control");
 
 function subscribeToTheme(notify: () => void) {
   const observer = new MutationObserver(notify);
@@ -32,6 +36,8 @@ export default function MapPage() {
   const [start] = useState(() => readView(window.location.hash));
   const [layers, setLayers] = useState(start.layers);
   const [range, setRange] = useState(start.range);
+  const [background, setBackground] = useState(start.background);
+  const [showNight, setShowNight] = useState(true);
   const [position, setPosition] = useState<Pick<View, "lat" | "lon" | "zoom">>(start);
   const [bounds, setBounds] = useState<Bounds>();
   const [target, setTarget] = useState<Pick<View, "lat" | "lon" | "zoom">>();
@@ -50,13 +56,15 @@ export default function MapPage() {
     if (asked.has("lat")) setTarget({ lat: view.lat, lon: view.lon, zoom: view.zoom });
     if (asked.has("layers")) setLayers(view.layers);
     if (asked.has("range")) setRange(view.range);
+    if (asked.has("background")) setBackground(view.background);
   }
   useEffect(() => {
-    window.history.replaceState(window.history.state, "", writeView({ ...position, range, layers }));
-  }, [key, position, range, layers]);
+    window.history.replaceState(window.history.state, "", writeView({ ...position, range, layers, background }));
+  }, [key, position, range, layers, background]);
 
   const queries = useQueries({ queries: LAYER_IDS.map((id) => ({ ...layerQuery(id, range), enabled: layers.includes(id), placeholderData: keepPreviousData })) });
-  const headlines = useQuery({ ...headlinesQuery, enabled: tab !== "events" });
+  const headlines = useQuery({ ...headlinesQuery, enabled: tab === "news" || tab === "briefing" });
+  const wars = (layers.includes("control") && queries[CONTROL]?.data?.wars) || NO_WARS;
 
   const updated = queries.map((query) => query.dataUpdatedAt).join();
   // The time of the newest answer, so the list changes when data arrives and not on every render.
@@ -88,6 +96,11 @@ export default function MapPage() {
     const item = shown[layer].find((candidate) => candidate.id === id);
     if (item) setSelected({ layer, item });
   }, [shown]);
+  const goToWar = useCallback((id: string) => {
+    const war = WARS.find((candidate) => candidate.id === id);
+    if (war) setTarget({ ...war.at });
+    setTab("wars");
+  }, []);
   const open = (selection: Selection) => {
     setSelected(selection);
     if (selection.item.at) setTarget({ ...selection.item.at, zoom: Math.max(position.zoom, 4) });
@@ -124,11 +137,21 @@ export default function MapPage() {
             {Object.keys(REGIONS).map((name) => <option key={name}>{name}</option>)}
           </select>
         </label>
+        <label className="flex items-center gap-2 text-sm text-muted">
+          Background
+          <select value={background} onChange={(event) => { setBackground(event.target.value as Background); }} className="min-h-8 border border-line bg-panel px-1.5 text-ink">
+            {(Object.keys(BACKGROUNDS) as Background[]).map((id) => <option key={id} value={id}>{BACKGROUNDS[id]}</option>)}
+          </select>
+        </label>
+        <label className="flex min-h-8 items-center gap-2 text-sm">
+          <input type="checkbox" checked={showNight} onChange={(event) => { setShowNight(event.target.checked); }} className="size-4 accent-accent" />
+          Shade where it is night
+        </label>
       </div>
 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[14.5rem_minmax(0,1fr)_20rem]">
         <section aria-label="Layers" className="order-3 min-h-0 overflow-y-auto border-line bg-panel max-lg:border-t lg:order-1 lg:border-r">
-          {(["Events", "Movement", "Places"] as const).map((group) => (
+          {(["War zones", "Events", "Movement", "Places"] as const).map((group) => (
             <fieldset key={group} className="border-b border-line px-3 py-2">
               <legend className="float-left w-full pb-1 text-sm font-semibold">{group}</legend>
               <div className="clear-both">
@@ -153,7 +176,7 @@ export default function MapPage() {
         </section>
 
         <div className="order-1 h-[55dvh] min-h-0 lg:order-2 lg:h-auto">
-          <WorldMap start={start} dark={dark} shown={shown} selected={selected} target={target} onMove={onMove} onSelect={onSelect} />
+          <WorldMap start={start} dark={dark} background={background} showNight={showNight} wars={wars} onWar={goToWar} shown={shown} selected={selected} target={target} onMove={onMove} onSelect={onSelect} />
         </div>
 
         <aside aria-label="Reports" className="order-2 min-h-0 overflow-y-auto border-line bg-panel max-lg:border-t lg:order-3 lg:border-l">
@@ -169,6 +192,8 @@ export default function MapPage() {
               </label>
               <ItemList items={events} fresh={fresh} empty="No events in the layers that are on. Check the layer list for sources that did not answer." onOpen={open} />
             </>
+          ) : tab === "wars" ? (
+            <WarList wars={wars} on={layers.includes("control")} query={queries[CONTROL]} onTurnOn={() => { toggle("control"); }} onGo={goToWar} />
           ) : tab === "news" ? (
             headlines.error ? (
               <div className="px-4 py-3">
@@ -199,7 +224,7 @@ function Choice({ pressed, onClick, children }: { pressed: boolean; onClick: () 
   );
 }
 
-interface LayerQuery {
+export interface LayerQuery {
   data?: { items: MapItem[]; problems: string[] } | undefined;
   error: Error | null;
   isFetching: boolean;

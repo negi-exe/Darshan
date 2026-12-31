@@ -2,14 +2,19 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
 import fixtures from "../test/fixtures/map.json" with { type: "json" };
 import monitor from "../test/fixtures/monitor.json" with { type: "json" };
+import wars from "../test/fixtures/wars.json" with { type: "json" };
 import { OTHER_SESSION, OWNER_LOGIN, OWNER_SESSION } from "./settings.mjs";
 
 const COOKIE = "__Host-darshan-session";
 const CAMERA = fixtures.camerasFi.features[0]?.geometry.coordinates ?? [];
 const cookie = (session: string) => ({ headers: { Cookie: `${COOKIE}=${session}` } });
 // Browsers accept __Host- cookies only from https addresses, except when localhost itself sets them.
-const useSession = (page: Page, session: string) =>
-  page.context().addCookies([{ name: COOKIE, value: session, url: "https://localhost", secure: true, httpOnly: true, sameSite: "Lax" }]);
+const useSession = async (page: Page, session: string, { opened = true } = {}) => {
+  await page.context().addCookies([{ name: COOKIE, value: session, url: "https://localhost", secure: true, httpOnly: true, sameSite: "Lax" }]);
+  // Only the test about the opening screen needs to see it.
+  if (opened) await page.addInitScript(() => { sessionStorage.setItem("darshan-opened", "yes"); });
+  await page.route("https://en.wikipedia.org/**", (route) => route.fulfill({ json: wars, headers: { "access-control-allow-origin": "*" } }));
+};
 
 /** The price strip is on every page. Only the tests about prices need the real answer. */
 const stubPrices = async (page: Page) => {
@@ -77,6 +82,8 @@ test("the owner signs in with GitHub, then signs out", async ({ page }) => {
   await answerAsGitHub(page, codeFor("owner"));
   expect((await page.goto("/"))?.status()).toBe(401);
   await page.getByRole("link", { name: "Sign in with GitHub" }).click();
+  await page.getByRole("button", { name: "Open Darshan" }).click();
+  await page.getByRole("button", { name: "Skip the opening" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "World map" })).toBeAttached();
   const session = (await page.context().cookies()).find(({ name }) => name === COOKIE);
   expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax", path: "/" });
@@ -294,6 +301,7 @@ test.describe("search", () => {
     await expect(check.getByText("Used by attackers")).toBeVisible();
     await expect(check).toContainText("https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json");
     await page.goto("/results#CVE-2024-3094");
+    await expect(page.getByRole("region", { name: "FIRST EPSS" }).getByText("91%", { exact: true })).toBeVisible();
     await expect(check.getByText("Not listed")).toBeVisible();
     await expect(check).toContainText("That does not mean it is safe");
   });
@@ -364,7 +372,7 @@ test.describe("map", () => {
     await expect(layers(page).getByText("The source asked for fewer requests").or(layers(page).getByText(/can be asked again at/)).first()).toBeVisible();
     await expect(layers(page).getByText("GDELT has published nothing in the last few hours.")).toBeVisible();
     await expect(layers(page).getByRole("button", { name: /^Try again\s+with Storms, fires, volcanoes$/ })).toBeVisible();
-    await expect(layers(page).getByText(/1 entry could not be read/)).toBeVisible();
+    await expect(layers(page).getByText(/1 entry could not be read/)).toHaveCount(2);
   });
 
   test("keeps the view in the part of the address that is never sent", async ({ page }) => {
@@ -375,7 +383,7 @@ test.describe("map", () => {
     await layers(page).getByRole("checkbox", { name: "Earthquakes" }).uncheck();
     await page.getByRole("button", { name: "24 hours" }).click();
     await page.getByLabel("Go to").selectOption("Europe");
-    await expect(page).toHaveURL(/#lat=51\.\d+&lon=15\.\d+&zoom=3\.40&range=24h&layers=reports,conflicts,natural,disasters,weather,volcanoes,internet,aircraft,waterways,spaceports$/);
+    await expect(page).toHaveURL(/#lat=51\.\d+&lon=15\.\d+&zoom=3\.40&range=24h&layers=reports,conflicts,natural,disasters,weather,volcanoes,internet,control,heat,aircraft,waterways,spaceports$/);
     await page.reload();
     await expect(layers(page).getByRole("checkbox", { name: "Launch sites" })).toBeChecked();
     await expect(layers(page).getByRole("checkbox", { name: "Earthquakes" })).not.toBeChecked();
@@ -430,6 +438,86 @@ test.describe("map", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     });
   }
+});
+
+test.describe("opening screen", () => {
+  test("opens when pressed, once per tab", async ({ page }) => {
+    await stubPrices(page);
+    await useSession(page, OWNER_SESSION, { opened: false });
+    await page.goto("/system");
+    const eye = page.getByRole("button", { name: "Open Darshan" });
+    await expect(eye).toBeFocused();
+    // The site is there, but nobody can reach it yet.
+    await expect(page.locator("[inert] main")).toHaveCount(1);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map(({ id }) => id)).toEqual([]);
+    const look = () => page.locator(".intro canvas").evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+    const closed = await look();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Skip the opening" })).toBeVisible();
+    await expect.poll(look).not.toBe(closed);
+    await expect(page.locator(".intro")).toHaveCount(0);
+    await expect(page.getByRole("combobox", { name: "Command or search" })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator(".intro")).toHaveCount(0);
+  });
+
+  test("goes straight in for people who want less motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await stubPrices(page);
+    await useSession(page, OWNER_SESSION, { opened: false });
+    await page.goto("/system");
+    await page.getByRole("button", { name: "Open Darshan" }).click();
+    await expect(page.locator(".intro")).toHaveCount(0, { timeout: 400 });
+  });
+});
+
+test.describe("wars", () => {
+  const start = async (page: Page, hash: string) => {
+    await stubPrices(page);
+    await page.route("**/api/map/reports?*", (route) => route.fulfill({ status: 204 }));
+    await page.route("https://tiles.openfreemap.org/**", (route) => route.fulfill({ json: { version: 8, sources: {}, layers: [] }, headers: { "access-control-allow-origin": "*" } }));
+    await useSession(page, OWNER_SESSION);
+    await page.goto(`/${hash}`);
+  };
+
+  test("lists each war, says which are missing, and moves the map to one", async ({ page }) => {
+    await start(page, "#lat=0&lon=0&zoom=2&layers=control");
+    await expect(page.getByText(/The map of Sudan, .* could not be read/)).toBeVisible();
+    await page.getByRole("button", { name: "Wars", exact: true }).click();
+    const reports = page.getByRole("complementary", { name: "Reports" });
+    await expect(reports.getByText("1 contested")).toBeVisible();
+    await expect(reports.getByText("Map last edited 2026-12-13")).toBeVisible();
+    await reports.getByRole("button", { name: "Show Ukraine on the map" }).click();
+    await expect(page).toHaveURL(/#lat=48\.200&lon=36\.200&zoom=5\.60/);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map(({ id }) => id)).toEqual([]);
+  });
+
+  test("says so when Wikipedia does not answer", async ({ page }) => {
+    await page.route("https://en.wikipedia.org/**", (route) => route.fulfill({ status: 429, headers: { "access-control-allow-origin": "*" } }));
+    await start(page, "#layers=control");
+    await page.unroute("https://en.wikipedia.org/**");
+    await page.route("https://en.wikipedia.org/**", (route) => route.fulfill({ status: 429, headers: { "access-control-allow-origin": "*" } }));
+    await page.reload();
+    await expect(page.getByText(/Wikipedia is limiting requests/).first()).toBeVisible();
+  });
+
+  test("shows NASA's pictures behind the map, which the security policy allows", async ({ page }) => {
+    const blocked: string[] = [];
+    page.on("console", (message) => { if (/Content.Security.Policy/i.test(message.text())) blocked.push(message.text()); });
+    const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+    await page.route("https://gibs.earthdata.nasa.gov/**", (route) => route.fulfill({ body: pixel, contentType: "image/png", headers: { "access-control-allow-origin": "*" } }));
+    await start(page, "#layers=control");
+    const asked = page.waitForRequest(/gibs\.earthdata\.nasa\.gov.*TrueColor/);
+    await page.getByLabel("Background").selectOption("Satellite, yesterday");
+    await asked;
+    await expect(page).toHaveURL(/&background=satellite$/);
+    await page.getByLabel("Background").selectOption("Map");
+    await expect(page).not.toHaveURL(/background/);
+    expect(blocked).toEqual([]);
+  });
 });
 
 test.describe("smart search", () => {

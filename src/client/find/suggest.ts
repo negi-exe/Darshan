@@ -27,7 +27,8 @@ export const findLink = (text: string) => `/find#${encodeURIComponent(text.trim(
 /** Everyday words for the map's layers. */
 const TOPICS: readonly [LayerId[], string[]][] = [
   [["quakes"], ["earthquake", "quake", "seismic"]],
-  [["reports", "conflicts"], ["fighting", "conflict", "war", "battle", "attack"]],
+  [["control", "heat", "reports", "conflicts"], ["fighting", "conflict", "war", "warzone", "battle", "attack", "front", "frontline"]],
+  [["displaced"], ["refugee", "displaced", "displacement"]],
   [["natural"], ["storm", "fire", "wildfire", "hurricane", "cyclone", "typhoon"]],
   [["disasters"], ["disaster", "flood"]],
   [["weather"], ["weather", "blizzard", "tornado"]],

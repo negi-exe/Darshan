@@ -1,0 +1,38 @@
+{
+ "query": {
+  "pages": [
+   {
+    "title": "Module:Russo-Ukrainian war detailed map",
+    "revisions": [
+     {
+      "revid": 12,
+      "timestamp": "2026-12-04T05:17:31Z",
+      "slots": {
+       "main": {
+        "content": "local marks = {\n\t{ lat = \"48.000\", long = \"37.300\", mark = mk.rus, marksize = 6, label = \"[[Easttown]]\" },\n\t{ lat = \"48.100\", long = \"37.150\", mark = mk.con, marksize = 12, label = \"[[Midtown]]\" },\n\t{ lat = \"\", long = \"37.150\", mark = mk.con, label = \"[[Broken]]\" },\n\t-- { lat = \"48.5\", long = \"37.5\", mark = mk.rus, label = \"[[Removed]]\" },\n\t{ lat = \"49.416\", long = \"31.995\", mark = \"Fighter-jet-blue-icon.svg\", marksize = 12 },\n}"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Module:Russo-Ukrainian war overview map",
+    "revisions": [
+     {
+      "revid": 11,
+      "timestamp": "2026-12-13T11:53:42Z",
+      "slots": {
+       "main": {
+        "content": "mk = {\n\tcon = \"80x80-red-blue-anim.gif\",\n\tgrz = \"Location dot grey.svg\",\n\trus = \"Location dot red.svg\",\n\tukr = \"Location dot blue.svg\",\n\trNE = \"Map-arcNE-red.svg\",\n}\nreturn {\n\tmarks = {\n\t\t--[[ Cities { lat = \"1\", long = \"1\", mark = mk.ukr } ]]\n\t\t{ lat = \"46.305\", long = \"31.102\", mark = \"Ukraine Roadmap Overlay.png\", marksize = 2600 },\n\t\t{ lat = \"48.000\", long = \"37.000\", mark = mk.ukr, marksize = 20, label = \"[[Westtown, Test Oblast|Westtown]]\", link = \"Territorial control#Westtown\" },\n\t\t{ lat = \"48.000\", long = \"37.000\", mark = mk.rNE, marksize = 24 },\n\t}\n}"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Module:2023 Sudanese Clashes detailed map",
+    "missing": true
+   }
+  ]
+ }
+}

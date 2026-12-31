@@ -6,7 +6,11 @@ export interface View {
   zoom: number;
   range: Range;
   layers: LayerId[];
+  background: Background;
 }
+
+export const BACKGROUNDS = { map: "Map", satellite: "Satellite, yesterday", lights: "City lights, 2016" } as const;
+export type Background = keyof typeof BACKGROUNDS;
 
 export const REGIONS: Readonly<Record<string, Pick<View, "lat" | "lon" | "zoom">>> = {
   World: { lat: 25, lon: 20, zoom: 1.3 },
@@ -18,7 +22,7 @@ export const REGIONS: Readonly<Record<string, Pick<View, "lat" | "lon" | "zoom">
   Oceania: { lat: -20, lon: 145, zoom: 2.9 },
 };
 
-export const DEFAULT_VIEW: View = { ...(REGIONS.World as Pick<View, "lat" | "lon" | "zoom">), range: "7d", layers: LAYER_IDS.filter((id) => layerOf(id).on) };
+export const DEFAULT_VIEW: View = { ...(REGIONS.World as Pick<View, "lat" | "lon" | "zoom">), range: "7d", background: "map", layers: LAYER_IDS.filter((id) => layerOf(id).on) };
 
 /** Reads the part of the address after the #, which is never sent to a server. Bad values fall back. */
 export function readView(hash: string): View {
@@ -30,15 +34,17 @@ export function readView(hash: string): View {
   };
   const range = params.get("range") ?? "";
   const layers = params.get("layers");
+  const background = params.get("background") ?? "";
   return {
     lat: number("lat", -85, 85, DEFAULT_VIEW.lat),
     lon: number("lon", -180, 180, DEFAULT_VIEW.lon),
     zoom: number("zoom", 0, 18, DEFAULT_VIEW.zoom),
     range: Object.hasOwn(RANGES, range) ? (range as Range) : DEFAULT_VIEW.range,
+    background: Object.hasOwn(BACKGROUNDS, background) ? (background as Background) : DEFAULT_VIEW.background,
     layers: layers === null ? DEFAULT_VIEW.layers : LAYER_IDS.filter((id) => layers.split(",").includes(id)),
   };
 }
 
-export function writeView({ lat, lon, zoom, range, layers }: View): string {
-  return `#lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&zoom=${zoom.toFixed(2)}&range=${range}&layers=${layers.join(",")}`;
+export function writeView({ lat, lon, zoom, range, layers, background }: View): string {
+  return `#lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&zoom=${zoom.toFixed(2)}&range=${range}&layers=${layers.join(",")}${background === "map" ? "" : `&background=${background}`}`;
 }

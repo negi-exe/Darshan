@@ -1,6 +1,6 @@
 # Handoff
 
-State on 2026-12-31, after phase 4 (the terminal) and the smart search. Phases 1 and 2 are deployed at https://darshan.darshandarshan.workers.dev, as reported by the owner. Phases 3 and 4 are not known to be deployed. They add the Workers AI binding and no migration.
+State on 2026-12-31, after phase 4 (the terminal) the smart search, and the war maps. Phases 1 and 2 are deployed at https://darshan.darshandarshan.workers.dev, as reported by the owner. Phases 3 and 4 are not known to be deployed. They add the Workers AI binding and no migration.
 
 ## Start here
 
@@ -15,12 +15,14 @@ Before `npm run dev`, copy `.dev.vars.example` to `.dev.vars` and set `DEV_USER_
 
 - **Worker:** GitHub sign-in with state and PKCE; a session check on every page, file and API route; refuses everything when a setting is missing; admits only `GITHUB_OWNER_ID`. Security headers, same-origin rule for writes, `/api/session`, `/api/system`, `/api/sign-out`.
 - **Database:** `0001_cases`, `0002_lookups`, `0003_watchlist`, `0004_case_integrity`, `0005_github_sign_in`, `0006_source_limits`. The case and watchlist tables are tested but unused.
-- **Lookups:** indicator detection, `/api/sources`, `/api/lookup/:source`, the adapter framework, and the DNS and RDAP adapters. A daily clean-up at 08:17 UTC.
+- **Lookups:** indicator detection, `/api/sources`, `/api/lookup/:source`, the adapter framework, and the DNS, RDAP and EPSS adapters. A daily clean-up at 08:17 UTC.
 - **Terminal:** command line, clocks and price strip on every page; `/monitor`, `/markets`, `/panel/:code`, `/chart/:symbol` and `/help`. 15 panels, 50 instruments.
 - **Smart search:** suggestions, `/find` across the live data, a CVE check against CISA's list, and AI answers to questions. Mistral with an optional key, otherwise Workers AI.
-- **Map:** 16 layers, news headlines and AI briefings. `/api/map/:feed` and `/api/briefing`. MapLibre loads only on the map page (about 280 KB compressed).
+- **Opening eye:** `src/client/intro/`, once per tab.
+- **War maps:** 14 wars, towns by side, estimated fronts, a Wars tab, satellite and city lights backgrounds, night shading.
+- **Map:** 19 layers, news headlines and AI briefings. `/api/map/:feed` and `/api/briefing`. MapLibre loads only on the map page (about 280 KB compressed).
 - **Client:** shell, results page with one panel per source, sign-out, themes, System status page, not-found page, and error handling that covers an ended session.
-- **Tooling:** 422 Vitest tests, 100 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
+- **Tooling:** 451 Vitest tests, 110 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
 
 ## Checked on the live site
 
@@ -37,7 +39,13 @@ On 2026-12-31 the production build, running in the local Workers runtime, asked 
 
 For phases 3 and 4, every panel, chart and map layer, the headlines, the background map, and camera pictures from Finland, London and Singapore loaded the same way, in a real browser.
 
+The heat, displaced, EPSS and NASA picture sources did too. Wikipedia's maps were read live with the same request and code, outside the browser: all 14 wars. The browser itself used a saved copy, because Wikipedia limits the shared address of the build container.
+
 ## What has not been tested
+
+- **Wikipedia's maps in the owner's browser.** If the layer says unavailable, wait a minute and try again.
+- **How right the estimated fronts are.** They were looked at, not compared with a professional map.
+- **CPU time of `heat`,** a 4.5 MB file, on Cloudflare.
 
 - **The quality of Cloudflare's AI answers.** It runs, but on the live site it gave no answer to "what happened in Sudan today" with 60 items about Sudan. The rules were reworded after that and tested only with Mistral. Tests cover the rules around the model, not how good its writing is.
 - **Phases 2 to 4 on Cloudflare.** Check that CPU time stays under 10 ms, above all for `conflicts` and `cameras-london`, the largest feeds, and `exploited` and `weather-us`. Check whether sources refuse Cloudflare's shared addresses; adsb.lol allows 500 requests a day per address, Launch Library 15 an hour, and Kraken about one a second.

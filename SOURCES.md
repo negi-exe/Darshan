@@ -39,6 +39,10 @@ Darshan sends one request per lookup, only when the analyst searches, and keeps 
 
 The [Public Suffix List](https://publicsuffix.org/) decides which part of a name was registered. It comes with the `tldts` package (MIT), so Dependabot keeps it current. `npm run rdap:servers` refreshes the registry list; review the change and commit it.
 
+### EPSS (FIRST)
+
+Checked and tested live 2026-12-31. [Documentation](https://api.first.org/epss/). Free, no key. Gives a CVE's estimated chance of being attacked in the next 30 days. A new estimate comes out daily; answers are kept for 12 hours.
+
 ## Map sources
 
 Checked 2026-12-31, and tested live the same day through the production build. No keys. The Worker fetches these and the browser parses them. Refresh times are for an open page.
@@ -56,11 +60,23 @@ Checked 2026-12-31, and tested live the same day through the production build. N
 | Cameras, London | [TfL Unified API](https://api.tfl.gov.uk/), JamCam | 1 h | "Powered by TfL Open Data" | |
 | Cameras, Singapore | [data.gov.sg traffic images](https://data.gov.sg/) | 1 h | Singapore Open Data Licence, credit LTA | Positions and pictures tested live |
 | Nuclear plants, bases, launch sites, straits | [Wikidata](https://www.wikidata.org/) | `npm run map:sites` | CC0 | Anyone can edit it |
+| Who holds each town | Wikipedia's war map pages, such as [Ukraine's](https://en.wikipedia.org/wiki/Module:Russo-Ukrainian_war_detailed_map) | 6 h | CC BY-SA 4.0, credit Wikipedia contributors | Loaded by the browser directly: a server that does not say who runs it gets [10 requests a minute, a browser 200](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits). Edited by anyone. Some maps are months old, and the page says so. None found for DR Congo or Burkina Faso alone |
+| Heat near fighting | [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/active_fire/), NOAA-20 | 1 h | Free, credit NASA FIRMS | Mostly ordinary fires. Only points within about 25 km of fighting recorded by UCDP are kept |
+| People displaced | [UNHCR population data](https://api.unhcr.org/) | 24 h | Credit UNHCR | Yearly figures by country of origin |
+| Satellite and city lights | [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/) | Daily, one day behind. City lights are from 2016 | Open. "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS)." | Loaded by the browser directly |
 | Background map | [OpenFreeMap](https://openfreemap.org/) | | Free without limits. Credit OpenFreeMap, OpenMapTiles and OpenStreetMap, shown on the map | Loaded by the browser directly |
 
 Camera pictures and map tiles go straight to the browser, so those services see your IP address and which area or camera you look at.
 
 **Looked at and not used:** aisstream.io, the free worldwide ship feed, is reported to close on 31 December 2026 and takes no new sign-ups. No other free worldwide one was found. Windy webcams need a key and show ads.
+
+### Looked at and not used
+
+| Source | Why not |
+|---|---|
+| [DeepStateMap](https://deepstatemap.live/license-en.html) | Its data license covers only volunteers, charities and work for Ukraine's defence |
+| [Institute for the Study of War](https://storymaps.arcgis.com/stories/2e746151991643e39e64780f0674f7dd) | Its map data may not be used without written consent |
+| [TeleGeography submarine cables](https://www2.telegeography.com/license-geocoded-map-data) | The data is sold under a yearly license |
 
 ## Terminal sources
 

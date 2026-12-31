@@ -11,6 +11,8 @@ export interface MapItem {
   time?: number;
   /** Drawn larger and listed first. 0 to 3, from the source's own measure. */
   weight: 0 | 1 | 2 | 3;
+  /** Drawn in this color instead of the layer's. */
+  color?: string;
   facts: [label: string, value: string][];
   /** A page to read more, when the source gives one. */
   link?: string;
@@ -501,5 +503,71 @@ export function parseLaunches(file: FeedFile): Parsed {
       facts: facts(["Planned for", `${row.net.slice(0, 16).replace("T", " ")} UTC`], ["Time is known to the", row.net_precision?.name.toLowerCase()], ["Status", row.status.name], ["Operator", row.launch_service_provider?.name], ["Pad", `${row.pad.name}, ${row.pad.location.name}`]),
       ...provenance("The Space Devs", file), raw: row,
     })),
+  };
+}
+
+/** Joins points within about 25 km, by the cell each falls in and the cells around it. */
+const CELL = 0.25;
+const cell = (value: number) => Math.floor(value / CELL);
+/**
+ * Fires seen by satellite, kept only where UCDP recorded fighting nearby. Elsewhere, and often here too,
+ * they are farm and bush fires.
+ */
+export function parseHeat(file: FeedFile, conflicts: FeedFile): Parsed {
+  const near = new Set<string>();
+  for (const { at } of parseConflicts(conflicts).items) {
+    if (at) for (const y of [-1, 0, 1]) for (const x of [-1, 0, 1]) near.add(`${cell(at.lat) + y} ${cell(at.lon) + x}`);
+  }
+  // Tens of thousands of simple rows, so only those that are near are checked in full.
+  const [header = "", ...lines] = file.text.trim().split(/\r?\n/);
+  const names = header.split(",");
+  const [latAt, lonAt] = [names.indexOf("latitude"), names.indexOf("longitude")];
+  if (latAt < 0 || lonAt < 0) throw unreadable();
+  const kept = lines.map((line) => line.split(",")).filter((cells) => near.has(`${cell(Number(cells[latAt]))} ${cell(Number(cells[lonAt]))}`));
+  const { rows, skipped } = checkRows(kept.map((cells) => Object.fromEntries(names.map((name, index) => [name, cells[index]]))), heat);
+  return {
+    skipped,
+    items: rows.filter(({ confidence }) => confidence !== "low").map((row) => ({
+      id: `${row.latitude} ${row.longitude} ${row.acq_date} ${row.acq_time}`,
+      title: `Heat seen from space, ${row.frp.toFixed(0)} megawatts`,
+      at: { lat: row.latitude, lon: row.longitude },
+      time: utc(`${row.acq_date}T${row.acq_time.padStart(4, "0").replace(/(..)(..)/, "$1:$2")}:00`),
+      weight: row.frp >= 100 ? 3 : row.frp >= 30 ? 2 : row.frp >= 10 ? 1 : 0,
+      facts: facts(["What it could be", "A strike, but also a farm or bush fire, a gas flare or a factory"], ["Power", `${row.frp} MW`], ["NASA confidence", row.confidence], ["Seen", row.daynight === "N" ? "At night" : "By day"], ["Why it is here", "UCDP recorded fighting within about 25 km in its newest release"]),
+      ...provenance("NASA FIRMS", file),
+      raw: row,
+    })),
+  };
+}
+const heat = z.object({
+  latitude: z.coerce.number().pipe(lat), longitude: z.coerce.number().pipe(lon), acq_date: z.string().regex(/^\d{4}-\d\d-\d\d$/), acq_time: z.string().regex(/^\d{1,4}$/),
+  satellite: z.string(), confidence: z.enum(["low", "nominal", "high"]), frp: z.coerce.number(), daynight: z.string(),
+});
+
+const people = z.union([z.number(), z.string().regex(/^(?:\d+|-)$/).transform((text) => (text === "-" ? 0 : Number(text)))]);
+const displaced = z.object({ year: z.number(), coo_iso: z.string(), coo_name: z.string(), refugees: people, asylum_seekers: people, idps: people, oip: people });
+const pages = z.object({ items: z.array(z.unknown()) });
+/** Totals for each country people fled from or within. Counts only, never individuals. */
+export function parseDisplaced(file: FeedFile, countries: FeedFile, sites: FeedFile): Parsed {
+  const { rows, skipped } = checkRows(parseJson(file.text, pages).items, displaced);
+  const codes = new Map(checkRows(parseJson(countries.text, pages).items, z.object({ iso: z.string().nullable(), iso2: z.string().nullable() })).rows.map(({ iso, iso2 }) => [iso, iso2]));
+  const middles = parseJson(sites.text, sitesFile).countries;
+  const count = (row: z.infer<typeof displaced>) => row.refugees + row.asylum_seekers + row.idps + row.oip;
+  const year = Math.max(...rows.filter((row) => count(row) > 0).map((row) => row.year));
+  return {
+    skipped,
+    items: rows.filter((row) => row.year === year && count(row) >= 10_000).sort((a, b) => count(b) - count(a)).map((row) => {
+      const at = middles[codes.get(row.coo_iso) ?? ""];
+      const total = count(row);
+      return {
+        id: row.coo_iso, title: `${row.coo_name}, ${total.toLocaleString("en")} people displaced`, ...(at ? { at: { lat: at[0], lon: at[1] } } : {}),
+        weight: total >= 5_000_000 ? 3 : total >= 1_000_000 ? 2 : total >= 200_000 ? 1 : 0,
+        facts: facts(
+          ["Moved within the country", row.idps.toLocaleString("en")], ["Refugees abroad", row.refugees.toLocaleString("en")], ["Asylum seekers abroad", row.asylum_seekers.toLocaleString("en")],
+          ["Others needing protection", row.oip > 0 && row.oip.toLocaleString("en")], ["Year of the figures", row.year], ["Drawn at", at && "The middle of the country"],
+        ),
+        link: "https://www.unhcr.org/refugee-statistics/", ...provenance("UNHCR", file), raw: row,
+      };
+    }),
   };
 }
