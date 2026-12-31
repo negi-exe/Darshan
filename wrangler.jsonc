@@ -17,8 +17,9 @@
     {
       "binding": "DB",
       "database_name": "darshan",
-      // Replace with the id printed by `npx wrangler d1 create darshan`. It is not a secret.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // The owner's database. For your own copy, use the id printed by `npx wrangler d1 create darshan`.
+      // It is not a secret.
+      "database_id": "f2b42fed-6ecd-4e35-b924-edd656b9b6b9",
       "migrations_dir": "migrations"
     }
   ],

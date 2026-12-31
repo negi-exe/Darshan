@@ -8,6 +8,8 @@ A passive OSINT workbench for one analyst. It runs on one Cloudflare Worker with
 
 You need Node.js 22 or later. No Cloudflare account is needed.
 
+On Windows, if PowerShell says "running scripts is disabled on this system", type `cmd` and press Enter, then run the commands there.
+
 ```sh
 npm ci
 cp .dev.vars.example .dev.vars    # then set DEV_USER_ID to any positive number
