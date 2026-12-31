@@ -20,7 +20,7 @@ Before `npm run dev`, copy `.dev.vars.example` to `.dev.vars` and set `DEV_USER_
 - **Weather:** `/weather`, city table, and radar, temperature and clouds on the map.
 - **Countries:** `/country/:code`. **Watchlist:** `/watchlist`, in the browser only.
 - **Smart search:** suggestions, one-kind searches (`@ ! # ~`), `/api/search/:source`, `/find` across the live data, a CVE check against CISA's list, and AI answers to questions. Mistral with an optional key, otherwise Workers AI.
-- **Opening eye:** `src/client/intro/`, on every page load. `components/eye-logo.tsx` is the small one that follows the cursor or finger.
+- **Opening eye:** `src/client/intro/`, on every page load. `components/eye-logo.tsx` is the small one that follows the cursor or finger, with moods from `intro/mood.ts`.
 - **Alerts:** `/alerts`, `routes/alerts.ts`, and `jobs/check-alerts.ts` on a trigger every 15 minutes. At most 25.
 - **Headline archive:** `/archive`, `routes/headlines.ts`. The browser picks and saves; `components/background.tsx` does it on every page.
 - **Buzz:** `/buzz`, `src/client/buzz/`. Seven panels, and `hype.ts`, which finds topics on several lists and asks Wikipedia which are not people.
@@ -28,7 +28,7 @@ Before `npm run dev`, copy `.dev.vars.example` to `.dev.vars` and set `DEV_USER_
 - **War maps:** 14 wars, towns by side, estimated fronts, a Wars tab, satellite and city lights backgrounds, night shading.
 - **Map:** 19 layers, news headlines and AI briefings. `/api/map/:feed` and `/api/briefing`. MapLibre loads only on the map page (about 280 KB compressed).
 - **Client:** shell, results page with one panel per source, sign-out, themes, System status page, not-found page, and error handling that covers an ended session.
-- **Tooling:** 518 Vitest tests, 128 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
+- **Tooling:** 544 Vitest tests, 132 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
 
 ## Checked on the live site
 

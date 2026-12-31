@@ -519,6 +519,23 @@ test.describe("the logo", () => {
     await expect.poll(() => look(page)).toBe(ahead);
   });
 
+  test("has moods: happy when stroked, angry when poked, asleep when left alone", async ({ signedIn: page }) => {
+    await page.clock.install();
+    await page.goto("/help");
+    const eye = page.locator(".eye-logo canvas");
+    await expect(eye).toHaveAttribute("data-mood", "calm");
+    const box = await eye.boundingBox();
+    const [x, y] = [(box?.x ?? 0) + 36, (box?.y ?? 0) + 24];
+    for (const side of [-15, 15, -15, 15, -15]) await page.mouse.move(x + side, y);
+    await expect(eye).toHaveAttribute("data-mood", "excited");
+    await eye.evaluate((element: HTMLCanvasElement) => { for (let poke = 0; poke < 4; poke++) element.click(); });
+    await expect(eye).toHaveAttribute("data-mood", "angry");
+    await page.clock.fastForward(200_000);
+    await expect(eye).toHaveAttribute("data-mood", "asleep");
+    await page.mouse.move(5, 300);
+    await expect(eye).toHaveAttribute("data-mood", "surprised");
+  });
+
   test("keeps still for people who want less motion", async ({ signedIn: page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/help");

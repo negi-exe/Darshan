@@ -155,6 +155,22 @@ input[type="checkbox"]:checked {
   line-height: 1.2;
   text-shadow: 2px 2px 0 var(--edge-dark);
 }
+/* A finger on the eye strokes it and does not scroll the page. */
+.eye-logo {
+  touch-action: none;
+}
+.eye-logo canvas[data-mood="excited"] {
+  animation: hop 0.5s steps(4) infinite alternate;
+}
+.eye-logo canvas[data-mood="angry"] {
+  animation: tremble 0.2s steps(2) infinite;
+}
+@keyframes hop {
+  to { transform: translateY(-4px); }
+}
+@keyframes tremble {
+  50% { transform: translateX(2px); }
+}
 .eye-logo canvas {
   display: block;
   width: 72px;

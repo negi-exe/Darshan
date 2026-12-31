@@ -50,6 +50,10 @@ export function HelpPage() {
             ))}
           </ul>
         </section>
+        <section aria-labelledby="eye" className="lg:col-span-2">
+          <h2 id="eye" className="font-semibold">The eye</h2>
+          <p className="mt-1 max-w-prose text-sm text-muted">It likes being stroked and dislikes being poked. Left alone, it falls asleep. Its moods are only for fun and say nothing about the news or your results.</p>
+        </section>
       </div>
     </>
   );

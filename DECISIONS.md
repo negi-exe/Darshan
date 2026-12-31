@@ -284,3 +284,16 @@ The owner asked for memes, hype and trends. Trends are full of people's names, a
 **In several places at once** compares the lists word for word. Names are picked out of Bluesky and Mastodon sentences by their capital letters. Parts of longer names do not count, because "John" and "National" matched by chance on real data. It is a hint, not a measurement, and the page says so.
 
 The panels reuse the monitor's, with their own group, so they are not on Monitor. The chosen country stays in the browser.
+
+## 47. The eye has moods
+
+The owner asked for an eye with personality, like a pet. `src/client/intro/mood.ts` decides how it feels:
+
+| Mood | When |
+|---|---|
+| Excited | It is stroked: cursor or finger back and forth over it |
+| Angry | It is poked four times in a row. Stroking calms it |
+| Sleepy, then asleep | Nothing has happened for 45 seconds, then two minutes. Sooner from 23:00 to 05:00 |
+| Surprised | It is woken up, or one of the owner's alerts goes off |
+
+**The moods never follow the news or a lookup.** An eye that looks worried about a result would be a threat score. They are for fun only, so screen readers are not told, and with reduced motion the eye stays as it is.
