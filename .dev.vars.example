@@ -21,3 +21,6 @@ URLSCAN_API_KEY=
 # Turn pay-as-you-go off there, so that use stops at the plan's allowance.
 # Works locally too. Without it, only the deployed site has AI (Cloudflare's).
 MISTRAL_API_KEY=
+
+# Optional: a YouTube Data API v3 key, for short videos on the Buzz page. Do not add billing.
+YOUTUBE_API_KEY=

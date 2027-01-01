@@ -42,6 +42,7 @@ export const COMMANDS = [
   { code: "TALK", path: "/panel/TALK", label: "Trending topics" },
   { code: "SHAR", path: "/panel/SHAR", label: "Most shared links" },
   { code: "MEME", path: "/panel/MEME", label: "Popular memes" },
+  { code: "TUBE", path: "/panel/TUBE", label: "Short videos on YouTube (needs a key)" },
   { code: "TECH", path: "/panel/TECH", label: "Hacker News front page" },
   { code: "COINS", path: "/panel/COINS", label: "Most searched coins" },
   { code: "FIND", path: "/search", label: "What can be looked up" },

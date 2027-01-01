@@ -1,4 +1,5 @@
 import { useParams } from "react-router";
+import { PageOverview } from "../ai/overview";
 import { NotFoundPage } from "../pages/not-found-page";
 import { PanelFrame } from "./panel-frame";
 import { PANELS } from "./panels";
@@ -14,6 +15,7 @@ export function MonitorPage({ group }: { group?: "markets" }) {
       <title>{`${title} | Darshan`}</title>
       <h1 className="sr-only">{title}</h1>
       <div className="grid gap-2 p-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <PageOverview name={title} panels={panels} className="sm:col-span-2 xl:col-span-3 2xl:col-span-4" />
         {panels.map((panel) => <PanelFrame key={panel.code} panel={panel} />)}
       </div>
     </>

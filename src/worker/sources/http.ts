@@ -32,7 +32,7 @@ export interface SourceClient {
   /** A 404 is `found: false`. Every other failure throws a SourceError. */
   getJson<T>(request: JsonRequest<T>): Promise<JsonAnswer<T>>;
   /** The unread body, for the browser to check. Tries each address in turn while the answer is 404. */
-  getStream(urls: readonly string[]): Promise<{ body: ReadableStream | null; url: string } | null>;
+  getStream(urls: readonly string[], headers?: Readonly<Record<string, string>>): Promise<{ body: ReadableStream | null; url: string } | null>;
 }
 
 /**
@@ -117,11 +117,13 @@ export function createClient(hosts: ReadonlySet<string>, limits: LimitStore, { s
     return { found: true, body: parsed.data, url: url.href };
   }
 
-  async function getStream(urls: readonly string[]) {
+  async function getStream(urls: readonly string[], headers?: Readonly<Record<string, string>>) {
     for (const start of urls) {
-      const { response, url } = await withAddress(start, () => follow(start, "*/*"));
+      const { response, url } = await withAddress(start, () => follow(start, "*/*", headers ? { headers } : {}));
       if (response.ok) return { body: response.body, url: url.href };
       await response.body?.cancel();
+      // Google says 400 to a key it does not know.
+      if (headers && [400, 401, 403].includes(response.status)) throw new SourceError({ status: "unavailable", message: `The source refused Darshan’s key (status ${response.status}). It may be mistyped or not allowed to use this service, or today’s allowance is used up.`, sourceUrl: start });
       if (response.status !== 404) throw new SourceError({ status: "unavailable", message: `The source answered with status ${response.status}.`, sourceUrl: start });
     }
     return null;

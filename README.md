@@ -16,6 +16,8 @@ Zoom in to a war to see its towns, shaded areas and front lines, or open the **W
 
 **Buzz** shows what is popular online: trending searches in 28 countries, articles rising on Wikipedia, topics on Bluesky and Mastodon, memes, Hacker News and coins, and which topics are in several places at once. Popular does not mean true.
 
+**Explanations.** Trending items say what they are about. Monitor, Markets, Buzz and country pages start with a short AI summary, and **Explain** does the same for one table. Every sentence has the numbers of the rows it rests on. AI can still be wrong, so open them. Untick **Write AI summaries by themselves** to get them only when you ask. Your lookups never go to an AI.
+
 **Weather** has a 7-day forecast for any place and 48 world cities at a glance. A country’s page puts its economy, its capital’s weather and everything the live sources say about it on one screen. **Watchlist** keeps prices, countries and places in this browser.
 
 The search box suggests as you type and forgives one wrong letter. Try `nvidia`, `earthquakes in Japan` or `what happened in Sudan today?`. Words and questions search everything the map and monitor have loaded, and short searches also ask for companies, places, recent vulnerabilities and US government notices. Start with `@`, `!`, `#` or `~` to search only one of those. On that page, **Ask the AI this** answers from the matches, with a link to every source it used.
@@ -130,6 +132,18 @@ On Windows, copy the key and use the command under [Add Mistral](#add-mistral-op
 urlscan.io and GreyNoise work without an account. If urlscan.io often says "rate limited", a free account there gives you limits of your own: add its key as `URLSCAN_API_KEY`.
 
 **Source health**, linked from System status or with the code `SRCS`, shows how each source has been doing, how much of its limit Darshan used, and which keys are missing.
+
+## Add YouTube (optional)
+
+It adds short videos to Buzz. YouTube has no list of popular Shorts, so Darshan shows the most viewed short videos tagged #shorts from the last two days.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), make a project and turn on **YouTube Data API v3**. Do not add billing. If it insists on a payment card, stop.
+2. Under **Credentials**, make an API key and restrict it to that API.
+3. In this folder, run this and paste the key:
+
+   ```sh
+   npx wrangler secret put YOUTUBE_API_KEY
+   ```
 
 ## Let someone in without GitHub
 

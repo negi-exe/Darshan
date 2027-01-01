@@ -6,6 +6,7 @@ import { FEED_IDS, RETRIEVED_AT_HEADER, SEARCH_IDS, searchRequestSchema, SOURCE_
 import type { AppEnv } from "../app";
 import { FEEDS } from "../map/feeds";
 import { SEARCHES } from "../map/search";
+import { cleanKey } from "../sources/run";
 import { createClient } from "../sources/http";
 import { countLookup, limitStore, recordOutcome } from "../sources/store";
 import { SourceError } from "../sources/types";
@@ -25,7 +26,10 @@ mapRoutes.get("/map/:feed", async (c) => {
   const choice = feed.choice ? c.req.query(feed.choice.name) : undefined;
   const allowed = choice === undefined ? sent.length === 0 && !feed.choice?.required : sent.length === 1 && feed.choice?.allows(choice, now);
   if (!allowed) return problem(c, 400, "invalid_choice", "That part of the feed is not available. Reload the page.");
-  return pass(c, { id, name: `map-${id}`, hosts: feed.hosts, urls: feed.urls(now, choice), contentType: feed.contentType, cache: `private, max-age=${feed.maxAgeSeconds}`, optional: (id === "reports" || id === "headlines") && choice !== undefined }, now);
+  const key = feed.key && cleanKey(c.env[feed.key.secret]);
+  if (feed.key && c.var.identity.signInMethod === "guest") return problem(c, 403, "owner_only", "This is not part of a guest pass.");
+  if (feed.key && !key) return problem(c, 503, "not_set_up", "This needs a free key that has not been added. The README says how.");
+  return pass(c, { ...(feed.key && key ? { headers: { [feed.key.header]: key } } : {}), id, name: `map-${id}`, hosts: feed.hosts, urls: feed.urls(now, choice), contentType: feed.contentType, cache: `private, max-age=${feed.maxAgeSeconds}`, optional: (id === "reports" || id === "headlines") && choice !== undefined }, now);
 });
 
 // The text is in the body, so it cannot end up in a request log.
@@ -51,10 +55,11 @@ interface Pass {
   urls: string[];
   contentType: string;
   cache: string;
+  headers?: Readonly<Record<string, string>>;
   /** A missing file is normal, and answered with 204. */
   optional?: boolean;
 }
-async function pass(c: Context<AppEnv>, { id, name, hosts, urls, contentType, cache, optional }: Pass, now: Date): Promise<Response> {
+async function pass(c: Context<AppEnv>, { id, name, hosts, urls, contentType, cache, headers, optional }: Pass, now: Date): Promise<Response> {
   if (await countLookup(c.env.DB, c.var.identity.userId, now)) {
     return problem(c, 429, "too_many_lookups", "Too many requests in the last minute. Wait a minute and try again.");
   }
@@ -65,7 +70,7 @@ async function pass(c: Context<AppEnv>, { id, name, hosts, urls, contentType, ca
     console.log(JSON.stringify({ event: "map_feed", feed: id, status: outcome.status, ms: Date.now() - now.getTime() }));
   };
   try {
-    const found = await createClient(hosts, limitStore(c.env.DB)).getStream(urls);
+    const found = await createClient(hosts, limitStore(c.env.DB)).getStream(urls, headers);
     if (!found) {
       if (optional) {
         // Not published yet, or skipped by GDELT. The page counts these and says so.
@@ -93,6 +98,6 @@ async function pass(c: Context<AppEnv>, { id, name, hosts, urls, contentType, ca
   }
 }
 
-function problem(c: Context<AppEnv>, status: 400 | 404 | 413 | 429 | 502 | 503, code: string, message: string) {
+function problem(c: Context<AppEnv>, status: 400 | 403 | 404 | 413 | 429 | 502 | 503, code: string, message: string) {
   return c.json({ error: { code, message, requestId: c.var.requestId } } satisfies ApiErrorBody, status);
 }

@@ -29,7 +29,7 @@ export interface Parsed {
 
 /** "&lt;b&gt;" to "<b>". Enough for the feeds used here. */
 const NAMED: Readonly<Record<string, string>> = { lt: "<", gt: ">", quot: '"', apos: "'", amp: "&", nbsp: " " };
-const unescape = (text: string) => text.replace(/&(?:#(\d{1,6})|(\w+));/g, (all, code: string | undefined, name: string | undefined) => (code ? String.fromCodePoint(Math.min(Number(code), 0x10ffff)) : (NAMED[name ?? ""] ?? all)));
+export const unescape = (text: string) => text.replace(/&(?:#(\d{1,6})|(\w+));/g, (all, code: string | undefined, name: string | undefined) => (code ? String.fromCodePoint(Math.min(Number(code), 0x10ffff)) : (NAMED[name ?? ""] ?? all)));
 /** The text of the first <name> in a piece of simple XML. */
 export function xmlText(xml: string, name: string): string | undefined {
   const text = new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`).exec(xml)?.[1];

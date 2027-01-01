@@ -9,7 +9,7 @@ import type { MapItem } from "../map/parse";
 import { readFeed } from "../map/read";
 import { calendarRows, parseCommodities, parseEconomies, parseEuReleases, parseFed, parseUsReleases } from "../country/data";
 import { Chart } from "./chart";
-import { BUZZ_PANELS } from "../buzz/panels";
+import { BUZZ_PANELS, VIDEOS } from "../buzz/panels";
 import * as data from "./data";
 import type { Row } from "./data";
 import { live, source } from "./live";
@@ -17,6 +17,8 @@ import { live, source } from "./live";
 export interface PanelView {
   rows: Row[];
   problems: string[];
+  /** What was chosen, such as a country. */
+  subject?: string;
   /** Shown above the table. */
   chart?: React.ReactNode;
   /** What an empty table means. */
@@ -37,6 +39,10 @@ export interface Panel {
   columns: { name: string; numeric?: boolean; wide?: boolean; fullOnly?: boolean }[];
   about: string;
   credit: { text: string; url: string };
+  /** AI writes a line for each row that the source says something about. */
+  topics?: boolean;
+  /** Never given to an AI. */
+  noAi?: boolean;
   useData: () => PanelState;
 }
 
@@ -221,6 +227,7 @@ export const PANELS: readonly Panel[] = [
     useData: source(live("launches", 60, async (signal) => finish([parse.parseLaunches(await one("launches", signal))])), ({ items, problems }) => ({ problems, empty: "No launches are planned.", rows: items.map((item) => data.itemRow(item, [value(item, "Planned for").slice(5, 16), item.title, value(item, "Status")], "launches")) })),
   },
   ...BUZZ_PANELS,
+  VIDEOS,
 ];
 
 const candles = (feed: "candles" | "candles-daily", minutes: number) => (pair: string) => queryOptions({

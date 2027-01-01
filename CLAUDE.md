@@ -46,6 +46,7 @@ Read before planning work:
 - `find/places.ts` holds the search signs, `find/remote.tsx` the outside results, `find/live.ts` the loaded data that search and country pages share.
 - `src/worker/jobs/check-alerts.ts` checks the alerts every 15 minutes. `routes/headlines.ts` keeps the archive that `client/components/background.tsx` fills. `client/alerts/` and `client/archive/` are their pages.
 - `src/client/cases/`: `saver.tsx` saves from the results page, `report.ts` writes the exports. `src/worker/routes/cases.ts` names the case and its owner in every statement; keep it so. `mayKeep` in `src/shared/cases.ts` lists registries that forbid saving.
+- `src/client/ai/explain.ts` decides what the AI is given and keeps its answers; `overview.tsx` shows them. A panel with `noAi` is never sent, and neither are lookups: `lib/glossary.ts` explains those.
 - `src/client/buzz/` is the trends page. `hype.ts` compares the lists and decides which topics may be followed: never people. See decision 46.
 - `src/client/find/suggest.ts` turns typed text into suggestions and decides what Enter does. `find/match.ts` searches the live data.
 - `src/client/map/wars.ts` lists the wars and reads Wikipedia's maps; `map/fronts.ts` estimates the front lines. `src/client/intro/` is the opening eye and `components/eye-logo.tsx` the one that follows the cursor.

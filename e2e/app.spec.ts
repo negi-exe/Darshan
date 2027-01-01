@@ -25,7 +25,7 @@ const useSession = async (page: Page, session: string, { opened = true } = {}) =
       }).observe(document, { childList: true, subtree: true, attributes: true });
     });
   }
-  await page.route("https://en.wikipedia.org/**", (route) => route.fulfill({ json: route.request().url().includes("prop=categories") ? buzz.categories : wars, headers: { "access-control-allow-origin": "*" } }));
+  await page.route("https://en.wikipedia.org/**", (route) => route.fulfill({ json: route.request().url().includes("prop=categories") ? buzz.categories : route.request().url().includes("prop=pageprops") ? { query: { pages: [{ title: "Atlantis", pageprops: { "wikibase-shortdesc": "Fictional island" } }] } } : wars, headers: { "access-control-allow-origin": "*" } }));
 };
 
 /** The price strip is on every page. Only the tests about prices need the real answer. */
@@ -539,7 +539,7 @@ test.describe("map", () => {
   test("shows a headline's text as text, and writes a briefing that links to its sources", async ({ page }) => {
     const sent: { items: { id: number; text: string }[] }[] = [];
     await page.route("**/api/briefing", (route) => {
-      if (route.request().method() === "GET") return route.fulfill({ json: { services: ["Test AI"] } });
+      if (route.request().method() === "GET") return route.fulfill({ json: { services: ["Test AI"], youtube: false } });
       sent.push(route.request().postDataJSON() as (typeof sent)[number]);
       return route.fulfill({ json: { points: [{ text: "A strong earthquake was <b>reported</b>.", sources: [1] }], dropped: 1, service: "Test AI", note: null, model: "test-model", writtenAt: new Date().toISOString(), remainingToday: 14 } });
     });
@@ -772,6 +772,46 @@ test("shows what is popular, and follows only what is not a person", async ({ pa
   expect(blocked).toEqual([]);
 });
 
+test("explains what is popular by itself, keeps the answer and can be told not to", async ({ page }) => {
+  const sent: { kind: string; items: { id: number; text: string }[] }[] = [];
+  await stubPrices(page);
+  await useSession(page, OWNER_SESSION);
+  await page.route("**/api/briefing", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { services: ["Test AI"], youtube: false } });
+    const body = route.request().postDataJSON() as (typeof sent)[number];
+    sent.push(body);
+    return route.fulfill({ json: { points: [{ text: body.kind === "topics" ? "A storm was reported near Atlantis." : "Atlantis is on several lists.", sources: [1] }], dropped: 0, service: "Test AI", note: null, model: "test-model", writtenAt: new Date().toISOString(), remainingToday: 50 } });
+  });
+  await page.goto("/buzz");
+  const short = page.getByRole("region", { name: "In short" });
+  await expect(short.getByRole("article")).toContainText("Atlantis is on several lists.");
+  await expect(short).toContainText("Not checked by a person");
+  const searches = page.getByRole("region", { name: "Trending searches" });
+  await expect(searches.getByRole("row", { name: /atlantis storm/ })).toContainText("AI A storm was reported near Atlantis.");
+  await expect(searches).toContainText("Lines marked AI were written by Test AI");
+  await expect(page.getByRole("region", { name: "Rising on Wikipedia" })).toContainText("Fictional island");
+  await short.getByRole("button", { name: "Source 1" }).click();
+  await expect(short.getByRole("status").filter({ hasText: "https://" })).toBeVisible();
+  // The page, the searches and the topics.
+  await expect.poll(() => sent.length).toBe(3);
+  const before = sent.length;
+  expect(sent.some(({ kind, items }) => kind === "topics" && items[0]?.text.includes("Storm nears Atlantis"))).toBe(true);
+  await searches.getByRole("button", { name: "Explain Trending searches" }).click();
+  await expect(searches.getByRole("article")).toContainText("Atlantis is on several lists.");
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map(({ id }) => id)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+
+  // Opening the page again costs nothing.
+  await page.reload();
+  await expect(short.getByRole("article")).toBeVisible();
+  expect(sent.length).toBe(before + 1);
+  await short.getByLabel("Write AI summaries by themselves").uncheck();
+  await page.goto("/markets");
+  await expect(short.getByRole("button", { name: "Write a summary" })).toBeEnabled();
+  expect(sent.length).toBe(before + 1);
+});
+
 test("saves headlines while open, fills gaps and searches them", async ({ signedIn: page }) => {
   const saved = page.waitForResponse("**/api/headlines");
   await page.goto("/archive");
@@ -908,7 +948,7 @@ test.describe("smart search", () => {
   test("searches the live data, says what it could not search, and answers a question from it", async ({ page }) => {
     const sent: { question: string; items: unknown[] }[] = [];
     await page.route("**/api/briefing", (route) => {
-      if (route.request().method() === "GET") return route.fulfill({ json: { services: ["Test AI"] } });
+      if (route.request().method() === "GET") return route.fulfill({ json: { services: ["Test AI"], youtube: false } });
       sent.push(route.request().postDataJSON() as (typeof sent)[number]);
       return route.fulfill({ json: { points: [{ text: "Unrest was reported.", sources: [1] }], dropped: 0, service: "Test AI", note: null, model: "test-model", writtenAt: new Date().toISOString(), remainingToday: 9 } });
     });
@@ -948,7 +988,7 @@ test.describe("terminal", () => {
     await expect(panel(page, "Internet disruption")).toContainText("Venezuela, 60% below normal");
     await expect(panel(page, "US Treasury yields").getByRole("img")).toBeVisible();
     await expect(panel(page, "Crypto")).toContainText("Bitcoin");
-    await panel(page, "Exploited vulnerabilities").getByRole("button").first().click();
+    await panel(page, "Exploited vulnerabilities").getByRole("table").getByRole("button").first().click();
     await expect(panel(page, "Exploited vulnerabilities")).toContainText("https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json");
     expect(blocked).toEqual([]);
   });
@@ -1045,7 +1085,7 @@ test.describe("terminal", () => {
       for (const path of ["/monitor", "/chart/SPY", "/help", "/compare", "/country/JP", "/weather", "/watchlist", "/find#Siemens", "/alerts", "/archive", "/buzz", "/system", "/cases", "/sources"]) {
         await page.goto(path);
         await expect(page.getByRole("region", { name: "Prices" }).getByText("BTC")).toBeVisible();
-        if (path === "/monitor") await panel(page, "Exploited vulnerabilities").getByRole("button").first().click();
+        if (path === "/monitor") await panel(page, "Exploited vulnerabilities").getByRole("table").getByRole("button").first().click();
         if (path.startsWith("/chart")) await expect(page.getByRole("img", { name: /^SPY/ })).toBeVisible();
         // Checked with their data on the page, not while it loads.
         if (path === "/compare") await expect(page.getByRole("img", { name: /^Change in percent/ })).toBeVisible();

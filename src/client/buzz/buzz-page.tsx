@@ -1,18 +1,22 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
+import { linesOf, useAi, useExplained } from "../ai/explain";
+import { PageOverview } from "../ai/overview";
 import { TREND_COUNTRIES } from "../../shared/trends";
 import { alertLink } from "../alerts/data";
 import { StatusLabel } from "../components/status";
 import { Time } from "../components/time";
 import { useOwner } from "../guests/guests";
 import { archiveLink } from "../lib/commands";
-import { PanelFrame } from "../monitor/panel-frame";
-import { blueskyQuery, chooseCountry, coinsQuery, linksQuery, memesQuery, readingQuery, searchesQuery, storiesQuery, tagsQuery, useCountry } from "./data";
+import { PanelFrame, Why } from "../monitor/panel-frame";
+import { blueskyQuery, chooseCountry, coinsQuery, countryName, linksQuery, memesQuery, readingQuery, searchesQuery, storiesQuery, tagsQuery, useCountry } from "./data";
 import { findHype, findThings, type Hype, type PlaceName, type Seen } from "./hype";
-import { BUZZ_PANELS } from "./panels";
+import { BUZZ_PANELS, VIDEOS } from "./panels";
 
 export function BuzzPage() {
   const country = useCountry();
+  const { youtube } = useAi();
+  const panels = youtube ? [...BUZZ_PANELS, VIDEOS] : BUZZ_PANELS;
   return (
     <>
       <title>Buzz | Darshan</title>
@@ -27,12 +31,18 @@ export function BuzzPage() {
         <p className="text-muted">Popular does not mean true or important.</p>
       </div>
       <div className="grid gap-2 p-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <PageOverview name="Buzz" panels={BUZZ_PANELS} subject={countryName(country)} className="sm:col-span-2 xl:col-span-3 2xl:col-span-4" />
         <HypeFrame />
-        {BUZZ_PANELS.map((panel) => <PanelFrame key={panel.code} panel={panel} />)}
+        {panels.map((panel) => <PanelFrame key={panel.code} panel={panel} />)}
       </div>
+      <p className="px-3 pb-3 text-sm text-muted">
+        TikTok offers no free list that other sites may use. <a href="https://ads.tiktok.com/business/creativecenter/inspiration/popular/hashtag/pc/en" target="_blank" rel="noopener noreferrer" className="inline-block min-h-6 text-accent underline">See its own list of popular hashtags</a>
+      </p>
     </>
   );
 }
+
+const shownOnly = (code: string, subject: string) => ({ key: `topics ${code} ${subject}`, kind: "topics" as const, about: "", entries: undefined });
 
 function HypeFrame() {
   const country = useCountry();
@@ -54,6 +64,10 @@ function HypeFrame() {
   const hype = loading ? [] : findHype(seen);
   const topics = hype.map(({ topic }) => topic);
   const things = useQuery({ queryKey: ["things", topics], queryFn: ({ signal }) => findThings(topics, signal), enabled: owner && topics.length > 0, staleTime: 6 * 3_600_000, retry: false });
+  // The lines that those panels have had written. It never asks for any.
+  const searches = linesOf(useExplained(shownOnly("SRCH", countryName(country)), false).data);
+  const talk = linesOf(useExplained(shownOnly("TALK", ""), false).data);
+  const lineOf = ({ place, row }: Seen) => (place === "Google" ? searches : place === "Bluesky" ? talk : undefined)?.get(row.id);
   const allFailed = missing.length === sources.length;
   return (
     <section aria-labelledby="hype" className="frame flex h-80 min-w-0 flex-col bg-panel xl:col-span-2 2xl:col-span-1">
@@ -64,7 +78,7 @@ function HypeFrame() {
         {things.error ? <p className="px-2.5 py-1 text-sm"><StatusLabel tone="warn">Incomplete</StatusLabel> The archive and alert links are off, because topics could not be checked. {things.error.message}</p> : null}
         {loading ? <p role="status" className="px-2.5 py-2 text-sm text-muted">Loading…</p> : null}
         {!loading && !allFailed && hype.length === 0 ? <p className="px-2.5 py-2 text-sm text-muted">No topic is on more than one list now.</p> : null}
-        <ul>{hype.map((item) => <HypeItem key={item.topic} item={item} thing={things.data?.includes(item.topic) ?? false} />)}</ul>
+        <ul>{hype.map((item) => <HypeItem key={item.topic} item={item} lineOf={lineOf} thing={things.data?.includes(item.topic) ?? false} />)}</ul>
         <p className="border-t border-line px-2.5 py-1.5 text-xs text-muted">
           Topics whose name is on the lists of two places or more. Matched word for word, so some are missed and some are chance.{owner ? " Archive and alert links show only for topics that Wikipedia says are not a person." : ""}
         </p>
@@ -73,13 +87,19 @@ function HypeFrame() {
   );
 }
 
-function HypeItem({ item: { topic, seen, places }, thing }: { item: Hype; thing: boolean }) {
+function HypeItem({ item: { topic, seen, places }, thing, lineOf }: { item: Hype; thing: boolean; lineOf: (seen: Seen) => string | undefined }) {
+  // A row can mention a topic in passing. Its line is used only when it is about this one.
+  const isNamed = (text: string | undefined) => text?.toLowerCase().includes(topic.toLowerCase()) ?? false;
+  const about = (text: (seen: Seen) => string | undefined) => seen.filter((entry) => isNamed(entry.row.title) || isNamed(text(entry))).map(text).find(Boolean);
+  const line = about(lineOf);
+  const why = about(({ row }) => row.why);
   const names = [...new Set(seen.map(({ place }) => place))];
   return (
     <li className="border-b border-line px-2.5 py-1 text-[0.8125rem]/5">
       <details>
         <summary className="min-h-6 cursor-pointer hover:bg-accent-soft">
           <span className="font-medium wrap-anywhere">{topic}</span> <span className="text-muted">{places} places: {names.join(", ")}</span>
+          {line ?? why ? <Why line={line} why={why} /> : null}
         </summary>
         <ul className="mt-1 space-y-2 border-l-2 border-accent bg-page px-3 py-2">
           {seen.slice(0, 12).map(({ place, row }) => (

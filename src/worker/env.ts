@@ -11,6 +11,8 @@ export interface Env {
   ABUSE_CH_AUTH_KEY?: string;
   /** Optional. urlscan.io works without it, under limits shared with others. */
   URLSCAN_API_KEY?: string;
+  /** Optional. Turns on the short YouTube videos on the Buzz page. */
+  YOUTUBE_API_KEY?: string;
   GITHUB_CLIENT_ID?: string;
   GITHUB_CLIENT_SECRET?: string;
   GITHUB_OWNER_ID?: string;

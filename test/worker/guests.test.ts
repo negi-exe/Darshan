@@ -111,7 +111,7 @@ describe("what a guest can reach", () => {
     const refused: [string, string][] = [
       ["GET", "/api/alerts"], ["POST", "/api/alerts"], ["POST", "/api/alerts/seen"], ["GET", "/api/headlines"], ["POST", "/api/headlines"], ["POST", "/api/headlines/search"],
       ["GET", "/api/briefing"], ["POST", "/api/briefing"], ["GET", "/api/system"], ["GET", "/api/guests"], ["POST", "/api/guests"], ["POST", "/api/guests/1/end"],
-      ["GET", "/api/%67uests"], ["GET", "/%61pi/guests"], ["GET", "/api/map/../guests"], ["HEAD", "/api/guests"], ["GET", "/api/something-new"],
+      ["GET", "/api/%67uests"], ["GET", "/%61pi/guests"], ["GET", "/api/map/../guests"], ["HEAD", "/api/guests"], ["GET", "/api/something-new"], ["GET", "/api/map/youtube-short?country=US"],
     ];
     for (const [method, path] of refused) expect((await as(session, path, method === "POST" ? post({}) : { method })).status, `${method} ${path}`).toBe(403);
     expect(apiErrorSchema.parse(await (await as(session, "/api/guests")).json()).error.code).toBe("owner_only");

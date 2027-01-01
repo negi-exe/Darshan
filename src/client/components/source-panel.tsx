@@ -4,6 +4,7 @@ import { SaveButton } from "../cases/saver";
 import type { Indicator } from "../../shared/indicator";
 import type { Finding, LookupResponse, SourceInfo } from "../../shared/lookup";
 import { ApiError } from "../lib/api";
+import { meanings } from "../lib/glossary";
 import { lookupQuery } from "../lib/queries";
 import { DetailDrawer } from "./detail-drawer";
 import { CopyButton, Value } from "./pivot-link";
@@ -35,6 +36,7 @@ export function SourcePanel({ source, indicator, main }: { source: SourceInfo; i
         </h2>
         <div role="status">{asked ? <PanelStatus loading={lookup.isFetching} data={lookup.data} error={lookup.error} /> : main && !answered(mainLookup.data) ? <span className="text-muted">Standing by</span> : <StatusLabel tone="neutral">Not asked</StatusLabel>}</div>
       </header>
+      <p className="max-w-prose px-4 pt-2 text-sm text-muted">{source.description}</p>
       {!asked ? (
         <Message action={<ActionButton onClick={() => { setAsked(true); }}>Ask {source.name}</ActionButton>}>
           {!main ? "This source allows few lookups, so it only runs when you ask." : answered(mainLookup.data) ? `${main.name} answered, so this stand-in was not needed. It allows few lookups.` : `This will be asked if ${main.name} does not answer.`}
@@ -126,6 +128,7 @@ function Findings({ findings, source, indicator }: { findings: Finding[]; source
   const matching = words ? findings.filter(({ title, value }) => `${title} ${value}`.toLowerCase().includes(words)) : findings;
   // One hidden finding is not worth a button.
   const shown = all || matching.length <= FIRST + 1 ? matching : matching.slice(0, FIRST);
+  const terms = meanings(shown.map(({ title }) => title));
   return (
     <>
       {findings.length > FIRST + 1 ? (
@@ -155,6 +158,12 @@ function Findings({ findings, source, indicator }: { findings: Finding[]; source
       {words && matching.length === 0 ? <p className="px-4 py-3">No finding here has those letters.</p> : null}
       {shown.length < matching.length || (all && matching.length > FIRST + 1) ? (
         <div className="border-t border-line px-4 py-2.5"><ActionButton onClick={() => { setAll(!all); }}>{all ? "Show fewer" : `Show all ${matching.length}`}</ActionButton></div>
+      ) : null}
+      {terms.length > 0 ? (
+        <details className="border-t border-line px-4 py-2 text-sm">
+          <summary className="min-h-6 w-fit cursor-pointer text-accent hover:underline">What these mean<span className="sr-only">: {source.name}</span></summary>
+          <dl className="mt-1 max-w-prose space-y-1">{terms.map(([term, meaning]) => <div key={term}><dt className="inline font-medium">{term}: </dt><dd className="inline text-muted">{meaning}</dd></div>)}</dl>
+        </details>
       ) : null}
       {open ? <DetailDrawer finding={open} value={<Value value={open.value} sourceId={source.id} current={indicator} />} linksOpen={source.linksOpen} onClose={() => { setOpen(undefined); }} /> : null}
     </>

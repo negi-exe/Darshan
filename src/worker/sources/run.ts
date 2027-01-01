@@ -11,8 +11,12 @@ export function isConfigured(adapter: SourceAdapter, env: Env): boolean {
 
 export function readKey({ requiresKey, usesKey }: SourceAdapter, env: Env): string | undefined {
   const name = requiresKey ?? usesKey;
-  // Anything that cannot go in a header, such as a stray Ctrl+V, counts as no key.
-  const value = name ? env[name]?.trim() : undefined;
+  return name && cleanKey(env[name]);
+}
+
+/** Anything that cannot go in a header, such as a stray Ctrl+V, counts as no key. */
+export function cleanKey(saved: string | undefined): string | undefined {
+  const value = saved?.trim();
   return value && /^[\x21-\x7e]{8,200}$/.test(value) ? value : undefined;
 }
 
