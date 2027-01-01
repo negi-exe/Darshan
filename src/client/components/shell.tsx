@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { sessionQuery } from "../lib/queries";
 import { alertsQuery } from "../alerts/data";
+import { watchlistQuery } from "../watchlist/data";
 import { useOwner } from "../guests/guests";
 import { Background } from "./background";
 import { Clocks } from "./clocks";
@@ -22,6 +23,7 @@ const SECTIONS: { to: string; label: string; owner?: true }[] = [
   { to: "/alerts", label: "Alerts", owner: true },
   { to: "/archive", label: "Archive", owner: true },
   { to: "/search", label: "Search" },
+  { to: "/graph", label: "Graph" },
   { to: "/cases", label: "Cases", owner: true },
   { to: "/system", label: "System status", owner: true },
   { to: "/help", label: "Help" },
@@ -34,6 +36,8 @@ export function Shell() {
   const owner = useOwner();
   const guest = session.data?.signInMethod === "guest";
   const unseen = useQuery({ ...alertsQuery, enabled: owner }).data?.unseen ?? 0;
+  const changes = useQuery({ ...watchlistQuery, enabled: owner }).data?.unseen ?? 0;
+  const news: Record<string, number> = { "/alerts": unseen, "/watchlist": changes };
   const { pathname } = useLocation();
   const dense = DENSE.test(pathname);
   return (
@@ -64,7 +68,7 @@ export function Shell() {
             {SECTIONS.filter((section) => !guest || !section.owner).map(({ to, label }) => (
               <li key={to}>
                 <NavLink to={to} end={to === "/"} className="block border-b-2 border-transparent px-2.5 py-1 text-sm hover:bg-accent-soft aria-[current=page]:border-accent aria-[current=page]:font-medium aria-[current=page]:text-accent">
-                  {label}{to === "/alerts" && unseen > 0 ? <span className="ml-1.5 bg-accent px-1 text-xs font-medium text-panel">{unseen}<span className="sr-only"> new</span></span> : null}
+                  {label}{news[to] ? <span className="ml-1.5 bg-accent px-1 text-xs font-medium text-panel">{news[to]}<span className="sr-only"> new</span></span> : null}
                 </NavLink>
               </li>
             ))}

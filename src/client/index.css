@@ -184,6 +184,11 @@ input[type="checkbox"]:checked {
   input[type="checkbox"] { appearance: auto; }
 }
 
+/* The graph library asks for this rule. It cannot add it itself, because the security policy blocks that. */
+.__________cytoscape_container {
+  position: relative;
+}
+
 /* The map library's own controls, in this app's colors. Outside any layer, because the library's styles are too,
    and with :root, because they load later. */
 :root .maplibregl-ctrl.maplibregl-ctrl-attrib {

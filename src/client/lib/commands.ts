@@ -1,3 +1,4 @@
+import type { Indicator } from "../../shared/indicator";
 import { findInstrument, INSTRUMENTS } from "../../shared/markets";
 import { findLink, type Place } from "../find/places";
 
@@ -46,6 +47,7 @@ export const COMMANDS = [
   { code: "TECH", path: "/panel/TECH", label: "Hacker News front page" },
   { code: "COINS", path: "/panel/COINS", label: "Most searched coins" },
   { code: "FIND", path: "/search", label: "What can be looked up" },
+  { code: "GRPH", path: "/graph", label: "Relationship graph" },
   { code: "SYS", path: "/system", label: "System status and guest passes" },
   { code: "HELP", path: "/help", label: "Codes and symbols" },
 ] as const;
@@ -62,6 +64,8 @@ export function findCommand(text: string): string | undefined {
 
 export const countryLink = (code: string) => `/country/${code}`;
 export const mapLink = ({ lat, lon, zoom }: Pick<Place, "lat" | "lon" | "zoom">) => `/#lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&zoom=${zoom.toFixed(2)}`;
+/** After the #, for the same reason as resultsLink. */
+export const graphLink = ({ value }: Indicator) => `/graph#${encodeURIComponent(value)}`;
 export const compareLink = (symbols: readonly string[]) => `/compare#${symbols.join(",")}`;
 export const archiveLink = (text: string) => `/archive#${new URLSearchParams({ q: text }).toString()}`;
 export const weatherLink = (place: string) => `/weather#${new URLSearchParams({ q: place }).toString()}`;

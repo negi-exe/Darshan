@@ -2,7 +2,7 @@
 
 A passive OSINT workbench for one analyst. It runs on one Cloudflare Worker with a D1 database. Only the owner can sign in, with GitHub, and people the owner gives a guest pass.
 
-**Built so far (phases 1 to 5, 7 and 8):** GitHub sign-in, a live world map with AI briefings, a monitor with 20 live panels, price charts and comparison, weather, country pages, a watchlist, and lookups in fourteen sources: known malware (URLhaus and ThreatFox, with a free key), past website scans (urlscan.io), internet scanners (GreyNoise), DNS, RDAP registrations, certificates (crt.sh, with Cert Spotter as its stand-in), routing (RIPEstat), open ports (Shodan InternetDB), saved pages (Wayback Machine), NVD and EPSS for CVEs, and GLEIF for companies. No graph yet. [SOURCES.md](SOURCES.md) has each source's terms and limits.
+**Built so far (phases 1 to 5 and 7 to 9):** GitHub sign-in, a live world map with AI briefings, a monitor with 20 live panels, price charts and comparison, weather, country pages, a watchlist, and lookups in fourteen sources: known malware (URLhaus and ThreatFox, with a free key), past website scans (urlscan.io), internet scanners (GreyNoise), DNS, RDAP registrations, certificates (crt.sh, with Cert Spotter as its stand-in), routing (RIPEstat), open ports (Shodan InternetDB), saved pages (Wayback Machine), NVD and EPSS for CVEs, and GLEIF for companies. A relationship graph connects what they say. [SOURCES.md](SOURCES.md) has each source's terms and limits.
 
 Every page has a command line. Press `/`, type a code or symbol and press Enter: `MON` opens the monitor, `MKT` the markets, `NVDA` or `BTC` a price chart, and `HELP` the full list. A subject and a view work in either order: `JAPAN DES` is the country page, `WETR ROTTERDAM` a forecast, `SPY QQQ BTC COMP` a comparison, `SUDAN MAP` the map. Domains and other indicators are looked up. Fund and share prices are for tokens that follow them, not exchange prices.
 
@@ -18,7 +18,11 @@ Zoom in to a war to see its towns, shaded areas and front lines, or open the **W
 
 **Explanations.** Trending items say what they are about. Monitor, Markets, Buzz and country pages start with a short AI summary, and **Explain** does the same for one table. Every sentence has the numbers of the rows it rests on. AI can still be wrong, so open them. Untick **Write AI summaries by themselves** to get them only when you ask. Your lookups never go to an AI.
 
-**Weather** has a 7-day forecast for any place and 48 world cities at a glance. A country’s page puts its economy, its capital’s weather and everything the live sources say about it on one screen. **Watchlist** keeps prices, countries and places in this browser.
+**Weather** has a 7-day forecast for any place and 48 world cities at a glance. A country’s page puts its economy, its capital’s weather and everything the live sources say about it on one screen. **Watchlist** keeps prices, countries and places at hand on every device.
+
+**Watch for changes:** up to 25 domains and CVEs are checked once a day, also while the site is closed. Domains for DNS records and new certificates, CVEs for CISA's list of those used by attackers. The Watchlist page shows each change before and after. A source that fails is shown as failed, never as a change.
+
+**Graph** draws what the sources connect to a search. Select something in it to ask about that too. A table below holds the same, with the source of every link.
 
 The search box suggests as you type and forgives one wrong letter. Try `nvidia`, `earthquakes in Japan` or `what happened in Sudan today?`. Words and questions search everything the map and monitor have loaded, and short searches also ask for companies, places, recent vulnerabilities and US government notices. Start with `@`, `!`, `#` or `~` to search only one of those. On that page, **Ask the AI this** answers from the matches, with a link to every source it used.
 

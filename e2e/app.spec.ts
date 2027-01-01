@@ -451,6 +451,82 @@ test.describe("search", () => {
     await expect(check).toContainText("That does not mean it is safe");
   });
 
+  test("draws a graph that grows when something in it is asked about, with the same in a table", async ({ signedIn: page }) => {
+    const urls: string[] = [];
+    page.on("request", (request) => urls.push(request.url()));
+    await page.route("**/api/sources", (route) => route.fulfill({ json: { sources: [source("dns", { accepts: ["domain", "ip"] }), source("rdap"), source("broken")] } }));
+    await page.route("**/api/lookup/*", (route) => {
+      const { indicator } = route.request().postDataJSON() as { indicator: { value: string } };
+      const id = new URL(route.request().url()).pathname.split("/").at(-1);
+      if (id === "broken") return route.fulfill({ json: { status: "unavailable", message: "The source could not be reached." } });
+      const findings = indicator.value === "debian.org" ? [finding("A", "9.9.9.9"), finding("MX", "10 mail.debian.org.")] : indicator.value === "9.9.9.9" ? [finding("Name", "dns.quad9.net")] : [];
+      return route.fulfill({ json: { ...answer, status: findings.length > 0 ? "ok" : "empty", findings } });
+    });
+    await page.goto("/results#debian.org");
+    await page.getByRole("link", { name: "Show as a graph" }).click();
+    await expect(page.getByText("3 things, 2 links.")).toBeVisible();
+    await expect(page.getByRole("img", { name: /^Graph of 3 things and 2 links/ })).toBeVisible();
+    await expect(page.getByText(/1 answer is missing, old or partial/)).toBeVisible();
+    await page.getByRole("button", { name: "Expand 9.9.9.9" }).click();
+    await expect(page.getByText("4 things, 3 links.")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Selected" })).toContainText("9.9.9.9");
+    const row = page.getByRole("row", { name: /dns\.quad9\.net/ });
+    await row.getByRole("button", { name: /details of Name/ }).click();
+    await expect(page.getByRole("dialog", { name: "Finding details" })).toContainText("https://source.example/q");
+    await page.keyboard.press("Escape");
+    await page.getByRole("checkbox", { name: /^IP address/ }).uncheck();
+    await expect(page.getByRole("row", { name: /mail\.debian\.org/ })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByText("3 things, 2 links.")).toBeVisible();
+    // The picture can be used too: its middle holds the start.
+    await expect(page.getByRole("button", { name: "Show all" })).toBeVisible();
+    expect(urls.filter((url) => /quad9|9\.9\.9\.9/.test(url))).toEqual([]);
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  });
+
+  test("watches a domain, and shows what changed before and after", async ({ signedIn: page }) => {
+    // The desktop and phone tests share one list at the same time, so each has its own name and only one marks changes as read.
+    const desktop = test.info().project.name === "desktop";
+    const name = `changing.${desktop ? "one" : "two"}.e2e-target.com`;
+    await page.goto(`/results#${name}`);
+    await page.getByRole("button", { name: "Watch for changes" }).click();
+    await page.getByRole("link", { name: "On your watchlist", exact: true }).click();
+    const list = page.getByRole("region", { name: /^Checked daily/ });
+    // The stand-in for Cert Spotter is down: that is a failure, not a change.
+    await expect(list.getByText("Could not be checked").first()).toBeVisible();
+    await expect(list.getByText(/This is not a change/).first()).toBeVisible();
+    await list.getByRole("button", { name: `Check now ${name}` }).click();
+    const change = page.getByRole("region", { name: "What changed" }).getByRole("listitem").filter({ hasText: name }).first();
+    await expect(change.getByRole("rowheader", { name: "MX" })).toBeVisible();
+    await expect(change.getByRole("cell")).toHaveText([/^10 mail\d+\.e2e-target\.com\.$/, /^10 mail\d+\.e2e-target\.com\.$/]);
+    await page.getByLabel("Domain or CVE").fill("9.9.9.9");
+    await page.getByRole("button", { name: "Watch for changes" }).click();
+    await expect(page.getByRole("alert")).toHaveText("Only domains and CVEs can be checked for changes.");
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    if (desktop) {
+      await expect(page.getByRole("link", { name: /^Watchlist ?\d+ new$/ })).toBeVisible();
+      await expect(change.getByText("New", { exact: true })).toBeVisible();
+      await page.getByRole("button", { name: /^Mark \d+ as read$/ }).click();
+      await expect(change.getByText("New", { exact: true })).toHaveCount(0);
+    }
+    await page.getByRole("button", { name: `Remove ${name}` }).click();
+    await expect(list).not.toContainText(name);
+  });
+
+  test("moves the old list from the browser to the server", async ({ signedIn: page }) => {
+    const [title, to] = test.info().project.name === "desktop" ? ["Chad", "/country/TD"] : ["Mali", "/country/ML"];
+    await page.addInitScript((link) => { if (!sessionStorage.getItem("put")) { sessionStorage.setItem("put", "1"); localStorage.setItem("darshan-watchlist", JSON.stringify([link])); } }, { title, to });
+    await page.goto("/watchlist");
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("darshan-watchlist"))).toBe("[]");
+    await page.reload();
+    await page.getByRole("button", { name: `Remove ${title}` }).click();
+    await expect(page.getByRole("link", { name: title, exact: true })).toHaveCount(0);
+  });
+
   test("says when no source covers the search", async ({ signedIn: page }) => {
     await page.goto("/results#d41d8cd98f00b204e9800998ecf8427e");
     await expect(page.getByText("No source in Darshan covers this kind of search yet")).toBeVisible();
@@ -1082,9 +1158,9 @@ test.describe("terminal", () => {
       await stubPrices(page);
       await useSession(page, OWNER_SESSION);
       await useTheme(page, theme);
-      for (const path of ["/monitor", "/chart/SPY", "/help", "/compare", "/country/JP", "/weather", "/watchlist", "/find#Siemens", "/alerts", "/archive", "/buzz", "/system", "/cases", "/sources"]) {
+      for (const path of ["/monitor", "/chart/SPY", "/help", "/compare", "/country/JP", "/weather", "/watchlist", "/find#Siemens", "/alerts", "/archive", "/buzz", "/system", "/cases", "/sources", "/graph"]) {
         await page.goto(path);
-        await expect(page.getByRole("region", { name: "Prices" }).getByText("BTC")).toBeVisible();
+        await expect(page.getByRole("region", { name: "Prices", exact: true }).getByText("BTC")).toBeVisible();
         if (path === "/monitor") await panel(page, "Exploited vulnerabilities").getByRole("table").getByRole("button").first().click();
         if (path.startsWith("/chart")) await expect(page.getByRole("img", { name: /^SPY/ })).toBeVisible();
         // Checked with their data on the page, not while it loads.

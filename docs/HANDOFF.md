@@ -1,11 +1,11 @@
 # Handoff
 
-State on 2027-01-01, after phase 4 (the terminal), the smart search, the war maps, weather, countries and wider search, and the alerts, headline archive and 16-bit look. Phases 1 and 2 are deployed at https://darshan.darshandarshan.workers.dev, as reported by the owner. Phases 3 and 4 are not known to be deployed. They add the Workers AI binding. Migration `0007` and a second cron trigger came with the alerts; `npm run deploy` applies both.
+State on 2027-01-01, after phase 4 (the terminal), the smart search, the war maps, weather, countries and wider search, and the alerts, headline archive and 16-bit look. Phases 1 and 2 are deployed at https://darshan.darshandarshan.workers.dev, as reported by the owner. Phases 3 and 4 are not known to be deployed. They add the Workers AI binding. Migration `0007` and a second cron trigger came with the alerts, migration `0010` and a third with phase 9; `npm run deploy` applies them.
 
 ## Start here
 
 1. Clone the repository, open a terminal in its folder and run `claude`. It reads `CLAUDE.md` by itself.
-2. Paste the phase 9 prompt from `docs/PHASES.md`, then one phase prompt at a time.
+2. Paste the phase 10 prompt from `docs/PHASES.md`, then one phase prompt at a time.
 
 Running Claude Code on your own computer suits this project best: it can sign in to Cloudflare through your browser and reach the data sources. In a Claude Code cloud session, network access is limited by default, so live tests of the sources need their hostnames allowed first.
 
@@ -14,11 +14,13 @@ Before `npm run dev`, copy `.dev.vars.example` to `.dev.vars` and set `DEV_USER_
 ## What exists
 
 - **Worker:** GitHub sign-in with state and PKCE; a session check on every page, file and API route; refuses everything when a setting is missing; admits only `GITHUB_OWNER_ID`. Security headers, same-origin rule for writes, `/api/session`, `/api/system`, `/api/sign-out`.
-- **Database:** `0001_cases`, `0002_lookups`, `0003_watchlist`, `0004_case_integrity`, `0005_github_sign_in`, `0006_source_limits`, `0007_alerts_and_headlines`, `0008_guest_passes`, `0009_case_values`. The watchlist table is tested but unused.
+- **Database:** `0001_cases`, `0002_lookups`, `0003_watchlist`, `0004_case_integrity`, `0005_github_sign_in`, `0006_source_limits`, `0007_alerts_and_headlines`, `0008_guest_passes`, `0009_case_values`, `0010_watchlist_checks`.
 - **Lookups:** indicator detection, `/api/sources`, `/api/lookup/:source`, the adapter framework, and the DNS, RDAP, EPSS, NVD, GLEIF, crt.sh, Cert Spotter, RIPEstat, Shodan InternetDB, Wayback Machine, URLhaus, ThreatFox, urlscan.io and GreyNoise adapters. Results have links to other indicators (`lib/pivots.ts`), a trail, copy buttons and a detail drawer. A daily clean-up at 08:17 UTC.
 - **Terminal:** command line, clocks and price strip on every page; `/monitor`, `/markets`, `/panel/:code`, `/chart/:symbol`, `/compare` and `/help`. 20 panels, 50 instruments. Commands with a subject, such as `JAPAN DES`.
 - **Weather:** `/weather`, city table, and radar, temperature and clouds on the map.
-- **Countries:** `/country/:code`. **Watchlist:** `/watchlist`, in the browser only.
+- **Countries:** `/country/:code`.
+- **Graph:** `/graph`, `src/client/graph/`. `build.ts` makes it from lookup answers, `drawing.tsx` is the only code that uses Cytoscape.
+- **Watchlist:** `/watchlist`, `src/client/watchlist/`, `routes/watchlist.ts`, `jobs/check-watchlist.ts` on a trigger every 5 minutes. Guests keep theirs in the browser. See decision 54.
 - **Smart search:** suggestions, one-kind searches (`@ ! # ~`), `/api/search/:source`, `/find` across the live data, a CVE check against CISA's list, and AI answers to questions. Mistral with an optional key, otherwise Workers AI.
 - **Opening eye:** `src/client/intro/`, on every page load. `components/eye-logo.tsx` is the small one that follows the cursor or finger, with moods from `intro/mood.ts`.
 - **Alerts:** `/alerts`, `routes/alerts.ts`, and `jobs/check-alerts.ts` on a trigger every 15 minutes. At most 25.
@@ -32,7 +34,7 @@ Before `npm run dev`, copy `.dev.vars.example` to `.dev.vars` and set `DEV_USER_
 - **Explanations:** `src/client/ai/`. AI summaries that write themselves, a line for each trend, **Explain** on every table, and fixed texts for lookups. See decision 52.
 - **Map:** 19 layers, news headlines and AI briefings. `/api/map/:feed` and `/api/briefing`. MapLibre loads only on the map page (about 280 KB compressed).
 - **Client:** shell, results page with one panel per source, sign-out, themes, System status page, not-found page, and error handling that covers an ended session.
-- **Tooling:** 653 Vitest tests, 144 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
+- **Tooling:** 684 Vitest tests, 150 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
 
 ## Checked on the live site
 
@@ -61,8 +63,12 @@ The AI summaries on Buzz, Monitor, Markets and a country page were written by Mi
 
 Phase 8: urlscan.io (a domain, an address, a web address and a hash) and GreyNoise answered the same way on 2027-01-01.
 
+Phase 9: the graph of a real domain, and first checks of a domain and two CVEs, worked the same way on 2027-01-01.
+
 ## What has not been tested
 
+- **The daily checks on Cloudflare.** The timer, its CPU time, and whether Cert Spotter answers Cloudflare's shared addresses. A day after adding a domain, its line on the Watchlist should say when it was checked.
+- **A real change.** Changes were made up in tests. Real sources gave only first answers.
 - **Short YouTube videos.** Needs a key. Only the refusals are real.
 - **AI summaries from Cloudflare alone.** Its 20 answers a day are soon used when summaries write themselves. They then stop with 10 left.
 - **Wikipedia's few words about rising articles,** in a real browser. Most articles on Buzz should have them, and people should not.
@@ -89,4 +95,4 @@ Phase 8: urlscan.io (a domain, an address, a web address and a hash) and GreyNoi
 
 ## What does not exist yet
 
-Company accounts, graph, notifications while the site is closed, saved searches, other keyboard shortcuts, and tables for KEV and OFAC (the KEV panel reads the live file). Real exchange prices and oil (no free source without a key). On the map: worldwide ships (no free feed), sanctions, and a time range for recorded conflict.
+Company accounts, daily checks of addresses and networks, notifications while the site is closed, saved searches, other keyboard shortcuts, and tables for KEV and OFAC (the KEV panel reads the live file). Real exchange prices and oil (no free source without a key). On the map: worldwide ships (no free feed), sanctions, and a time range for recorded conflict.

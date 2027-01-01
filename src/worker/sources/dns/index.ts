@@ -1,13 +1,14 @@
 import { z } from "zod";
 import type { Finding } from "../../../shared/lookup";
+import type { SourceClient } from "../http";
 import { SourceError, unavailable, type SourceAdapter } from "../types";
 
 // Documentation: https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/make-api-requests/dns-json/
 const HOST = "cloudflare-dns.com";
 const NAME = "Cloudflare DNS";
-const RECORD_TYPES = { A: 1, AAAA: 28, MX: 15, NS: 2, TXT: 16, CAA: 257, SOA: 6 } as const;
-type RecordType = keyof typeof RECORD_TYPES;
-const CNAME = 5;
+export const RECORD_TYPES = { A: 1, AAAA: 28, MX: 15, NS: 2, TXT: 16, CAA: 257, SOA: 6 } as const;
+export type RecordType = keyof typeof RECORD_TYPES;
+export const CNAME = 5;
 
 const NOERROR = 0;
 const NXDOMAIN = 3;
@@ -18,7 +19,17 @@ const answerSchema = z.object({
   Answer: z.array(z.object({ name: z.string(), type: z.int(), TTL: z.int(), data: z.string() })).optional(),
 });
 
-const urlFor = (name: string, type: RecordType) => `https://${HOST}/dns-query?${new URLSearchParams({ name, type }).toString()}`;
+export const urlFor = (name: string, type: RecordType) => `https://${HOST}/dns-query?${new URLSearchParams({ name, type }).toString()}`;
+
+/** One question. NXDOMAIN is an answer: there is no such name. Every other DNS error is a failure. */
+export async function askDns(domain: string, type: RecordType, client: SourceClient) {
+  const url = urlFor(domain, type);
+  const answer = await client.getJson({ url, accept: "application/dns-json", schema: answerSchema, maxBytes: 128 * 1_024 });
+  if (!answer.found) throw unavailable("The source answered with status 404.");
+  const { Status: status } = answer.body;
+  if (status !== NOERROR && status !== NXDOMAIN) throw unavailable(`DNS error ${RCODES[status] ?? `code ${status}`}.`);
+  return { url, status, records: answer.body.Answer ?? [] };
+}
 
 export const dns: SourceAdapter = {
   id: "dns",
@@ -36,14 +47,7 @@ export const dns: SourceAdapter = {
     const retrievedAt = now().toISOString();
     const types = Object.keys(RECORD_TYPES) as RecordType[];
     const answers = await Promise.allSettled(
-      types.map(async (type) => {
-        const url = urlFor(domain, type);
-        const answer = await client.getJson({ url, accept: "application/dns-json", schema: answerSchema, maxBytes: 128 * 1_024 });
-        if (!answer.found) throw unavailable("The source answered with status 404.");
-        const { Status: status } = answer.body;
-        if (status !== NOERROR && status !== NXDOMAIN) throw unavailable(`DNS error ${RCODES[status] ?? `code ${status}`}.`);
-        return { url, status, records: answer.body.Answer ?? [] };
-      }),
+      types.map((type) => askDns(domain, type, client)),
     );
 
     const findings: Finding[] = [];

@@ -15,6 +15,7 @@ import { CasesPage } from "./cases/cases-page";
 import { Shell } from "./components/shell";
 import { OwnerOnly } from "./guests/guests";
 import { CountryPage } from "./country/country-page";
+import { GraphPage } from "./graph/graph-page";
 import { FindPage } from "./find/find-page";
 import { Intro } from "./intro/intro";
 import { queryClient } from "./lib/queries";
@@ -27,7 +28,7 @@ import { ResultsPage } from "./pages/results-page";
 import { SearchPage } from "./pages/search-page";
 import { SourcesPage } from "./pages/sources-page";
 import { SystemPage } from "./pages/system-page";
-import { WatchlistPage } from "./pages/watchlist-page";
+import { WatchlistPage } from "./watchlist/watchlist-page";
 import { WeatherPage } from "./weather/weather-page";
 
 // The map library is large, so it loads only with the map.
@@ -60,6 +61,7 @@ createRoot(root).render(
               <Route path="help" element={<HelpPage />} />
               <Route path="search" element={<SearchPage />} />
               <Route path="find" element={<FindPage />} />
+              <Route path="graph" element={<GraphPage />} />
               <Route path="results" element={<ResultsPage />} />
               <Route path="sources" element={<OwnerOnly><SourcesPage /></OwnerOnly>} />
               <Route path="system" element={<OwnerOnly><SystemPage /></OwnerOnly>} />

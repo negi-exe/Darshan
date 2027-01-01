@@ -240,7 +240,7 @@ A search of up to four words with no question mark also goes to GLEIF, Open-Mete
 
 ## 40. The watchlist and recent searches stay in the browser
 
-They hold only a title and a link, in local storage. The server never sees them, which is why there are no alerts yet: those need the daily check planned for phase 9 and the existing table.
+Replaced in part by decision 54. They hold only a title and a link, in local storage. The server never sees them, which is why there are no alerts yet: those need the daily check planned for phase 9 and the existing table.
 
 ## 41. Comparing prices
 
@@ -366,3 +366,29 @@ The owner found that pages show raw data without saying what it means.
 - **People are still not described.** Wikipedia's words show only for articles that are not about a person. A headline about a public person can appear, and the AI is told to describe the event.
 - **TikTok cannot be included.** Its terms forbid collecting, its research API is for institutions, and it has no public list. The Buzz page links to TikTok's own. News mentions were tried: about one headline per quarter-hour, too few for a panel.
 - **YouTube publishes no list of popular Shorts and does not mark them.** With a free key, Darshan searches for the most viewed short videos tagged #shorts of the last two days and says that this is an estimate. Channel names are left out, and the list never goes to an AI, because YouTube's rules forbid deriving new data from it.
+
+## 53. The relationship graph (2027-01-01)
+
+- **It is built from lookups, with no new source.** Each link is a finding that names another domain, address, network, link or company, so it carries that finding's source, address, time and raw value. The answers are shared with the results page.
+- **Selecting something asks the sources about it,** up to 20 things in a graph, because each costs up to ten lookups and the limit is 240 a minute. The stand-in for certificates is asked only when crt.sh fails. Sources that run only on a click stay out.
+- **300 things at most.** What was left out is counted on the page. What was asked about always stays.
+- **The table is the accessible version.** It can do everything the picture can. Each kind has its own shape as well as a color, and can be hidden.
+- **A missing, old or partial answer is listed,** because a link that is not there could otherwise look like "no connection".
+- **A link is not proof of one owner.** Shared hosting puts strangers on one address. The page says so.
+- **What was expanded is kept in the browser's history,** not in the address, as with the trail. Back undoes one step.
+- **Cytoscape.js 3.35.1 (MIT), 140 KB compressed,** loads only with a graph. It adds a style element, which the security policy blocks, so Darshan gives it a stand-in and keeps the one rule in `index.css`. The policy is unchanged.
+
+## 54. The watchlist is on the server, and checked daily (2027-01-01)
+
+Replaces decision 40 for the owner. Recent searches stay in the browser, and so does a guest's whole list.
+
+- **Two lists.** Up to 25 domains and CVEs are checked. Up to 60 pages, such as prices and countries, are only links. The old list moves over by itself, and is deleted from the browser only once the server has it.
+- **Only domains and CVEs.** The three checks say nothing about addresses, networks or companies, so those cannot be added.
+- **One check a run, on a third trigger every 5 minutes.** Each run has its own 10 ms of CPU and asks for at most six things. 25 items need at most 50 checks a day; there are 288 runs. A check is put off an hour before it starts, so one that is cut off cannot block the others.
+- **A failure is never a change.** It sets a reason next to the last good answer and is tried again. When one kind of DNS record fails, only the others are compared. A CISA list that arrives incomplete is refused, or an entry could seem removed.
+- **Rotating addresses.** Large networks answer with a different few each time. An A, AAAA or CNAME answer counts as changed only when it holds something not seen in 30 days, or becomes empty. So an address that only drops out of a list, or comes back within 30 days, is not reported. SOA is not watched: its number changes all the time.
+- **Certificates come from Cert Spotter only,** because it can list what is new since the last one read. Comparing it with crt.sh would report differences between the two. What already exists is read first, 100 a run, and is not news. Above 2,000 valid certificates the page says that the domain is too busy to watch.
+- **Cert Spotter allows about ten requests an hour for an address,** and Cloudflare's are shared. A refused check waits an hour, or longer if asked.
+- **CISA's list is searched as text.** It is 2 MB, and reading it all as JSON would use much of the time a run has. One reading serves every CVE.
+- **Changes are kept for 90 days,** as alerts are. Email addresses in DNS records are removed before storing.
+- **Migration `0010` rebuilds the unused tables of `0003`** and stops if they hold anything.
