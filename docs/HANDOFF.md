@@ -29,9 +29,10 @@ Before `npm run dev`, copy `.dev.vars.example` to `.dev.vars` and set `DEV_USER_
 - **Buzz:** `/buzz`, `src/client/buzz/`. Seven panels, and `hype.ts`, which finds topics on several lists and asks Wikipedia which are not people.
 - **16-bit look:** in `src/client/index.css`, outside any layer: `.frame`, `.title-bar` and the rules for buttons and inputs.
 - **War maps:** 14 wars, towns by side, estimated fronts, a Wars tab, satellite and city lights backgrounds, night shading.
+- **Explanations:** `src/client/ai/`. AI summaries that write themselves, a line for each trend, **Explain** on every table, and fixed texts for lookups. See decision 52.
 - **Map:** 19 layers, news headlines and AI briefings. `/api/map/:feed` and `/api/briefing`. MapLibre loads only on the map page (about 280 KB compressed).
 - **Client:** shell, results page with one panel per source, sign-out, themes, System status page, not-found page, and error handling that covers an ended session.
-- **Tooling:** 645 Vitest tests, 142 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
+- **Tooling:** 653 Vitest tests, 144 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
 
 ## Checked on the live site
 
@@ -56,10 +57,15 @@ Phase 5: crt.sh, Cert Spotter, RIPEstat (addresses and networks) and Shodan Inte
 
 Phase 7: real answers about two domains and an address were saved to a case, 422 findings, and exported in all four formats on 2026-12-31. A case at its limit refused more and said so.
 
+The AI summaries on Buzz, Monitor, Markets and a country page were written by Mistral from live data on 2027-01-01, in 5 to 11 seconds. Three mistakes led to clearer rules.
+
 Phase 8: urlscan.io (a domain, an address, a web address and a hash) and GreyNoise answered the same way on 2027-01-01.
 
 ## What has not been tested
 
+- **Short YouTube videos.** Needs a key. Only the refusals are real.
+- **AI summaries from Cloudflare alone.** Its 20 answers a day are soon used when summaries write themselves. They then stop with 10 left.
+- **Wikipedia's few words about rising articles,** in a real browser. Most articles on Buzz should have them, and people should not.
 - **URLhaus and ThreatFox with a real key.** The tests use the examples in their documentation. After adding the key, look up something listed on urlhaus.abuse.ch. If a panel says "unexpected format", note which one.
 - **urlscan.io and GreyNoise from Cloudflare’s shared addresses.** They may say "rate limited" when others used up the limit.
 - **Reports in Excel, Word or a Markdown viewer.** The files were read and the web page was opened and printed to PDF in Chromium.

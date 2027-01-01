@@ -76,6 +76,10 @@ export const wikipediaPages = (titles: readonly string[], signal?: AbortSignal) 
 export const wikipediaCategories = (titles: readonly string[], from: Record<string, string>, signal?: AbortSignal) =>
   wikipedia({ prop: "categories", clshow: "!hidden", cllimit: "500", redirects: "1", titles: titles.join("|"), ...from }, signal);
 
+/** What up to 50 articles are about, in a few words each. */
+export const wikipediaDescriptions = (titles: readonly string[], signal?: AbortSignal) =>
+  wikipedia({ prop: "pageprops", ppprop: "wikibase-shortdesc", redirects: "1", titles: titles.join("|") }, signal);
+
 /** Sends a change that has no answer beyond "done". */
 export async function apiPost(path: `/api/${string}`, body?: unknown): Promise<void> {
   await send(path, "POST", { body });

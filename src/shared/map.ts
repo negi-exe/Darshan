@@ -9,7 +9,7 @@ export const FEED_IDS = [
   "heat", "displaced", "displaced-countries",
   "exploited", "outbreaks", "space-scales", "space-kp",
   "candles-daily", "economies", "economy", "countries", "commodities", "calendar-fed", "calendar-us", "calendar-eu", "city-weather", "radar",
-  "searches", "wiki-top", "bluesky-topics", "mastodon-tags", "mastodon-links", "hacker-news", "meme-templates", "coin-searches",
+  "searches", "wiki-top", "bluesky-topics", "mastodon-tags", "mastodon-links", "hacker-news", "meme-templates", "coin-searches", "youtube-short",
 ] as const;
 export type FeedId = (typeof FEED_IDS)[number];
 
@@ -37,16 +37,24 @@ export function recentSlices(now: number, count = REPORT_SLICES): string[] {
 
 /** The names shown to the analyst. */
 export const AI_SERVICES = { mistral: "Mistral", cloudflare: "Cloudflare Workers AI" } as const;
-/** Which AI services are set up, first choice first. */
-export const aiInfoSchema = z.object({ services: z.array(z.string()) });
+/** The optional services that the owner has set up. AI first choice first. */
+export const aiInfoSchema = z.object({ services: z.array(z.string()), youtube: z.boolean() });
 export type AiInfo = z.infer<typeof aiInfoSchema>;
 
+/**
+ * briefing: points on what happened, or the answer to a question. overview: what stands out on a page or
+ * in a table, and what it means. topics: one line for each entry of a list of trends.
+ */
 export const briefingRequestSchema = z.object({
-  /** Without one, the answer is a general briefing. */
+  kind: z.enum(["briefing", "overview", "topics"]).default("briefing"),
   question: z.string().trim().min(1).max(300).optional(),
-  items: z.array(z.object({ id: z.int().min(1).max(999), text: z.string().trim().min(1).max(300) })).min(1).max(60),
+  /** What the list is, in Darshan's own words. */
+  about: z.string().trim().min(1).max(6_000).optional(),
+  items: z.array(z.object({ id: z.int().min(1).max(999), text: z.string().trim().min(1).max(800) })).min(1).max(60)
+    // What the free allowances are worked out for.
+    .refine((items) => items.reduce((sum, { text }) => sum + text.length, 0) <= 18_000),
 });
-export type BriefingRequest = z.infer<typeof briefingRequestSchema>;
+export type BriefingRequest = z.input<typeof briefingRequestSchema>;
 
 export const briefingSchema = z.object({
   /** Each point names the items it rests on. Points without a valid one are dropped by the Worker. */

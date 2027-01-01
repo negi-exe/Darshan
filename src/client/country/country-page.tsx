@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
+import { itemEntry } from "../ai/explain";
+import { Overview as AiOverview } from "../ai/overview";
 import { ErrorNotice } from "../components/error-notice";
 import { StatusLabel } from "../components/status";
 import { describeAge, Time } from "../components/time";
@@ -58,7 +60,7 @@ function Overview({ code, name, at }: { code: string; name: string; at: { lat: n
             {capital ? <ForecastView spot={capital} brief /> : facts.error ? <ErrorNotice title="The capital could not be loaded" error={facts.error} onRetry={() => void facts.refetch()} /> : facts.data ? <p>No capital is listed for {name}. Search for a city instead.</p> : <p className="text-muted">Loading…</p>}
           </section>
         </div>
-        <Events name={name} />
+        <Events name={name} code={code} />
       </div>
     </div>
   );
@@ -101,7 +103,8 @@ function MeasureRow({ measure: { name, unit, values }, on, onOpen }: { measure: 
 }
 
 /** What the live sources say about the country, by kind. Matches by name, as the search does. */
-function Events({ name }: { name: string }) {
+function Events({ name, code }: { name: string; code: string }) {
+  const economy = useQuery(economyQuery(code));
   const { all, waiting, failed } = useLiveData();
   const [open, setOpen] = useState<Found>();
   const kinds = useMemo(() => {
@@ -118,6 +121,19 @@ function Events({ name }: { name: string }) {
         {waiting.length > 0 ? <p role="status" className="text-muted">Still loading {waiting.length === 1 ? waiting[0] : `${waiting.length} sources`}…</p> : null}
         {failed.map(({ name: source, query }) => <p key={source}><StatusLabel tone="bad">{query.data ? "Update failed" : "Not included"}</StatusLabel> {source}. {query.error instanceof ApiError ? query.error.message : ""}</p>)}
       </div>
+      <AiOverview
+        ask={{
+          key: `country ${code}`, kind: "overview", about: `What live sources say about ${name} now, and its newest yearly economic figures.`,
+          entries: [
+            ...kinds.flatMap(([label, found]) => found.slice(0, EACH).map(({ item }) => itemEntry(label, item))).slice(0, 45),
+            ...(economy.data?.measures ?? []).flatMap(({ id, name: measure, unit, values }) => {
+              const last = values.at(-1);
+              return last && economy.data ? [{ id, title: `${measure}: ${amount(last.value, unit)} (${last.year})`, text: `Economy. ${measure}: ${amount(last.value, unit)} in ${last.year}${values.length > 1 ? `, and ${amount(values.at(-2)?.value ?? 0, unit)} in ${values.at(-2)?.year ?? ""}` : ""}`, sourceUrl: economy.data.sourceUrl, retrievedAt: economy.data.retrievedAt }] : [];
+            }),
+          ],
+        }}
+        waiting={waiting.length > 0 || economy.isPending} className="my-3"
+      />
       {open ? <div className="my-3 border border-line"><Details key={`${open.label} ${open.item.id}`} item={open.item} label={open.label} canLookUp={false} mapLayer={open.layer} onClose={() => { setOpen(undefined); }} /></div> : null}
       {kinds.map(([label, found]) => (
         <div key={label} className="mt-3">

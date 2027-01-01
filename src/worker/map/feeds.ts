@@ -11,6 +11,8 @@ export interface Feed {
   urls: (now: Date, choice: string | undefined) => string[];
   /** One extra value the browser may send, and which ones are accepted. */
   choice?: { name: "slice" | "pair" | "country" | "day"; required: boolean; allows: (value: string, now: Date) => boolean };
+  /** Sent in this header. The feed is then for the owner only, and off without the key. */
+  key?: { secret: "YOUTUBE_API_KEY"; header: string };
   contentType: "application/json" | "application/xml" | "text/csv; charset=utf-8" | "application/octet-stream" | "text/calendar; charset=utf-8";
   /** How long the browser may reuse the answer. */
   maxAgeSeconds: number;
@@ -136,6 +138,14 @@ export const FEEDS: Readonly<Record<FeedId, Feed>> = {
   "mastodon-links": json("https://mastodon.social/api/v1/trends/links?limit=20", 10 * MINUTE),
   "hacker-news": json("https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=30&attributesToRetrieve=title,url,points,num_comments,created_at&attributesToHighlight=none", 5 * MINUTE),
   "meme-templates": json("https://api.imgflip.com/get_memes", 6 * 60 * MINUTE),
+  // YouTube has no list of popular Shorts and does not mark them. This asks for the most viewed videos
+  // that are short and use the tag. 100 searches a day, so it refreshes slowly.
+  "youtube-short": {
+    ...json("https://youtube.googleapis.com/youtube/v3/search", 180 * MINUTE),
+    urls: (now, country = "") => [`https://youtube.googleapis.com/youtube/v3/search?part=snippet&type=video&q=%23shorts&videoDuration=short&order=viewCount&safeSearch=strict&maxResults=25&regionCode=${country}&publishedAfter=${new Date(Math.floor(now.getTime() / 3_600_000) * 3_600_000 - 48 * 3_600_000).toISOString().replace(".000", "")}`],
+    choice: { name: "country", required: true, allows: isTrendCountry },
+    key: { secret: "YOUTUBE_API_KEY", header: "X-Goog-Api-Key" },
+  },
   // CoinGecko's keyless limit is shared by address, so this refreshes slowly.
   "coin-searches": json("https://api.coingecko.com/api/v3/search/trending", 15 * MINUTE),
 };

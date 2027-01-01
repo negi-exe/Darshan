@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { finish } from "../map/layers";
 import { source } from "../monitor/live";
-import type { Panel, PanelView } from "../monitor/panels";
-import { blueskyQuery, coinsQuery, countryName, linksQuery, memesQuery, readingQuery, searchesQuery, storiesQuery, tagsQuery, useCountry, type Trends } from "./data";
+import type { Panel, PanelState, PanelView } from "../monitor/panels";
+import { blueskyQuery, coinsQuery, countryName, linksQuery, loadAbout, memesQuery, readingQuery, searchesQuery, storiesQuery, tagsQuery, useCountry, videosQuery, type Trends } from "./data";
 
 const view = (empty: string) => ({ rows, skipped }: Trends): PanelView => ({ rows, problems: finish([{ items: [], skipped }]).problems, empty });
 
@@ -24,29 +24,65 @@ function useTopics() {
   };
 }
 
-function useSearches() {
+function useSearches(): PanelState {
   const country = useCountry();
   const query = useQuery(searchesQuery(country));
   const shown = query.data && view(`Google lists no trending search for ${countryName(country)} now.`)(query.data);
   return {
-    view: shown && { ...shown, chart: <p className="text-sm">{countryName(country)}</p> },
+    view: shown && { ...shown, subject: countryName(country), chart: <p className="text-sm">{countryName(country)}</p> },
     error: query.error, isFetching: query.isFetching, updatedAt: query.dataUpdatedAt, retry: () => void query.refetch(),
   };
 }
 
+/** The rising articles, each with Wikipedia’s few words about it. */
+function useReading(): PanelState {
+  const query = useQuery(readingQuery);
+  const titles = (query.data?.rows ?? []).slice(0, 40).map(({ title }) => title);
+  const about = useQuery({ queryKey: ["articles", titles], queryFn: ({ signal }) => loadAbout(titles, signal), enabled: titles.length > 0, staleTime: 6 * 3_600_000, retry: false });
+  const shown = query.data && view("No article gained readers.")(query.data);
+  return {
+    view: shown && {
+      ...shown, rows: shown.rows.map((row) => { const why = about.data?.get(row.title); return why ? { ...row, why, facts: [...row.facts, ["Wikipedia says", why]] } : row; }),
+      problems: [...shown.problems, ...(about.error ? [`What the articles are about could not be loaded. ${about.error.message}`] : [])],
+    },
+    error: query.error, isFetching: query.isFetching, updatedAt: query.dataUpdatedAt, retry: () => void query.refetch(),
+  };
+}
+
+function useVideos(): PanelState {
+  const country = useCountry();
+  const query = useQuery(videosQuery(country));
+  const shown = query.data && view("YouTube returned no short videos.")(query.data);
+  return {
+    view: shown && { ...shown, subject: countryName(country), chart: (
+      <p className="text-sm">
+        {countryName(country)}. <span className="text-xs text-muted">From YouTube, under its <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className="inline-block min-h-6 underline">terms</a> and <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="inline-block min-h-6 underline">Google’s privacy policy</a>.</span>
+      </p>
+    ) },
+    error: query.error, isFetching: query.isFetching, updatedAt: query.dataUpdatedAt, retry: () => void query.refetch(),
+  };
+}
+
+/** Only for an owner who has added a YouTube key. */
+export const VIDEOS: Panel = {
+  code: "TUBE", title: "Short videos on YouTube", group: "buzz", noAi: true, columns: [{ name: "Place" }, { name: "Video", wide: true }],
+  about: "The most viewed short videos tagged #shorts from the last two days, as YouTube’s search gives them. YouTube publishes no list of popular Shorts, so this is an estimate. Source:",
+  credit: { text: "YouTube", url: "https://www.youtube.com/" }, useData: useVideos,
+};
+
 export const BUZZ_PANELS: readonly Panel[] = [
   {
-    code: "SRCH", title: "Trending searches", group: "buzz", columns: [{ name: "Searches" }, { name: "Search", wide: true }],
+    code: "SRCH", title: "Trending searches", group: "buzz", topics: true, columns: [{ name: "Searches" }, { name: "Search", wide: true }],
     about: "What people in one country have suddenly begun to search for. Choose the country on the Buzz page. Data source:",
     credit: { text: "Google Trends", url: "https://www.google.com/trends" }, useData: useSearches,
   },
   {
     code: "READ", title: "Rising on Wikipedia", group: "buzz", columns: [{ name: "More views" }, { name: "Article", wide: true }, { name: "Views", numeric: true, fullOnly: true }],
-    about: "English articles that gained the most readers in a day. Published once a day. Software can add to the counts.",
-    credit: { text: "Wikimedia Foundation, CC0", url: "https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/" }, useData: source(readingQuery, view("No article gained readers.")),
+    about: "English articles that gained the most readers in a day. Published once a day. Software can add to the counts. Each shows what it is about, unless it is about a person.",
+    credit: { text: "Wikimedia Foundation, CC0, and Wikipedia, CC BY-SA 4.0", url: "https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/" }, useData: useReading,
   },
   {
-    code: "TALK", title: "Trending topics", group: "buzz", columns: [{ name: "On" }, { name: "Topic", wide: true }],
+    code: "TALK", title: "Trending topics", group: "buzz", topics: true, columns: [{ name: "On" }, { name: "Topic", wide: true }],
     about: "Each network’s own list. Mastodon’s is from its largest server, mastodon.social. Both have far fewer users than X or TikTok.",
     credit: { text: "Bluesky and mastodon.social", url: "https://docs.joinmastodon.org/methods/trends/" }, useData: useTopics,
   },
@@ -67,7 +103,7 @@ export const BUZZ_PANELS: readonly Panel[] = [
   },
   {
     code: "COINS", title: "Most searched coins", group: "buzz", columns: [{ name: "Coin" }, { name: "Name", wide: true }, { name: "24 hours", numeric: true }],
-    about: "Coins looked up most on CoinGecko in the last day. Attention is easy to fake, and is not a reason to buy.",
+    about: "Coins looked up most on CoinGecko in the last day. “24 hours” is the change in price, not in searches. Attention is easy to fake, and is not a reason to buy.",
     credit: { text: "Powered by CoinGecko", url: "https://www.coingecko.com/" }, useData: source(coinsQuery, view("No coins are listed.")),
   },
 ];

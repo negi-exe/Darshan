@@ -352,3 +352,17 @@ What a guest could notice: lookups are cached for both, so a result's time can s
 - **ThreatFox matches parts of words,** so Darshan drops entries about other names.
 - **The health page asks no source.** It reads what was counted when they were used. Waits that Darshan imposes on itself no longer count as failures.
 - **A web address in a finding is linked whole or not at all.** It used to stop at an equals sign.
+
+## 52. Darshan explains what it shows (2027-01-01)
+
+The owner found that pages show raw data without saying what it means.
+
+- **The source's own words come first.** Trending searches show a headline, topics and links their description, and Wikipedia articles a few words on what they are. This needs no AI, so guests see it too.
+- **AI then writes by itself:** an "In short" box on Monitor, Markets, Buzz and country pages, and a line for each trending search and topic. Every other table has an **Explain** button. The rules of decision 23 hold: every point names its rows, or it is dropped.
+- **The AI is told what each table measures.** Without that, real answers called a 30-day list "today’s" and took a price for a number of searches.
+- **A topic that nothing was published about gets no line.** The AI may not use what it remembers.
+- **Answers are kept for two hours in the browser,** so reloading costs nothing. Only the newest of each kind is kept, so no topic is followed over time. Writing by itself stops when 10 answers are left that day, and a checkbox turns it off.
+- **Lookups are never sent to an AI.** They would tell another company what is being investigated, and some sources forbid AI use. Fixed texts explain the findings (`lib/glossary.ts`).
+- **People are still not described.** Wikipedia's words show only for articles that are not about a person. A headline about a public person can appear, and the AI is told to describe the event.
+- **TikTok cannot be included.** Its terms forbid collecting, its research API is for institutions, and it has no public list. The Buzz page links to TikTok's own. News mentions were tried: about one headline per quarter-hour, too few for a panel.
+- **YouTube publishes no list of popular Shorts and does not mark them.** With a free key, Darshan searches for the most viewed short videos tagged #shorts of the last two days and says that this is an estimate. Channel names are left out, and the list never goes to an AI, because YouTube's rules forbid deriving new data from it.

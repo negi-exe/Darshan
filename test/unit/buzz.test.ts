@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { enoughLeft, linesOf, topicEntries } from "../../src/client/ai/explain";
 import * as buzz from "../../src/client/buzz/data";
 import { findHype, findThings, type PlaceName } from "../../src/client/buzz/hype";
 import type { FeedFile } from "../../src/client/map/read";
@@ -108,5 +109,46 @@ describe("which topics can be followed", () => {
   it("says so when Wikipedia does not answer", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 429 })));
     await expect(ask("Atlantis")).rejects.toThrow("limiting requests");
+  });
+});
+
+describe("explanations", () => {
+  const answer = (over: object = {}) => ({ points: [{ text: "A storm nears.", sources: [1] }], dropped: 0, service: "Mistral", model: "m", note: null, writtenAt: "2027-01-01T08:00:00.000Z", remainingToday: 50, ...over });
+  const now = Date.parse("2027-01-01T09:00:00.000Z");
+
+  it("gives the AI only topics that something was published about", () => {
+    const { rows } = buzz.parseSearches(file(fixtures.searches));
+    expect(rows.find(({ title }) => title === "small search")?.why).toBeUndefined();
+    const entries = topicEntries(rows);
+    expect(entries.map(({ text }) => text)).toEqual(["atlantis storm: Storm nears Atlantis & its islands (Example News)"]);
+    expect(linesOf({ answer: answer(), items: entries })).toEqual(new Map([["atlantis storm", "A storm nears."]]));
+    expect(linesOf({ answer: answer({ points: [{ text: "x", sources: [9] }] }), items: entries }).size).toBe(0);
+  });
+
+  it("stops writing by itself when few answers are left today", () => {
+    expect(enoughLeft({}, now)).toBe(true);
+    expect(enoughLeft({ a: { answer: answer(), items: [] } }, now)).toBe(true);
+    const low = { a: { answer: answer(), items: [] }, b: { answer: answer({ writtenAt: "2027-01-01T08:30:00.000Z", remainingToday: 10 }), items: [] } };
+    expect(enoughLeft(low, now)).toBe(false);
+    expect(enoughLeft(low, now + 86_400_000)).toBe(true);
+  });
+
+  it("describes articles, but never a person's", async () => {
+    const fetch = vi.fn<(url: URL) => Promise<Response>>()
+      .mockResolvedValueOnce(Response.json(fixtures.categories))
+      .mockResolvedValueOnce(Response.json({ query: { pages: [{ title: "Atlantis", pageprops: { "wikibase-shortdesc": `Island in the writings of Plato ${"and more ".repeat(30)}` } }] } }));
+    vi.stubGlobal("fetch", fetch);
+    const intros = await buzz.loadAbout(["Atlantis", "Jane Example"], new AbortController().signal);
+    expect([...intros.keys()]).toEqual(["Atlantis"]);
+    expect(intros.get("Atlantis")).toMatch(/^Island in the writings of Plato .{100,150}…$/);
+    expect(fetch.mock.calls[1]?.[0].searchParams.get("titles")).toBe("Atlantis");
+  });
+
+  it("reads short videos without saying whose they are", () => {
+    const item = (videoId: string, title: string) => ({ id: { kind: "youtube#video", videoId }, snippet: { publishedAt: "2026-12-31T10:00:00Z", title, channelTitle: "SOMEONE", channelId: "SOMEONE" } });
+    const { rows, skipped } = buzz.parseVideos(file({ items: [item("abcdefghijk", "It&#39;s new &amp; short"), item("bad id", "x")] }));
+    expect(skipped).toBe(1);
+    expect(rows[0]).toMatchObject({ title: "It's new & short", link: "https://www.youtube.com/watch?v=abcdefghijk" });
+    expect(JSON.stringify(rows)).not.toContain("SOMEONE");
   });
 });

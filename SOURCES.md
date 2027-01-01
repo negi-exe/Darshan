@@ -169,7 +169,17 @@ Read on 2026-12-31. All work without a key or an account.
 | Most searched coins | [CoinGecko keyless API](https://docs.coingecko.com/docs/keyless-public-api) | 15 min | Meant for testing and small projects. Shared limits by address. Credit "Powered by CoinGecko" | May be refused on Cloudflare. A free key would raise the limit |
 | Is a topic a person? | Wikipedia categories | 6 h | CC BY-SA 4.0 | Asked by the browser directly, like the war maps |
 
-**Looked at and not used:** Know Your Meme ([its terms](https://knowyourmeme.com/terms-of-service) forbid collecting its feed in another site), Reddit (refuses requests without an account), Steam (its terms are written for holders of a key, and the list has no names of games), Lemmy pictures (posted by anyone, unfiltered). X, TikTok and Instagram were not tested.
+### What articles are about (Wikipedia)
+
+Checked 2027-01-01. The short description comes from the page property `wikibase-shortdesc` ([API help](https://en.wikipedia.org/w/api.php?action=help&modules=query%2Bpageprops)). The simpler `prop=description` is marked unstable, and the TextExtracts page asks that nothing new be built on it. CC BY-SA 4.0. Asked by the browser. Darshan's own request was not tested live, because Wikipedia limits the build container; the answer's shape was checked separately.
+
+### Short videos (YouTube, optional key)
+
+Checked 2027-01-01. `search.list` ([documentation](https://developers.google.com/youtube/v3/docs/search/list), [quota](https://developers.google.com/youtube/v3/determine_quota_cost)): 100 searches a day, separate from the rest. Refreshes every 3 hours for each country. **Not tested with a key:** a made-up key in the `X-Goog-Api-Key` header gave 400, and none gave 403. The [rules](https://developers.google.com/youtube/terms/developer-policies) ask for a link to the terms and privacy policy, naming YouTube as the source, no new data derived from theirs, and nothing kept beyond 30 days. No page seen says whether Google asks for a payment card. The `mostPopular` chart was not used: since July 2025 it covers only music, movies and games.
+
+**TikTok: no permitted free source.** [Its terms](https://www.tiktok.com/legal/page/row/terms-of-service/en) forbid scraping without written approval, the [Research API](https://developers.tiktok.com/products/research-api/) is for institutions, and embedding needs a video's address.
+
+**Looked at and not used:** Know Your Meme ([its terms](https://knowyourmeme.com/terms-of-service) forbid collecting its feed in another site), Reddit (refuses requests without an account), Steam (its terms are written for holders of a key, and the list has no names of games), Lemmy pictures (posted by anyone, unfiltered). X and Instagram were not tested.
 
 **Looked at and not used:** live share prices from exchanges (none free without a key), live oil (none found), Feodo Tracker (five entries), and the US hurricane and tsunami centers (GDACS and USGS already cover these).
 

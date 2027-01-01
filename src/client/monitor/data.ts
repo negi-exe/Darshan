@@ -19,6 +19,8 @@ export interface Row {
   title: string;
   facts: [string, string][];
   link?: string | undefined;
+  /** What the source itself says it is about, shown under the title. */
+  why?: string | undefined;
   /** A page in this app. */
   to?: { path: string; label: string };
   sourceUrl: string;

@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import { isTrendCountry, recentDays, TREND_COUNTRIES, type TrendCountry } from "../../shared/trends";
-import { apiFeed } from "../lib/api";
+import { apiFeed, wikipediaDescriptions } from "../lib/api";
 import { file } from "../map/layers";
-import { webLink, xmlBlocks, xmlText } from "../map/parse";
+import { unescape, webLink, xmlBlocks, xmlText } from "../map/parse";
 import { checkRows, parseJson, readFeed, unreadable, type FeedFile } from "../map/read";
+import { findThings } from "./hype";
 import type { Row } from "../monitor/data";
 import { live } from "../monitor/live";
 
@@ -18,6 +19,8 @@ export interface Trends {
 }
 const from = ({ sourceUrl, retrievedAt }: FeedFile) => ({ sourceUrl, retrievedAt });
 const count = (value: number) => value.toLocaleString("en-US");
+/** Enough of a description to know what something is. */
+const short = (text = "") => { const plain = text.replace(/\s+/g, " ").trim(); return plain.length > 180 ? `${plain.slice(0, 180).replace(/\s+\S*$/, "")}…` : plain || undefined; };
 const whole = z.int().nonnegative();
 
 export function parseSearches(feed: FeedFile): Trends {
@@ -32,7 +35,7 @@ export function parseSearches(feed: FeedFile): Trends {
       return headline ? [{ headline, outlet: xmlText(story, "ht:news_item_source") ?? "", url: xmlText(story, "ht:news_item_url") }] : [];
     });
     return [{
-      id: title, title, cells: [traffic, title], link: webLink(news[0]?.url), ...from(feed),
+      id: title, title, cells: [traffic, title], link: webLink(news[0]?.url), why: news[0] ? (news[0].outlet ? `${news[0].headline} (${news[0].outlet})` : news[0].headline) : undefined, ...from(feed),
       facts: [["Searches, about", traffic], ["Started", xmlText(item, "pubDate") ?? "Not given"], ...news.map(({ headline, outlet }): [string, string] => ["In the news", outlet ? `${headline} (${outlet})` : headline])],
       raw: { title, approx_traffic: traffic, pubDate: xmlText(item, "pubDate"), news },
     }];
@@ -82,7 +85,7 @@ export function parseBluesky(feed: FeedFile): Trends {
   return {
     skipped,
     rows: rows.map(({ displayName, description, link }) => ({
-      id: `bluesky ${displayName}`, title: displayName, cells: ["Bluesky", displayName], link: `https://bsky.app${link}`,
+      id: `bluesky ${displayName}`, title: displayName, cells: ["Bluesky", displayName], link: `https://bsky.app${link}`, why: short(description),
       facts: [["What it is about", description?.trim() ? description : "Not given"]], ...from(feed), raw: { displayName, description },
     })),
   };
@@ -109,7 +112,7 @@ export function parseLinks(feed: FeedFile): Trends {
   return {
     skipped,
     rows: rows.map(({ title, url, description, provider_name, language, history }) => ({
-      id: url, title, cells: [count(accounts(history)), title, provider_name], link: webLink(url),
+      id: url, title, cells: [count(accounts(history)), title, provider_name], link: webLink(url), why: short(description),
       facts: [["Published by", provider_name || "Not given"], [ACCOUNTS, count(accounts(history))], ...(description ? [["Summary", description] as [string, string]] : [])],
       ...from(feed), raw: { title, url, description, provider_name, language, history },
     })),
@@ -141,6 +144,39 @@ export function parseMemes(feed: FeedFile): Trends {
       facts: [["Place in the last 30 days", String(index + 1)], ["Made on Imgflip, all time", count(meme.captions)]], ...from(feed), raw: meme,
     })),
   };
+}
+
+const videoSchema = z.object({ id: z.object({ videoId: z.string().regex(/^[\w-]{6,20}$/) }), snippet: z.object({ title: z.string().min(1), publishedAt: z.string() }) });
+/** Short videos, most viewed first. Whose they are is left out. */
+export function parseVideos(feed: FeedFile): Trends {
+  const { rows, skipped } = checkRows(parseJson(feed.text, z.object({ items: z.array(z.unknown()) })).items, videoSchema);
+  return {
+    skipped,
+    rows: rows.map(({ id: { videoId }, snippet }, index) => {
+      const title = unescape(snippet.title);
+      return {
+        id: videoId, title, cells: [String(index + 1), title], link: `https://www.youtube.com/watch?v=${videoId}`,
+        facts: [["Posted", snippet.publishedAt]], ...from(feed), raw: { videoId, title: snippet.title, publishedAt: snippet.publishedAt },
+      };
+    }),
+  };
+}
+
+const aboutSchema = z.object({ query: z.object({
+  redirects: z.array(z.object({ from: z.string(), to: z.string() })).default([]),
+  pages: z.array(z.object({ title: z.string(), pageprops: z.object({ "wikibase-shortdesc": z.string().optional() }).optional() })),
+}) });
+/** What articles are about, by the title that was asked for. */
+export async function loadAbout(titles: readonly string[], signal: AbortSignal): Promise<ReadonlyMap<string, string>> {
+  // People stay a plain topic: Darshan does not describe them.
+  const asked = await findThings(titles, signal);
+  if (asked.length === 0) return new Map();
+  const { pages, redirects } = parseJson(await (await wikipediaDescriptions(asked, signal)).text(), aboutSchema).query;
+  const texts = new Map(pages.map(({ title, pageprops }) => [title, short(pageprops?.["wikibase-shortdesc"])]));
+  return new Map(asked.flatMap((title) => {
+    const text = texts.get(redirects.find(({ from: old }) => old === title)?.to ?? title);
+    return text ? [[title, text] as const] : [];
+  }));
 }
 
 const coinSchema = z.object({ item: z.object({ id: z.string().regex(/^[\w.-]+$/), name: z.string().min(1), symbol: z.string(), market_cap_rank: whole.nullish(), data: z.object({ price_change_percentage_24h: z.object({ usd: z.number().nullish() }).nullish() }).nullish() }) });
@@ -199,4 +235,5 @@ export const tagsQuery = live("mastodon-tags", 10, async (signal) => parseTags(a
 export const linksQuery = live("mastodon-links", 10, async (signal) => parseLinks(await file("mastodon-links", signal)));
 export const storiesQuery = live("hacker-news", 5, async (signal) => parseStories(await file("hacker-news", signal)));
 export const memesQuery = live("memes", 6 * 60, async (signal) => parseMemes(await file("meme-templates", signal)));
+export const videosQuery = (country: TrendCountry) => live(`videos ${country}`, 180, async (signal) => parseVideos(await readFeed(await apiFeed(`/api/map/youtube-short?country=${country}`, signal))));
 export const coinsQuery = live("coins", 15, async (signal) => parseCoins(await file("coin-searches", signal)));
