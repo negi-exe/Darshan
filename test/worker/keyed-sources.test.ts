@@ -16,7 +16,7 @@ import { urlscan } from "../../src/worker/sources/urlscan";
 import { callAsOwner, configured } from "./helpers";
 import captured from "./fixtures/keyed.json";
 
-const KEY = "test-key-0123456789abcdef";
+const KEY = "made-up-for-tests";
 const limits = { blockedUntil: () => Promise.resolve(null), block: vi.fn(() => Promise.resolve()) };
 interface Sent { url: URL; method: string; headers: Headers; body: string }
 const json = (body: unknown, init?: ResponseInit) => () => Response.json(body, init);
