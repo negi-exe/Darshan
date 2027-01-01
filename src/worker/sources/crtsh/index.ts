@@ -18,6 +18,7 @@ export const crtsh: SourceAdapter = {
   // Five a minute.
   minIntervalMs: 12_000,
   timeoutMs: 20_000,
+  limit: "5 a minute, by a 2023 statement. Darshan leaves 12 seconds between requests.",
   termsUrl: "https://groups.google.com/g/crtsh",
   linksOpen: true,
 

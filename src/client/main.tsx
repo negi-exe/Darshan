@@ -25,6 +25,7 @@ import { MonitorPage, PanelPage } from "./monitor/monitor-page";
 import { NotFoundPage } from "./pages/not-found-page";
 import { ResultsPage } from "./pages/results-page";
 import { SearchPage } from "./pages/search-page";
+import { SourcesPage } from "./pages/sources-page";
 import { SystemPage } from "./pages/system-page";
 import { WatchlistPage } from "./pages/watchlist-page";
 import { WeatherPage } from "./weather/weather-page";
@@ -60,6 +61,7 @@ createRoot(root).render(
               <Route path="search" element={<SearchPage />} />
               <Route path="find" element={<FindPage />} />
               <Route path="results" element={<ResultsPage />} />
+              <Route path="sources" element={<OwnerOnly><SourcesPage /></OwnerOnly>} />
               <Route path="system" element={<OwnerOnly><SystemPage /></OwnerOnly>} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>

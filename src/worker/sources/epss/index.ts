@@ -18,6 +18,7 @@ export const epss: SourceAdapter = {
   hosts: new Set([HOST]),
   cacheTtlSeconds: 12 * 60 * 60,
   minIntervalMs: 0,
+  limit: "No number is published.",
   termsUrl: "https://www.first.org/epss/",
   linksOpen: true,
 

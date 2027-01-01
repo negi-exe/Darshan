@@ -28,6 +28,7 @@ export const dns: SourceAdapter = {
   hosts: new Set([HOST]),
   cacheTtlSeconds: 5 * 60,
   minIntervalMs: 0,
+  limit: "No number is published. Ordinary use is not limited.",
   termsUrl: "https://developers.cloudflare.com/1.1.1.1/terms-of-use/",
   linksOpen: false,
 

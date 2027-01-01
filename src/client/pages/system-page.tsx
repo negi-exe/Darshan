@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { Link } from "react-router";
 import type { Session, SystemStatus } from "../../shared/api";
 import { ErrorNotice } from "../components/error-notice";
 import { StatusLabel } from "../components/status";
@@ -116,6 +117,7 @@ export function SystemPage() {
             <p className="mt-3 text-sm text-muted">
               Checked <Time iso={system.data.checkedAt} />
             </p>
+            <p className="mt-3"><Link to="/sources" className="text-accent underline">See how each source is doing</Link></p>
           </>
         ) : null}
       </div>

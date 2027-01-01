@@ -10,6 +10,7 @@ import { unstable_getMiniflareWorkerOptions, unstable_splitSqlQuery } from "wran
 import feeds from "../test/fixtures/map.json" with { type: "json" };
 import buzz from "../test/fixtures/buzz.json" with { type: "json" };
 import terminal from "../test/fixtures/terminal.json" with { type: "json" };
+import keyed from "../test/worker/fixtures/keyed.json" with { type: "json" };
 import monitor from "../test/fixtures/monitor.json" with { type: "json" };
 import { CLIENT_ID, CLIENT_SECRET, OTHER_SESSION, OWNER_ID, OWNER_LOGIN, OWNER_SESSION, PORT } from "./settings.mjs";
 
@@ -28,6 +29,8 @@ function sources(request) {
   if (url.hostname === "firms.modaps.eosdis.nasa.gov") return new Response("latitude,longitude,acq_date,acq_time,satellite,confidence,frp,daynight\n");
   if (url.hostname === "api.unhcr.org") return Response.json({ items: [] });
   if (url.hostname === "api.first.org") return Response.json({ data: [{ cve: url.searchParams.get("cve"), epss: "0.909000000", percentile: "0.998090000", date: "2026-12-30" }] });
+  if (url.hostname === "api.greynoise.io") return Response.json(keyed.greynoise);
+  if (url.hostname === "urlscan.io") return Response.json(keyed.urlscan);
   if (url.hostname === "api.adsb.lol") return new Response("slow down", { status: 429, headers: { "retry-after": "600" } });
   if (url.hostname === "tie.digitraffic.fi") return Response.json(feeds.camerasFi);
   if (url.hostname === "api.tfl.gov.uk") return Response.json(feeds.camerasLondon);

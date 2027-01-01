@@ -14,6 +14,7 @@ export const COMMANDS = [
   { code: "AL", path: "/alerts", label: "Your alerts" },
   { code: "ARCH", path: "/archive", label: "Headline archive" },
   { code: "CASE", path: "/cases", label: "Your cases and reports" },
+  { code: "SRCS", path: "/sources", label: "Source health, limits and keys" },
   { code: "COMP", path: "/compare", label: "Compare prices" },
   { code: "MOST", path: "/panel/MOST", label: "Biggest price moves today" },
   { code: "ECST", path: "/panel/ECST", label: "Economies compared" },

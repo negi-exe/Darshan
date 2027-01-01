@@ -337,3 +337,18 @@ What a guest could notice: lookups are cached for both, so a result's time can s
 - **CSV cells that could run as a formula start with an apostrophe,** and all are quoted.
 - **Limits:** 200 cases, 500 findings and 300 notes in a case, 16 KB of raw data per finding. A case is read in one request, so its size decides the CPU time. Two large domains saved whole can fill one; saving chosen findings avoids that.
 - **Findings cannot be edited.** A later answer is saved as its own finding. Removing one leaves a line in the timeline with its title and value; deleting the case removes everything.
+
+## 51. Keyed sources and source health (2027-01-01)
+
+- **Phase 6 is skipped** at the owner’s request: company filings, and tables for KEV and the sanctions list. The live KEV list stays.
+- **Only abuse.ch needs a key.** The plan said that all three do. urlscan.io’s search and GreyNoise’s community lookup answer without an account, and a GreyNoise key needs a business email. A urlscan.io key is optional and only raises the limits.
+- **GreyNoise allows 25 lookups a week without an account,** by its own headers, not the 50 in the specification, which are for accounts. It runs only on a click and keeps answers for three days.
+- **Limits without an account go by internet address,** and Cloudflare’s are shared, so others can use them up. The health page says so, and shows only what Darshan itself used.
+- **urlscan.io is searched, never asked for a scan.** A scan visits the target and is public. The adapter has no code for it.
+- **People are left out:** who reported an entry, references to their posts, and email addresses inside links, which phishing links often carry. An address hidden in another encoding, such as base64, is not recognised.
+- **Guests do not see these four sources.** Their terms allow use by one person, and the limits are small.
+- **Keys go only in a header.** A request with a key does not follow redirects. A value that cannot be a key, such as a stray Ctrl+V, counts as none.
+- **A source says which kinds of address and hash it knows** (`forms`). A panel that cannot know an answer is not shown, so it cannot look like “nothing found”.
+- **ThreatFox matches parts of words,** so Darshan drops entries about other names.
+- **The health page asks no source.** It reads what was counted when they were used. Waits that Darshan imposes on itself no longer count as failures.
+- **A web address in a finding is linked whole or not at all.** It used to stop at an equals sign.

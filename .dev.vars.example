@@ -11,6 +11,12 @@ GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
 GITHUB_OWNER_ID=
 
+# Optional: one free key for URLhaus and ThreatFox, from https://auth.abuse.ch.
+ABUSE_CH_AUTH_KEY=
+
+# Optional: a free urlscan.io key. It works without, under shared limits.
+URLSCAN_API_KEY=
+
 # Optional: a Mistral API key for AI answers, from https://console.mistral.ai.
 # Turn pay-as-you-go off there, so that use stops at the plan's allowance.
 # Works locally too. Without it, only the deployed site has AI (Cloudflare's).

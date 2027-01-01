@@ -20,7 +20,12 @@ export interface JsonRequest<T> {
   accept: string;
   schema: z.ZodType<T>;
   maxBytes?: number;
+  /** May hold a key. A redirect is then refused, so the key goes nowhere else. */
+  headers?: Readonly<Record<string, string>>;
+  /** Sent as a POST. */
+  body?: string;
 }
+type Extra = Pick<JsonRequest<unknown>, "headers" | "body">;
 export type JsonAnswer<T> = { found: true; body: T; url: string } | { found: false; url: string };
 
 export interface SourceClient {
@@ -44,11 +49,12 @@ export function createClient(hosts: ReadonlySet<string>, limits: LimitStore, { s
     if (until) throw rateLimited(until);
   }
 
-  async function request(url: URL, accept: string): Promise<Response> {
+  async function request(url: URL, accept: string, { headers, body }: Extra): Promise<Response> {
     let response: Response;
     try {
       response = await fetch(url, {
-        headers: { Accept: accept, "User-Agent": CLIENT_NAME, "Digitraffic-User": CLIENT_NAME },
+        ...(body === undefined ? {} : { method: "POST", body }),
+        headers: { ...headers, Accept: accept, "User-Agent": CLIENT_NAME, "Digitraffic-User": CLIENT_NAME },
         redirect: "manual",
         signal: AbortSignal.timeout(timeoutMs),
       });
@@ -57,7 +63,7 @@ export function createClient(hosts: ReadonlySet<string>, limits: LimitStore, { s
     }
     if (response.status === 429) {
       await response.body?.cancel();
-      const until = retryTime(response.headers.get("retry-after"));
+      const until = retryTime(waitHeader(response.headers));
       checked.set(url.hostname, Promise.resolve(until));
       await limits.block(`host:${url.hostname}`, until);
       throw rateLimited(until);
@@ -65,36 +71,38 @@ export function createClient(hosts: ReadonlySet<string>, limits: LimitStore, { s
     return response;
   }
 
-  async function follow(start: string, accept: string): Promise<{ response: Response; url: URL }> {
+  async function follow(start: string, accept: string, extra: Extra = {}): Promise<{ response: Response; url: URL }> {
     let url = new URL(start);
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       if (url.protocol !== "https:" || url.port !== "" || url.username !== "" || !hosts.has(url.hostname)) {
         throw unavailable("The source pointed to an address that Darshan does not allow.");
       }
       await checkLimit(url.hostname);
-      let response = await request(url, accept);
+      let response = await request(url, accept, extra);
       if (response.status >= 500) {
         await response.body?.cancel();
         await sleep(200 + Math.random() * 400);
-        response = await request(url, accept);
+        response = await request(url, accept, extra);
       }
       const location = response.status >= 300 && response.status < 400 ? response.headers.get("location") : null;
       if (location === null) return { response, url };
       await response.body?.cancel();
+      if (extra.headers || extra.body !== undefined) throw unavailable("The source pointed to another address, so Darshan stopped.");
       if (!URL.canParse(location, url.href)) throw unavailable("The source sent a redirect that makes no sense.");
       url = new URL(location, url);
     }
     throw unavailable("The source redirected too many times.");
   }
 
-  async function getJson<T>({ url: start, accept, schema, maxBytes = MAX_BYTES }: JsonRequest<T>): Promise<JsonAnswer<T>> {
-    const { response, url } = await follow(start, accept);
+  async function getJson<T>({ url: start, accept, schema, maxBytes = MAX_BYTES, headers, body }: JsonRequest<T>): Promise<JsonAnswer<T>> {
+    const { response, url } = await follow(start, accept, { ...(headers ? { headers } : {}), ...(body === undefined ? {} : { body }) });
     if (response.status === 404) {
       await response.body?.cancel();
       return { found: false, url: url.href };
     }
     if (!response.ok) {
       await response.body?.cancel();
+      if (headers && (response.status === 401 || response.status === 403)) throw unavailable("The source refused Darshan’s key. It may be mistyped or no longer valid.");
       throw unavailable(`The source answered with status ${response.status}.`);
     }
     const text = await readLimited(response, maxBytes);
@@ -143,6 +151,12 @@ async function readLimited(response: Response, maxBytes: number): Promise<string
     throw unavailable(isTimeout(error) ? "The source was too slow to finish its answer." : "The connection was lost partway through the answer.");
   }
   return new Blob(chunks).text();
+}
+
+/** The usual header, or the ones that urlscan.io (seconds) and GreyNoise (Unix time) send. */
+function waitHeader(headers: Headers): string | null {
+  const reset = Number(headers.get("x-ratelimit-reset"));
+  return headers.get("retry-after") ?? headers.get("x-rate-limit-reset-after") ?? (reset > 1e9 && reset < 1e10 ? new Date(reset * 1_000).toUTCString() : null);
 }
 
 /** Retry-After is either seconds or a date. Nonsense and very long waits are capped. */

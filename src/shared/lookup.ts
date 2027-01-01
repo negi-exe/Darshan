@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { INDICATOR_TYPES, indicatorSchema } from "./indicator";
+import { describeHash, INDICATOR_TYPES, indicatorSchema, type Indicator } from "./indicator";
 
 export const lookupRequestSchema = z.object({ indicator: indicatorSchema });
 
@@ -47,6 +47,16 @@ export const lookupResponseSchema = z.discriminatedUnion("status", [
 ]);
 export type LookupResponse = z.infer<typeof lookupResponseSchema>;
 
+const INDICATOR_FORMS = ["IPv4", "IPv6", "MD5", "SHA-256"] as const;
+export type IndicatorForm = (typeof INDICATOR_FORMS)[number];
+
+/** Whether a source knows this kind of search. Its panel is not shown otherwise. */
+export function covers({ accepts, forms }: { accepts: readonly Indicator["type"][]; forms?: readonly IndicatorForm[] | undefined }, { type, value }: Indicator): boolean {
+  if (!accepts.includes(type)) return false;
+  const form = type === "ip" ? (value.includes(":") ? "IPv6" : "IPv4") : type === "hash" ? describeHash(value) : undefined;
+  return !forms || form === undefined || (forms as readonly string[]).includes(form);
+}
+
 export const sourceListSchema = z.object({
   sources: z.array(
     z.object({
@@ -54,6 +64,7 @@ export const sourceListSchema = z.object({
       name: z.string(),
       description: z.string(),
       accepts: z.array(z.enum(INDICATOR_TYPES)),
+      forms: z.array(z.enum(INDICATOR_FORMS)).optional(),
       configured: z.boolean(),
       manualOnly: z.boolean(),
       /** The source this one stands in for. */

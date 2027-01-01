@@ -2,22 +2,25 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { ApiErrorBody } from "../../shared/api";
 import { detectIndicator } from "../../shared/indicator";
-import { lookupRequestSchema, type LookupResponse, type sourceListSchema } from "../../shared/lookup";
+import { covers, lookupRequestSchema, type LookupResponse, type sourceListSchema } from "../../shared/lookup";
 import type { AppEnv } from "../app";
+import type { Identity } from "../auth/config";
 import { findSource, SOURCES } from "../sources/registry";
 import { isConfigured, runLookup } from "../sources/run";
 import { countLookup } from "../sources/store";
+import type { SourceAdapter } from "../sources/types";
 import type { z } from "zod";
 
 export const lookupRoutes = new Hono<AppEnv>();
 
 lookupRoutes.get("/sources", (c) =>
   c.json({
-    sources: SOURCES.map((source) => ({
+    sources: SOURCES.filter((source) => mayUse(source, c.var.identity)).map((source) => ({
       id: source.id,
       name: source.name,
       description: source.description,
       accepts: [...source.accepts],
+      ...(source.forms ? { forms: [...source.forms] } : {}),
       configured: isConfigured(source, c.env),
       manualOnly: source.manualOnly ?? false,
       ...(source.fallbackFor ? { fallbackFor: source.fallbackFor } : {}),
@@ -34,7 +37,7 @@ lookupRoutes.post(
   async (c) => {
     const { requestId, identity } = c.var;
     const source = findSource(c.req.param("source"));
-    if (!source) return c.json(problem(requestId, "unknown_source", "There is no such source."), 404);
+    if (!source || !mayUse(source, identity)) return c.json(problem(requestId, "unknown_source", "There is no such source."), 404);
 
     const body = lookupRequestSchema.safeParse(await c.req.json().catch(() => undefined));
     if (!body.success) return c.json(problem(requestId, "invalid_request", "The request has the wrong format. Reload the page and try again."), 400);
@@ -45,7 +48,7 @@ lookupRoutes.post(
     if (detected.indicator.type !== indicator.type || detected.indicator.value !== indicator.value) {
       return c.json(problem(requestId, "invalid_indicator", "Search for that again. It was not in its standard form."), 400);
     }
-    if (!source.accepts.includes(indicator.type)) {
+    if (!covers(source, indicator)) {
       return c.json(problem(requestId, "not_accepted", `${source.name} does not cover this kind of search.`), 400);
     }
 
@@ -71,6 +74,8 @@ lookupRoutes.post(
     return c.json(result);
   },
 );
+
+const mayUse = ({ ownerOnly }: SourceAdapter, { signInMethod }: Identity) => !ownerOnly || signInMethod !== "guest";
 
 function problem(requestId: string, code: string, message: string): ApiErrorBody {
   return { error: { code, message, requestId } };

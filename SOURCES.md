@@ -71,6 +71,18 @@ Checked and tested live 2026-12-31. [Documentation](https://internetdb.shodan.io
 
 Checked 2026-12-31. [Documentation](https://github.com/internetarchive/wayback/tree/master/wayback-cdx-server). No key. **Not tested live:** it refused every connection from the development machine. The Archive said in September 2026 that it [blocks high-volume automated traffic with 429](https://blog.archive.org/2026/09/15/an-update-on-wayback-machine-access/) and that this sometimes catches others by mistake, so it may refuse Cloudflare's shared addresses too. No limit is published. Darshan sends at most 2 requests for a lookup, one lookup every 5 seconds, and keeps answers for a day. Its [terms](https://archive.org/about/terms.php) could not be read by a program; read them in a browser.
 
+### URLhaus and ThreatFox (abuse.ch)
+
+Checked 2027-01-01. Documentation: [URLhaus](https://urlhaus-api.abuse.ch/), [ThreatFox](https://threatfox.abuse.ch/api/). [Terms](https://abuse.ch/terms-of-use/): free for not-for-profit use within fair use, without a published number; no derivative works, and no AI training on the data. One free Auth-Key from [auth.abuse.ch](https://auth.abuse.ch/) works for both, in the `Auth-Key` header. No page seen asks for a payment card, and none says outright that none is needed. **Not tested with a key:** the tests use the examples in the documentation. Live, a missing key gave 401 and a wrong one 403 with `unknown_auth_key`. ThreatFox’s way of saying "nothing" is not documented; `no_result` and `no_results` are both read that way, and anything else unknown as a failure. ThreatFox drops entries after six months. Neither knows IPv6 by its documentation. Reporters’ names are not kept.
+
+### urlscan.io (past scans)
+
+Checked and tested live 2027-01-01. [Fields](https://docs.urlscan.io/pages/search-api-reference), [query syntax](https://urlscan.io/docs/search/), [terms](https://urlscan.io/terms/): personal, non-commercial use, and no systematic collecting into a database. Search only. Without an account: 30 searches a minute, 100 an hour and 500 a day per IP address ([quotas](https://urlscan.io/user/quotas/)), and only the last 30 days. A free account is optional; its key goes in the `API-Key` header. Answers took 2 to 9 seconds. Whole web addresses are searched in `page.url.keyword` and `task.url.keyword`, which work but are not in the documentation. Hashes are SHA-256 only.
+
+### GreyNoise Community (internet scanners)
+
+Checked and tested live 2027-01-01. [Documentation](https://docs.greynoise.io/docs/using-the-greynoise-community-api), [terms](https://www.greynoise.io/terms): non-commercial use, not to be made available to others, no AI training. No account: its headers said 25 lookups, renewed after a week, per IP address; the documentation gives examples of 10 and 100 a day. An account raises it to 50 a week, but a key needs a business email. IPv4 only. 404 means not seen.
+
 ## Map sources
 
 Checked 2026-12-31, and tested live the same day through the production build. No keys. The Worker fetches these and the browser parses them. Refresh times are for an open page.

@@ -2,7 +2,7 @@
 
 A passive OSINT workbench for one analyst. It runs on one Cloudflare Worker with a D1 database. Only the owner can sign in, with GitHub, and people the owner gives a guest pass.
 
-**Built so far (phases 1 to 5, and 7):** GitHub sign-in, a live world map with AI briefings, a monitor with 20 live panels, price charts and comparison, weather, country pages, a watchlist, and lookups in ten sources: DNS, RDAP registrations, certificates (crt.sh, with Cert Spotter as its stand-in), routing (RIPEstat), open ports (Shodan InternetDB), saved pages (Wayback Machine), NVD and EPSS for CVEs, and GLEIF for companies. No cases, graph or reports yet. [SOURCES.md](SOURCES.md) has each source's terms and limits.
+**Built so far (phases 1 to 5, 7 and 8):** GitHub sign-in, a live world map with AI briefings, a monitor with 20 live panels, price charts and comparison, weather, country pages, a watchlist, and lookups in fourteen sources: known malware (URLhaus and ThreatFox, with a free key), past website scans (urlscan.io), internet scanners (GreyNoise), DNS, RDAP registrations, certificates (crt.sh, with Cert Spotter as its stand-in), routing (RIPEstat), open ports (Shodan InternetDB), saved pages (Wayback Machine), NVD and EPSS for CVEs, and GLEIF for companies. No graph yet. [SOURCES.md](SOURCES.md) has each source's terms and limits.
 
 Every page has a command line. Press `/`, type a code or symbol and press Enter: `MON` opens the monitor, `MKT` the markets, `NVDA` or `BTC` a price chart, and `HELP` the full list. A subject and a view work in either order: `JAPAN DES` is the country page, `WETR ROTTERDAM` a forecast, `SPY QQQ BTC COMP` a comparison, `SUDAN MAP` the map. Domains and other indicators are looked up. Fund and share prices are for tokens that follow them, not exchange prices.
 
@@ -22,7 +22,7 @@ The search box suggests as you type and forgives one wrong letter. Try `nvidia`,
 
 AI answers use Cloudflare Workers AI, which is free up to a daily limit and works only on the deployed site. To use Mistral first, see [Add Mistral](#add-mistral-optional).
 
-Domains, IP addresses, AS numbers, URLs, hashes, CVEs and organizations are recognised, including defanged ones like `example[.]com`. All but URLs and hashes have a source so far.
+Domains, IP addresses, AS numbers, URLs, hashes, CVEs and organizations are recognised, including defanged ones like `example[.]com`. Hashes need the abuse.ch key, apart from SHA-256, which urlscan.io also knows.
 
 **Cases** keep what you find. Above any result, choose a case or make one, then press **Save** next to a finding or **Save everything found**. A case keeps each finding exactly as the source gave it, and which sources failed. Add notes, tags and ratings, then export a report as Markdown, CSV, JSON, or a web page to print or turn into a PDF. Registration records from Nominet (`.uk` and about 80 other endings) cannot be saved, because it forbids copying them. ARIN and RIPEstat restrict sharing their data, so read their terms before you pass a report on.
 
@@ -114,13 +114,30 @@ On Windows, `Ctrl+V` may save a stray character instead of the key. Copy the key
 
 Every answer names the service that wrote it. If Mistral fails, Cloudflare answers and the page says why. To stop using Mistral, run `npx wrangler secret delete MISTRAL_API_KEY`.
 
+## Add abuse.ch (optional)
+
+It turns on URLhaus and ThreatFox, which list web addresses, servers and files tied to malware.
+
+1. Sign in at [auth.abuse.ch](https://auth.abuse.ch/), for example with GitHub, and make an Auth-Key. If it ever asks for a payment card, stop.
+2. In this folder, run this and paste the key when asked:
+
+   ```sh
+   npx wrangler secret put ABUSE_CH_AUTH_KEY
+   ```
+
+On Windows, copy the key and use the command under [Add Mistral](#add-mistral-optional) with this name instead. To turn them off, run `npx wrangler secret delete ABUSE_CH_AUTH_KEY`.
+
+urlscan.io and GreyNoise work without an account. If urlscan.io often says "rate limited", a free account there gives you limits of your own: add its key as `URLSCAN_API_KEY`.
+
+**Source health**, linked from System status or with the code `SRCS`, shows how each source has been doing, how much of its limit Darshan used, and which keys are missing.
+
 ## Let someone in without GitHub
 
 1. Open **System status**, scroll to **Guest passes**, type an id for them and press **Make pass**.
 2. Copy the code. It is shown only once.
 3. Send them the site's address, the id and the code, privately. They type both under **Guest pass** on the sign-in page.
 
-A guest can use the map, monitor, markets, weather, buzz and lookups. They cannot see your cases, alerts, archive or system status, and cannot use AI. **End pass** signs them out at once.
+A guest can use the map, monitor, markets, weather, buzz and lookups. They cannot use abuse.ch, urlscan.io or GreyNoise, see your cases, alerts, archive or system status, and cannot use AI. **End pass** signs them out at once.
 
 ## Commands
 

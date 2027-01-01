@@ -25,6 +25,7 @@ export const nvd: SourceAdapter = {
   hosts: new Set([HOST]),
   cacheTtlSeconds: 12 * 60 * 60,
   minIntervalMs: 0,
+  limit: "5 in 30 seconds. Counted by internet address, which Darshan shares with other Cloudflare users.",
   termsUrl: "https://nvd.nist.gov/developers/terms-of-use",
   linksOpen: true,
 

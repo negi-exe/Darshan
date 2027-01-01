@@ -7,10 +7,10 @@ export interface Piece {
 }
 
 /** Sources whose values hold host names. Elsewhere a word with a dot in it is rarely one. */
-const HOST_SOURCES = new Set(["dns", "rdap", "ripestat", "internetdb", "crtsh", "certspotter", "wayback"]);
+const HOST_SOURCES = new Set(["dns", "rdap", "ripestat", "internetdb", "crtsh", "certspotter", "wayback", "urlscan", "urlhaus", "threatfox"]);
 const LEI = /^[A-Z0-9]{18}\d{2}$/;
 /** Words, web addresses included, without the punctuation and SPF prefixes around them. */
-const WORD = /(?:https?:\/\/)?[^\s,;"'()<>=]+/g;
+const WORD = /https?:\/\/(?:[^\s,;"'<>]|[,;](?!\s|$))+|[^\s,;"'()<>=]+/g;
 const SPF = /^(?:include|ip4|ip6|redirect|exists|a|mx):/i;
 
 /** Splits a value into plain text and the indicators in it. Joined together, the pieces are the value unchanged. */
@@ -24,7 +24,7 @@ export function findPivots(value: string, sourceId: string, current: Indicator):
   };
   for (const { 0: word, index } of value.slice(0, 5_000).matchAll(WORD)) {
     const start = index + (SPF.exec(word)?.[0].length ?? 0);
-    const text = value.slice(start, index + word.length).replace(/[.:]+$/, "");
+    const text = value.slice(start, index + word.length).replace(/[.:]+$/, "").replace(/^([^(]+?)\)+$/, "$1");
     const indicator = read(text, sourceId);
     if (!indicator || (indicator.type === current.type && indicator.value === current.value)) continue;
     add({ text: value.slice(end, start) });
@@ -37,7 +37,8 @@ export function findPivots(value: string, sourceId: string, current: Indicator):
 
 function read(text: string, sourceId: string): Indicator | undefined {
   if (sourceId === "gleif") return LEI.test(text) ? { type: "org", value: text } : undefined;
-  if (text.length < 4 || text.length > 2_048) return undefined;
+  // Without the email address that was in it, a link is a different link.
+  if (text.length < 3 || text.length > 2_048 || text.includes("[email-removed]")) return undefined;
   const found = detectIndicator(text.replace(/^\*\./, ""));
   if (!found.ok) return undefined;
   const { type } = found.indicator;
