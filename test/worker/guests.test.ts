@@ -96,6 +96,16 @@ describe("what a guest can reach", () => {
     expect((await as(session, "/api/lookup/dns", post({}))).status).toBe(400);
   });
 
+  it("does not see sources whose terms allow use by one person", async () => {
+    const session = await guest();
+    const list = await (await as(session, "/api/sources")).json<{ sources: { id: string }[] }>();
+    const ids = list.sources.map(({ id }) => id);
+    expect(ids).toContain("dns");
+    const owners = ["urlscan", "urlhaus", "threatfox", "greynoise"];
+    expect(ids.filter((id) => owners.includes(id))).toEqual([]);
+    for (const id of owners) expect((await as(session, `/api/lookup/${id}`, post({ indicator: { type: "ip", value: "8.8.8.8" } }))).status, id).toBe(404);
+  });
+
   it("cannot reach anything of the owner's, however the address is written", async () => {
     const session = await guest();
     const refused: [string, string][] = [

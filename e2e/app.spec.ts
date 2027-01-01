@@ -381,6 +381,28 @@ test.describe("search", () => {
     await expect(page.getByRole("link", { name })).toHaveCount(0);
   });
 
+  test("shows how each source is doing, and how to add a missing key", async ({ signedIn: page }) => {
+    await page.goto("/system");
+    await page.getByRole("link", { name: "See how each source is doing" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Source health");
+    const card = (name: string) => page.getByRole("listitem", { name, exact: true });
+    await expect(card("URLhaus")).toContainText("Needs a key");
+    await expect(card("URLhaus")).toContainText("npx wrangler secret put ABUSE_CH_AUTH_KEY");
+    await expect(card("URLhaus").getByRole("link")).toHaveAttribute("href", "https://auth.abuse.ch/");
+    await expect(card("GreyNoise")).toContainText(/Darshan used \d of 25 in the last seven days\./);
+    await expect(card("DNS")).toHaveCount(0);
+
+    // A source without its key has no panel at all, and a small quota is used only on request.
+    await page.goto("/results#71.6.135.131");
+    await expect(page.getByRole("heading", { name: "GreyNoise" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /URLhaus|ThreatFox/ })).toHaveCount(0);
+    await page.getByRole("button", { name: "Ask GreyNoise" }).click();
+    await expect(page.getByText("Shodan.io", { exact: true })).toBeVisible();
+    await page.goto("/sources");
+    await expect(card("GreyNoise")).toContainText(/Darshan used [1-9]/);
+    await expect(card("GreyNoise")).toContainText("Answering");
+  });
+
   test("asks a stand-in only when the main source fails", async ({ signedIn: page }) => {
     const over = { spare: { fallbackFor: "main" } };
     await serve(page, { main: answer, spare: answer }, over);
@@ -1020,7 +1042,7 @@ test.describe("terminal", () => {
       await stubPrices(page);
       await useSession(page, OWNER_SESSION);
       await useTheme(page, theme);
-      for (const path of ["/monitor", "/chart/SPY", "/help", "/compare", "/country/JP", "/weather", "/watchlist", "/find#Siemens", "/alerts", "/archive", "/buzz", "/system", "/cases"]) {
+      for (const path of ["/monitor", "/chart/SPY", "/help", "/compare", "/country/JP", "/weather", "/watchlist", "/find#Siemens", "/alerts", "/archive", "/buzz", "/system", "/cases", "/sources"]) {
         await page.goto(path);
         await expect(page.getByRole("region", { name: "Prices" }).getByText("BTC")).toBeVisible();
         if (path === "/monitor") await panel(page, "Exploited vulnerabilities").getByRole("button").first().click();

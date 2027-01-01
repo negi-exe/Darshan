@@ -26,6 +26,7 @@ export const certspotter: SourceAdapter = {
   minIntervalMs: 0,
   fallbackFor: "crtsh",
   timeoutMs: 15_000,
+  limit: "About 10 an hour without an account. Counted by internet address, which Darshan shares with other Cloudflare users.",
   termsUrl: "https://sslmate.com/ct_search_api/",
   linksOpen: true,
 

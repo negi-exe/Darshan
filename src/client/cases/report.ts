@@ -40,7 +40,7 @@ export function limitations(c: Case): string[] {
     failed > 0 ? `${failed} ${failed === 1 ? "request" : "requests"} to sources failed, so findings may be missing. They are listed under “Sources that did not answer”.` : "No failed request to a source was recorded.",
     ...(partial > 0 ? [`${partial} ${partial === 1 ? "answer was" : "answers were"} incomplete or came with a remark. The same list has them.`] : []),
     ...(unrated > 0 ? [`${unrated} of ${c.findings.length} findings ${unrated === 1 ? "has" : "have"} not been rated by the analyst.`] : []),
-    "Some sources restrict passing on or publishing their data, ARIN and RIPEstat among them. Read their terms before sharing this report.",
+    "Some sources restrict passing on or publishing their data, among them ARIN, RIPEstat, urlscan.io, abuse.ch and GreyNoise. Read their terms before sharing this report.",
   ];
 }
 

@@ -139,6 +139,8 @@ describe("indexes", () => {
     ["cache clean-up", "DELETE FROM lookup_cache WHERE delete_after < 'a'"],
     ["source limit", "SELECT next_allowed_at FROM source_limits WHERE limit_key = 'a' AND next_allowed_at > 'a'"],
     ["source limit clean-up", "DELETE FROM source_limits WHERE next_allowed_at <= 'a'"],
+    ["usage of the last week", "SELECT requests FROM source_usage WHERE day >= 'a'"],
+    ["waits", "SELECT limit_key FROM source_limits WHERE next_allowed_at > 'a'"],
     ["usage clean-up", "DELETE FROM source_usage WHERE day < 'a'"],
     ["rate limit clean-up", "DELETE FROM user_rate_limits WHERE window_start < 1"],
     ["session", "SELECT user_id, login FROM sessions WHERE token_hash = 'a' AND expires_at > 'a'"],

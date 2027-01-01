@@ -1,6 +1,7 @@
 import { QueryClient, queryOptions } from "@tanstack/react-query";
 import { sessionSchema, systemStatusSchema } from "../../shared/api";
 import type { Indicator } from "../../shared/indicator";
+import { sourceHealthSchema } from "../../shared/health";
 import { lookupResponseSchema, sourceListSchema } from "../../shared/lookup";
 import { loadQuotes } from "../monitor/data";
 import { parsePlaces } from "../find/suggest";
@@ -50,6 +51,11 @@ export const sessionQuery = queryOptions({
 export const systemQuery = queryOptions({
   queryKey: ["system"],
   queryFn: ({ signal }) => apiGet("/api/system", systemStatusSchema, signal),
+});
+
+export const healthQuery = queryOptions({
+  queryKey: ["source-health"],
+  queryFn: ({ signal }) => apiGet("/api/source-health", sourceHealthSchema, signal),
 });
 
 export const sourcesQuery = queryOptions({

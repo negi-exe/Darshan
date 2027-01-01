@@ -1,7 +1,7 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
 import { hostOf, type Indicator } from "../../shared/indicator";
-import type { SourceInfo } from "../../shared/lookup";
+import { covers, type SourceInfo } from "../../shared/lookup";
 import { SaveToCase } from "../cases/saver";
 import { ErrorNotice } from "../components/error-notice";
 import { ExploitedCheck } from "../components/exploited-check";
@@ -30,7 +30,7 @@ export function ResultsPage() {
 
 function Results({ indicator }: { indicator: Indicator }) {
   const sources = useQuery(sourcesQuery);
-  const relevant = sources.data?.sources.filter((source) => source.configured && source.accepts.includes(indicator.type));
+  const relevant = sources.data?.sources.filter((source) => source.configured && covers(source, indicator));
   const host = indicator.type === "url" ? hostOf(indicator.value) : null;
 
   return (

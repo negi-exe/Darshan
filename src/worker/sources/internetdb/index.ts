@@ -16,6 +16,7 @@ export const internetdb: SourceAdapter = {
   hosts: new Set([HOST]),
   cacheTtlSeconds: 24 * 60 * 60,
   minIntervalMs: 0,
+  limit: "No number is published.",
   termsUrl: "https://internetdb.shodan.io/",
   linksOpen: true,
 

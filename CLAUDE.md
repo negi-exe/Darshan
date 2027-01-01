@@ -38,6 +38,7 @@ Read before planning work:
 - **Guests may use only the routes listed in `guestMay` in `src/worker/auth/guest.ts`.** Every other route is the owner's, also new ones. Hide what a guest cannot use with `useOwner` from `src/client/guests/guests.tsx`. Never write a guest's id in this public repository.
 - `src/worker/auth/` is the only code that knows how sign-in works. The rest of the app sees `c.var.identity`.
 - `src/worker/sources/`: `run.ts` handles cache, limits and failures for every source; `http.ts` is the only way out to the internet and enforces each source's hostnames; `registry.ts` lists the sources; one folder per source.
+- A source that needs a key sets `requiresKey`; `usesKey` is for one that works without. `sources/redact.ts` removes email addresses. `routes/health.ts` adds up what `store.ts` counted, for `/sources`.
 - `src/worker/map/feeds.ts` lists the map's feeds. `routes/map.ts` passes them through unread; `src/client/map/parse.ts` checks and parses them in the browser. `routes/briefing.ts` checks AI answers, and `ai.ts` is the only code that calls Mistral or Workers AI.
 - `src/client/monitor/panels.tsx` defines the terminal's panels, `monitor/data.ts` parses them, `lib/commands.ts` lists the command codes and reads "subject view" commands, and `src/shared/markets.ts` the instruments the Worker may ask prices for.
 - `src/worker/map/search.ts` builds the address for each typed search and forecast. `routes/map.ts` serves both.

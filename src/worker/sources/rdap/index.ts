@@ -22,6 +22,7 @@ export const rdap: SourceAdapter = {
   cacheTtlSeconds: 24 * 60 * 60,
   minIntervalMs: 0,
   // Each registry has its own terms, so this points to our list of them.
+  limit: "Each registry sets its own, and few publish a number.",
   termsUrl: "https://github.com/negi-exe/Darshan/blob/main/SOURCES.md",
   linksOpen: true,
 

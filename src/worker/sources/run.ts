@@ -6,7 +6,14 @@ import { claimTurn, limitStore, readCache, recordOutcome, writeCache, type Cache
 import { SourceError, type SourceAdapter, type SourceResult } from "./types";
 
 export function isConfigured(adapter: SourceAdapter, env: Env): boolean {
-  return adapter.requiresKey === undefined || Boolean(env[adapter.requiresKey]);
+  return adapter.requiresKey === undefined || readKey(adapter, env) !== undefined;
+}
+
+export function readKey({ requiresKey, usesKey }: SourceAdapter, env: Env): string | undefined {
+  const name = requiresKey ?? usesKey;
+  // Anything that cannot go in a header, such as a stray Ctrl+V, counts as no key.
+  const value = name ? env[name]?.trim() : undefined;
+  return value && /^[\x21-\x7e]{8,200}$/.test(value) ? value : undefined;
 }
 
 /**
@@ -27,8 +34,10 @@ export async function runLookup(
   if (cached?.fresh) return { ...cached.answer, cached: true, stale: null };
 
   let result: SourceResult;
+  let asked = true;
   if (adapter.minIntervalMs > 0) {
     const turn = await claimTurn(env.DB, adapter.id, adapter.minIntervalMs, started);
+    asked = turn.ok;
     result = turn.ok
       ? await ask(adapter, input, env)
       : { status: "rate_limited", message: "Darshan is spacing out requests to this source.", retryAt: turn.retryAt };
@@ -36,7 +45,8 @@ export async function runLookup(
     result = await ask(adapter, input, env);
   }
 
-  const writes = result.status === "not_configured" ? [] : recordOutcome(env.DB, adapter.id, result, Date.now() - started.getTime(), started);
+  // Only what the source itself did counts for its health.
+  const writes = !asked || result.status === "not_configured" ? [] : recordOutcome(env.DB, adapter.id, result, Date.now() - started.getTime(), started);
   // An answer with parts missing is not kept, so the next look can fill them in.
   if (isAnswer(result) && result.warnings.length === 0) writes.push(writeCache(env.DB, adapter.id, input, result, adapter.cacheTtlSeconds));
   if (writes.length > 0) waitUntil(env.DB.batch(writes).catch(logStorageError("lookup_write", [])));
@@ -47,7 +57,7 @@ export async function runLookup(
 
 async function ask(adapter: SourceAdapter, input: Indicator, env: Env): Promise<SourceResult> {
   try {
-    return await adapter.lookup(input, { client: createClient(adapter.hosts, limitStore(env.DB), { timeoutMs: adapter.timeoutMs }), now: () => new Date() });
+    return await adapter.lookup(input, { client: createClient(adapter.hosts, limitStore(env.DB), { timeoutMs: adapter.timeoutMs }), now: () => new Date(), key: readKey(adapter, env) });
   } catch (error) {
     if (error instanceof SourceError) return error.failure;
     // Only the type: the message can quote the source or the search.

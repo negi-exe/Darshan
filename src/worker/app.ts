@@ -12,6 +12,7 @@ import { alertRoutes } from "./routes/alerts";
 import { briefingRoutes } from "./routes/briefing";
 import { caseRoutes } from "./routes/cases";
 import { guestRoutes } from "./routes/guests";
+import { healthRoutes } from "./routes/health";
 import { headlineRoutes } from "./routes/headlines";
 import { lookupRoutes } from "./routes/lookup";
 import { mapRoutes } from "./routes/map";
@@ -83,6 +84,7 @@ app.route("/api", briefingRoutes);
 app.route("/api", alertRoutes);
 app.route("/api", headlineRoutes);
 app.route("/api", caseRoutes);
+app.route("/api", healthRoutes);
 app.post("/api/sign-out", async (c) => {
   await endSession(c);
   return c.body(null, 204);

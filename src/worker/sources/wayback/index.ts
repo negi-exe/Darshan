@@ -21,6 +21,7 @@ export const wayback: SourceAdapter = {
   cacheTtlSeconds: 24 * 60 * 60,
   minIntervalMs: 5_000,
   timeoutMs: 20_000,
+  limit: "No number is published. Darshan leaves 5 seconds between lookups.",
   termsUrl: "https://archive.org/about/terms.php",
   linksOpen: true,
 

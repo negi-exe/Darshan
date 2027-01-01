@@ -136,7 +136,7 @@ describe("runLookup", () => {
   });
   const lookup = vi.fn<SourceAdapter["lookup"]>();
   const adapter: SourceAdapter = {
-    id: "fake", name: "Fake", description: "", accepts: ["domain"], hosts: new Set(), cacheTtlSeconds: 60, minIntervalMs: 0, termsUrl: "", linksOpen: true, lookup,
+    id: "fake", name: "Fake", description: "", accepts: ["domain"], hosts: new Set(), cacheTtlSeconds: 60, minIntervalMs: 0, limit: "", termsUrl: "", linksOpen: true, lookup,
   };
   const run = async (over: Partial<SourceAdapter> = {}, requestEnv: Env = configured) => {
     const pending: Promise<unknown>[] = [];
@@ -188,7 +188,7 @@ describe("runLookup", () => {
   });
 
   it("does not ask a source whose key is missing", async () => {
-    expect((await run({ requiresKey: "GITHUB_CLIENT_ID" }, { ...configured, GITHUB_CLIENT_ID: "" })).status).toBe("not_configured");
+    expect((await run({ requiresKey: "ABUSE_CH_AUTH_KEY" }, { ...configured, ABUSE_CH_AUTH_KEY: "" })).status).toBe("not_configured");
     expect(lookup).not.toHaveBeenCalled();
   });
 

@@ -1,0 +1,262 @@
+{
+ "note": "urlscan.io and GreyNoise, and abuse.ch's refusals, were captured 2026-12-31. The other abuse.ch answers are the examples in its documentation, shortened, because they need a key.",
+ "urlscan": {
+  "results": [
+   {
+    "submitter": {},
+    "task": {
+     "visibility": "public",
+     "method": "api",
+     "domain": "security.debian.org",
+     "apexDomain": "debian.org",
+     "time": "2026-12-31T23:27:10.779Z",
+     "uuid": "01a2ce6d-abb5-773d-bfbb-6d28dbe0da06",
+     "url": "http://security.debian.org/"
+    },
+    "stats": {
+     "uniqIPs": 1,
+     "uniqCountries": 2,
+     "dataLength": 292138,
+     "encodedDataLength": 121191,
+     "requests": 11
+    },
+    "page": {
+     "country": "NL",
+     "server": "Apache",
+     "redirected": "sibling-domain",
+     "ip": "2001:67c:2564:a119::77",
+     "apexDomainAgeDays": 4745,
+     "language": "en",
+     "mimeType": "text/html",
+     "title": "Debian -- Security Information",
+     "url": "https://www.debian.org/security/",
+     "domain": "www.debian.org",
+     "umbrellaRank": 325352,
+     "apexDomain": "debian.org",
+     "asnname": "UTWENTE-AS SURF B.V., NL",
+     "asn": "AS1133",
+     "status": "200"
+    },
+    "labels": [],
+    "_id": "01a2ce6d-abb5-773d-bfbb-6d28dbe0da06",
+    "_score": null,
+    "sort": [
+     1798759630779,
+     "01a2ce6d-abb5-773d-bfbb-6d28dbe0da06"
+    ],
+    "result": "https://urlscan.io/api/v1/result/01a2ce6d-abb5-773d-bfbb-6d28dbe0da06/",
+    "screenshot": "https://urlscan.io/screenshots/01a2ce6d-abb5-773d-bfbb-6d28dbe0da06.png"
+   }
+  ],
+  "total": 140,
+  "took": 8581,
+  "has_more": false,
+  "search_date_limit_days": 30
+ },
+ "greynoise": {
+  "ip": "71.6.135.131",
+  "noise": true,
+  "riot": false,
+  "classification": "benign",
+  "name": "Shodan.io",
+  "link": "https://viz.greynoise.io/ip/71.6.135.131",
+  "last_seen": "2027-01-01",
+  "message": "Success"
+ },
+ "greynoiseUnknown": {
+  "ip": "1.1.1.1",
+  "noise": false,
+  "riot": false,
+  "message": "IP not observed scanning the internet."
+ },
+ "abuseRefused": {
+  "query_status": "unknown_auth_key"
+ },
+ "urlhausHost": {
+  "query_staus": "ok",
+  "urlhaus_reference": "https://urlhaus.abuse.ch/host/vektorex.com/",
+  "host": "vektorex.com",
+  "firstseen": "2019-01-15 07:09:01 UTC",
+  "url_count": "120",
+  "blacklists": {
+   "spamhaus_dbl": "abused_legit_malware",
+   "surbl": "not listed"
+  },
+  "urls": [
+   {
+    "id": "121319",
+    "urlhaus_reference": "https://urlhaus.abuse.ch/url/121319/",
+    "url": "http://vektorex.com/source/Z/5016223.exe",
+    "url_status": "online",
+    "date_added": "2019-02-11 07:45:05 UTC",
+    "threat": "malware_download",
+    "reporter": "abuse_ch",
+    "larted": "false",
+    "takedown_time_seconds": null,
+    "tags": [
+     "AZORult",
+     "exe"
+    ]
+   }
+  ]
+ },
+ "urlhausUrl": {
+  "query_status": "ok",
+  "id": "105821",
+  "urlhaus_reference": "https://urlhaus.abuse.ch/url/105821/",
+  "url": "http://sskymedia.com/VMYB-ht_JAQo-gi/INV/99401FORPO/20673114777/US/Outstanding-Invoices/",
+  "url_status": "online",
+  "host": "sskymedia.com",
+  "date_added": "2019-01-19 01:33:26 UTC",
+  "last_online": null,
+  "threat": "malware_download",
+  "blacklists": {
+   "spamhaus_dbl": "abused_legit_malware",
+   "surbl": "listed"
+  },
+  "reporter": "Cryptolaemus1",
+  "larted": "true",
+  "takedown_time_seconds": null,
+  "tags": [
+   "emotet",
+   "epoch2",
+   "heodo"
+  ],
+  "payloads": [
+   {
+    "firstseen": "2019-01-19",
+    "filename": "5616769081079106.doc",
+    "file_type": "doc",
+    "response_size": "179664",
+    "response_md5": "fedfa8ad9ee7846b88c5da79b32f6551",
+    "response_sha256": "dc9f3b226bccb2f1fd4810cde541e5a10d59a1fe683f4a9462293b6ade8d8403",
+    "urlhaus_download": "https://urlhaus-api.abuse.ch/v1/download/dc9f3b226bccb2f1fd4810cde541e5a10d59a1fe683f4a9462293b6ade8d8403/",
+    "signature": null,
+    "virustotal": {
+     "result": "16 / 58",
+     "percent": "27.59",
+     "link": "https://www.virustotal.com/file/dc9f3b226bccb2f1fd4810cde541e5a10d59a1fe683f4a9462293b6ade8d8403/analysis/1547871259/"
+    },
+    "imphash": "4e4a95a7659118e966a42f4a73311fda",
+    "ssdeep": "3072:+hcypCDJeA/9LH1sQx+YiSP2eiLe8/Gq2CeFUzJCfaDehYbAg9u/AJOOxxSEeXq1:LFZj1f+YiSP2Re8J2AehiQxOHSERtIgN",
+    "tlsh": "1D340235A5E22807ED4F8479F75F8068BD4A8C96DE9DF244993C6A1A2077020C6F7F93",
+    "magika": "doc"
+   },
+   {
+    "firstseen": "2019-01-19",
+    "filename": "ATT932454259403171471.doc",
+    "file_type": "doc",
+    "response_size": "174928",
+    "response_md5": "12c8aec5766ac3e6f26f2505e2f4a8f2",
+    "response_sha256": "01fa56184fcaa42b6ee1882787a34098c79898c182814774fd81dc18a6af0b00",
+    "urlhaus_download": "https://urlhaus-api.abuse.ch/v1/download/01fa56184fcaa42b6ee1882787a34098c79898c182814774fd81dc18a6af0b00/",
+    "signature": "Heodo",
+    "virustotal": null,
+    "imphash": "4e4a95a7659118e966a42f4a73311fda",
+    "ssdeep": "3072:+hcypCDJeA/9LH1sQx+YiSP2eiLe8/Gq2CeFUzJCfaDehYbAg9u/AJOOxxSEeXq1:LFZj1f+YiSP2Re8J2AehiQxOHSERtIgN",
+    "tlsh": "1D340235A5E22807ED4F8479F75F8068BD4A8C96DE9DF244993C6A1A2077020C6F7F93",
+    "magika": "doc"
+   }
+  ]
+ },
+ "urlhausPayload": {
+  "query_status": "ok",
+  "md5_hash": "12c8aec5766ac3e6f26f2505e2f4a8f2",
+  "sha256_hash": "01fa56184fcaa42b6ee1882787a34098c79898c182814774fd81dc18a6af0b00",
+  "file_type": "doc",
+  "file_size": "174928",
+  "signature": "Heodo",
+  "firstseen": "2019-01-19 01:35:05",
+  "lastseen": "2019-01-20 06:27:10",
+  "url_count": "1",
+  "urlhaus_download": "https://urlhaus-api.abuse.ch/v1/download/01fa56184fcaa42b6ee1882787a34098c79898c182814774fd81dc18a6af0b00/",
+  "virustotal": null,
+  "urls": [
+   {
+    "url_id": "105821",
+    "url": "http://sskymedia.com/VMYB-ht_JAQo-gi/INV/99401FORPO/20673114777/US/Outstanding-Invoices/",
+    "url_status": "online",
+    "urlhaus_reference": "https://urlhaus.abuse.ch/url/105821/",
+    "filename": "676860772178235.doc",
+    "firstseen": "2019-01-19",
+    "lastseen": null
+   }
+  ]
+ },
+ "threatfoxIoc": {
+  "query_status": "ok",
+  "data": [
+   {
+    "id": "12",
+    "ioc": "139.180.203.104:443",
+    "threat_type": "botnet_cc",
+    "threat_type_desc": "Indicator that identifies a botnet command&control server (C&C)",
+    "ioc_type": "ip:port",
+    "ioc_type_desc": "ip:port combination that is used for botnet Command&control (C&C)",
+    "malware": "win.cobalt_strike",
+    "malware_printable": "Cobalt Strike",
+    "malware_alias": "Agentemis,BEACON,CobaltStrike",
+    "malware_malpedia": "https://malpedia.caad.fkie.fraunhofer.de/details/win.cobalt_strike",
+    "confidence_level": 75,
+    "first_seen": "2020-12-06 09:10:23 UTC",
+    "last_seen": null,
+    "reference": null,
+    "reporter": "abuse_ch",
+    "tags": null,
+    "malware_samples": [
+     {
+      "time_stamp": "2021-03-23 08:18:06 UTC",
+      "md5_hash": "5b7e82e051ade4b14d163eea2a17bf8b",
+      "sha256_hash": "b325c92fa540edeb89b95dbfd4400c1cb33599c66859a87aead820e568a2ebe7",
+      "malware_bazaar": "https://bazaar.abuse.ch/sample/b325c92fa540edeb89b95dbfd4400c1cb33599c66859a87aead820e568a2ebe7/"
+     }
+    ]
+   }
+  ]
+ },
+ "threatfoxHash": {
+  "query_status": "ok",
+  "data": [
+   {
+    "id": "4726",
+    "ioc": "http://harold.jetos.com:3606/is-ready",
+    "threat_type": "botnet_cc",
+    "threat_type_desc": "Indicator that identifies a botnet command&control server (C&C)",
+    "ioc_type": "url",
+    "ioc_type_desc": "URL that is used for botnet Command&control (C&C)",
+    "malware": "win.houdini",
+    "malware_printable": "Houdini",
+    "malware_alias": "Hworm,Jenxcus,Kognito,Njw0rm,WSHRAT,dinihou,dunihi",
+    "malware_malpedia": "https://malpedia.caad.fkie.fraunhofer.de/details/win.houdini",
+    "confidence_level": 100,
+    "first_seen": "2021-03-23 14:50:33 UTC",
+    "last_seen": null,
+    "reference": null,
+    "reporter": "abuse_ch",
+    "tags": [
+     "WSHRAT"
+    ]
+   },
+   {
+    "id": "4727",
+    "ioc": "http://harold.jetos.com:3606/moz-sdk",
+    "threat_type": "botnet_cc",
+    "threat_type_desc": "Indicator that identifies a botnet command&control server (C&C)",
+    "ioc_type": "url",
+    "ioc_type_desc": "URL that is used for botnet Command&control (C&C)",
+    "malware": "win.houdini",
+    "malware_printable": "Houdini",
+    "malware_alias": "Hworm,Jenxcus,Kognito,Njw0rm,WSHRAT,dinihou,dunihi",
+    "malware_malpedia": "https://malpedia.caad.fkie.fraunhofer.de/details/win.houdini",
+    "confidence_level": 100,
+    "first_seen": "2021-03-23 14:50:35 UTC",
+    "last_seen": null,
+    "reference": null,
+    "reporter": "abuse_ch",
+    "tags": [
+     "WSHRAT"
+    ]
+   }
+  ]
+ }
+}

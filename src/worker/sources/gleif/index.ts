@@ -32,6 +32,7 @@ export const gleif: SourceAdapter = {
   hosts: new Set([HOST]),
   cacheTtlSeconds: 24 * 60 * 60,
   minIntervalMs: 0,
+  limit: "60 a minute.",
   termsUrl: "https://www.gleif.org/en/meta/lei-data-terms-of-use",
   linksOpen: true,
 

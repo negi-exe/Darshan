@@ -1,7 +1,9 @@
 import type { Indicator, IndicatorType } from "../../shared/indicator";
-import type { SourceAnswer, SourceFailure } from "../../shared/lookup";
-import type { Env } from "../env";
+import type { IndicatorForm, SourceAnswer, SourceFailure } from "../../shared/lookup";
 import type { SourceClient } from "./http";
+
+/** Secrets that belong to lookup sources. */
+type KeyName = "ABUSE_CH_AUTH_KEY" | "URLSCAN_API_KEY";
 
 export interface SourceAdapter {
   id: string;
@@ -9,10 +11,22 @@ export interface SourceAdapter {
   /** One line for the results page. */
   description: string;
   accepts: readonly IndicatorType[];
+  /** The kinds of address and hash it knows, when that is not all of them. */
+  forms?: readonly IndicatorForm[];
   /** The only hostnames this source may contact. */
   hosts: ReadonlySet<string>;
   /** Name of the secret, never its value. */
-  requiresKey?: keyof Env;
+  requiresKey?: KeyName;
+  /** A secret that only raises its limits. It works without. */
+  usesKey?: KeyName;
+  /** Where the owner gets the key. */
+  keyUrl?: string;
+  /** For sources whose terms allow use by one person. Guests do not see them. */
+  ownerOnly?: boolean;
+  /** Its published limit, for the source health page. */
+  limit: string;
+  /** The same as numbers, when it counts whole days. */
+  quota?: { most: number; days: 1 | 7 };
   cacheTtlSeconds: number;
   /** Smallest gap between requests to this source, across all Worker instances. */
   minIntervalMs: number;
@@ -31,6 +45,8 @@ export interface SourceAdapter {
 export interface AdapterContext {
   client: SourceClient;
   now: () => Date;
+  /** The value of its secret. It may go only into a request header. */
+  key?: string | undefined;
 }
 
 export type SourceResult = SourceAnswer | SourceFailure;

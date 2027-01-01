@@ -39,6 +39,7 @@ export const ripestat: SourceAdapter = {
   cacheTtlSeconds: 6 * 60 * 60,
   minIntervalMs: 0,
   timeoutMs: 15_000,
+  limit: "None up to 1,000 a day. 8 at a time.",
   termsUrl: "https://www.ripe.net/about-us/legal/ripestat-service-terms-and-conditions/",
   linksOpen: true,
 

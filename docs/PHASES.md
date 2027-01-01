@@ -2,7 +2,7 @@
 
 Suggested order and ready-to-paste prompts. If you already have your own phase list, use that and delete this file. Start each phase in a fresh session (`/clear`), and commit at the end of each.
 
-Phases 1, 1b, 2, 3, 4, 5 and 7 are done. The live map (3) and the terminal (4) were added at the owner’s request, so the later phases each moved by two.
+Phases 1, 1b, 2, 3, 4, 5, 7 and 8 are done. The owner skipped phase 6. The live map (3) and the terminal (4) were added at the owner’s request, so the later phases each moved by two.
 
 ## Phase 2: search, adapter framework, DNS and RDAP
 
@@ -46,6 +46,8 @@ Build phase 5: adapters for crt.sh, Cert Spotter (fallback for crt.sh), RIPEstat
 
 ## Phase 6: vulnerabilities and organizations
 
+Skipped on 2027-01-01, because it needs a contact email for the SEC and a Cloudflare token.
+
 ```text
 Build phase 6: an adapter for SEC EDGAR (NVD and GLEIF exist). Load CISA KEV (phase 4 only shows it live) and the OFAC list through scheduled GitHub Actions into new D1 tables: organizations and vessels only, and drop every individual before anything is stored. Use a Cloudflare token limited to this database. An import that fails or looks too small must keep the old data and show its age. EDGAR needs a contact email in its User-Agent: add a CONTACT_EMAIL secret and never put the address in the repository. Read each source's documentation first, test live, then stop.
 ```
@@ -59,6 +61,8 @@ Build phase 7: cases with saved findings, notes, tags and a timeline, using the 
 ```
 
 ## Phase 8: sources that need a key, and source health
+
+Done. See decision 51.
 
 ```text
 Build phase 8: adapters for urlscan.io Search (search only, never submit), abuse.ch URLhaus and ThreatFox, and GreyNoise Community (runs on click only). Hide each one cleanly when its key is missing. Add the source health page: status, last success, error rate and quota used. I will add the keys myself; tell me where to get each one and confirm it needs no payment card. Then stop.
