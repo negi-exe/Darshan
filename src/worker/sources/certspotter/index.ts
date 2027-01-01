@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { describeCertificates } from "../certificates";
+import type { SourceClient } from "../http";
 import { unavailable, type SourceAdapter } from "../types";
 
 // Documentation: https://sslmate.com/help/reference/ct_search_api_v1
@@ -8,13 +9,23 @@ const NAME = "Cert Spotter";
 
 const issuances = z.array(z.object({
   id: z.string(),
-  cert_sha256: z.string(),
+  // Null for the new Merkle Tree certificates, which appear in 2027.
+  cert_sha256: z.string().nullish(),
   dns_names: z.array(z.string()),
   issuer: z.object({ friendly_name: z.string().nullish(), name: z.string() }),
   not_before: z.string(),
   not_after: z.string(),
   revoked: z.boolean().nullish(),
 }));
+
+/** Certificates in the order they were found, oldest first. `after` is the id of the last one already read. */
+export async function readIssuances(domain: string, client: SourceClient, after?: string) {
+  const query = new URLSearchParams([["domain", domain], ["include_subdomains", "true"], ["expand", "dns_names"], ["expand", "issuer"], ...(after ? [["after", after]] : [])]);
+  const url = `https://${HOST}/v1/issuances?${query.toString()}`;
+  const answer = await client.getJson({ url, accept: "application/json", schema: issuances });
+  if (!answer.found) throw unavailable("The source answered with status 404.");
+  return { url, list: answer.body };
+}
 
 export const certspotter: SourceAdapter = {
   id: "certspotter",
@@ -32,11 +43,8 @@ export const certspotter: SourceAdapter = {
 
   async lookup({ value: domain }, { client, now }) {
     const retrievedAt = now().toISOString();
-    const query = new URLSearchParams([["domain", domain], ["include_subdomains", "true"], ["expand", "dns_names"], ["expand", "issuer"]]);
-    const url = `https://${HOST}/v1/issuances?${query.toString()}`;
-    const answer = await client.getJson({ url, accept: "application/json", schema: issuances });
-    if (!answer.found) throw unavailable("The source answered with status 404.");
-    const certificates = answer.body.map(({ id, cert_sha256: sha256, dns_names: names, issuer, not_before: notBefore, not_after: notAfter, revoked }) => ({
+    const { url, list } = await readIssuances(domain, client);
+    const certificates = list.map(({ id, cert_sha256: sha256, dns_names: names, issuer, not_before: notBefore, not_after: notAfter, revoked }) => ({
       names,
       issuer: `${issuer.friendly_name ?? issuer.name}${revoked ? ", revoked" : ""}`,
       notBefore, notAfter, url,
@@ -44,7 +52,7 @@ export const certspotter: SourceAdapter = {
     }));
     const { status, findings, notes } = describeCertificates(domain, certificates, { name: NAME, url, retrievedAt });
     // One page only: every page counts toward the hourly allowance.
-    const full = answer.body.length >= 100 ? [`This source gives ${answer.body.length} certificates at a time, so there may be more.`] : [];
+    const full = list.length >= 100 ? [`This source gives ${list.length} certificates at a time, so there may be more.`] : [];
     return { status, findings, notes: [...notes, ...full], retrievedAt, sourceUrl: url, warnings: [] };
   },
 };

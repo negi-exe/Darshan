@@ -59,6 +59,12 @@ Checked and tested live 2026-12-31. No key and no written documentation. Its ope
 
 Checked and tested live 2026-12-31. [Documentation](https://sslmate.com/help/reference/ct_search_api_v1). Without a key: "a limited number" of queries an hour "for personal or evaluation purposes". Its answers said 10. A free account gives 100 an hour. One answer holds 100 certificates; Darshan reads one. It is asked only when crt.sh fails, or by hand.
 
+The daily watchlist check asks it too, checked 2027-01-01: its documentation says to pass the id of the last certificate as `after` and to repeat until the answer is empty. It also says that from 2027 `cert_sha256` can be null, so Darshan no longer needs it. A free account allows 10 whole-domain requests an hour, no more than without one.
+
+### CISA KEV in the watchlist
+
+Checked and tested live 2027-01-01. The same file as the Exploited vulnerabilities panel, read once a day when a CVE is watched. It has a `count`, which Darshan compares with what arrived.
+
 ### RIPEstat (routing)
 
 Checked and tested live 2026-12-31. [Documentation](https://stat.ripe.net/docs/data-api/ripestat-data-api), [terms](https://www.ripe.net/about-us/legal/ripestat-service-terms-and-conditions/). No key. No limit, but register above 1,000 requests a day; 8 at once per IP address. No commercial use or redistribution without permission. The calls used are `network-info`, `reverse-dns-ip`, `as-overview`, `announced-prefixes` and `asn-neighbours`, at most 5 for one lookup. Some answers for busy networks took more than 15 seconds; the panel then says which part is missing. A network's registered holder can be a person, so only its short name is kept.

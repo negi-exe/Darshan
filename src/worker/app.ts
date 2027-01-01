@@ -17,6 +17,7 @@ import { headlineRoutes } from "./routes/headlines";
 import { lookupRoutes } from "./routes/lookup";
 import { mapRoutes } from "./routes/map";
 import { systemRoutes } from "./routes/system";
+import { watchlistRoutes } from "./routes/watchlist";
 import { isSameOriginRequest } from "./security/same-origin";
 
 export interface AppEnv {
@@ -85,6 +86,7 @@ app.route("/api", alertRoutes);
 app.route("/api", headlineRoutes);
 app.route("/api", caseRoutes);
 app.route("/api", healthRoutes);
+app.route("/api", watchlistRoutes);
 app.post("/api/sign-out", async (c) => {
   await endSession(c);
   return c.body(null, 204);

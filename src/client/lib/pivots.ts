@@ -55,10 +55,10 @@ const MOST_STEPS = 12;
  * The searches that led here. Kept with the page in the browser's history, not in its address,
  * and checked because history can hold anything.
  */
-export function readTrail(state: unknown): Indicator[] {
+export function readTrail(state: unknown, most = MOST_STEPS): Indicator[] {
   const trail = state && typeof state === "object" && "trail" in state ? state.trail : undefined;
   if (!Array.isArray(trail)) return [];
-  return trail.slice(-MOST_STEPS).flatMap((value: unknown) => {
+  return trail.slice(-most).flatMap((value: unknown) => {
     const found = typeof value === "string" ? detectIndicator(value) : undefined;
     return found?.ok ? [found.indicator] : [];
   });

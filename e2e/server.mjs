@@ -21,6 +21,7 @@ const headlines = gzipSync(feeds.headlines.map((row) => JSON.stringify({ ...row,
 /** @type {Record<string, { id: number, login: string }>} */
 const users = { owner: { id: OWNER_ID, login: OWNER_LOGIN }, other: { id: 2002, login: "someone-else" } };
 
+let mailServer = 0;
 /** Answers for one made-up name, in the shape from each source's documentation. @param {import("miniflare").Request} request */
 function sources(request) {
   const url = new URL(request.url);
@@ -81,7 +82,10 @@ function sources(request) {
   if (url.hostname === "services.swpc.noaa.gov") return Response.json(url.pathname.includes("scales") ? monitor.scales : monitor.kp);
   if (url.origin === "https://cloudflare-dns.com") {
     const name = url.searchParams.get("name");
-    const known = name === "found.e2e-target.com" && url.searchParams.get("type") === "A";
+    const type = url.searchParams.get("type");
+    // A different mail server each time, so that the second check finds a change.
+    if (name?.startsWith("changing.") && type === "MX") return Response.json({ Status: 0, Answer: [{ name, type: 15, TTL: 300, data: `10 mail${++mailServer}.e2e-target.com.` }] });
+    const known = name === "found.e2e-target.com" && type === "A";
     return Response.json(known ? { Status: 0, Answer: [{ name, type: 1, TTL: 300, data: "198.51.100.7" }] } : { Status: 0 });
   }
   if (url.href === "https://rdap.verisign.com/com/v1/domain/e2e-target.com") {

@@ -42,8 +42,10 @@ Read before planning work:
 - `src/worker/map/feeds.ts` lists the map's feeds. `routes/map.ts` passes them through unread; `src/client/map/parse.ts` checks and parses them in the browser. `routes/briefing.ts` checks AI answers, and `ai.ts` is the only code that calls Mistral or Workers AI.
 - `src/client/monitor/panels.tsx` defines the terminal's panels, `monitor/data.ts` parses them, `lib/commands.ts` lists the command codes and reads "subject view" commands, and `src/shared/markets.ts` the instruments the Worker may ask prices for.
 - `src/worker/map/search.ts` builds the address for each typed search and forecast. `routes/map.ts` serves both.
-- `src/client/weather/`, `country/` (also the economy panels' parsers) and `lib/saved.ts` (watchlist and recent searches, in the browser only). `map/overlay.tsx` is the weather on the map.
+- `src/client/weather/`, `country/` (also the economy panels' parsers) and `lib/saved.ts` (recent searches and a guest's watchlist, in the browser only). `map/overlay.tsx` is the weather on the map.
 - `find/places.ts` holds the search signs, `find/remote.tsx` the outside results, `find/live.ts` the loaded data that search and country pages share.
+- `src/worker/jobs/check-watchlist.ts` makes one watchlist check every 5 minutes; a failure must never be saved as a change. `routes/watchlist.ts` and `src/client/watchlist/` are its API and page.
+- `src/client/graph/`: `build.ts` makes the graph from lookup answers, `drawing.tsx` is the only code that uses Cytoscape.
 - `src/worker/jobs/check-alerts.ts` checks the alerts every 15 minutes. `routes/headlines.ts` keeps the archive that `client/components/background.tsx` fills. `client/alerts/` and `client/archive/` are their pages.
 - `src/client/cases/`: `saver.tsx` saves from the results page, `report.ts` writes the exports. `src/worker/routes/cases.ts` names the case and its owner in every statement; keep it so. `mayKeep` in `src/shared/cases.ts` lists registries that forbid saving.
 - `src/client/ai/explain.ts` decides what the AI is given and keeps its answers; `overview.tsx` shows them. A panel with `noAi` is never sent, and neither are lookups: `lib/glossary.ts` explains those.

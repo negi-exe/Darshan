@@ -1,5 +1,7 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
+import { graphLink } from "../lib/commands";
+import { WatchButton } from "../watchlist/watch-button";
 import { hostOf, type Indicator } from "../../shared/indicator";
 import { covers, type SourceInfo } from "../../shared/lookup";
 import { SaveToCase } from "../cases/saver";
@@ -41,7 +43,11 @@ function Results({ indicator }: { indicator: Indicator }) {
         <Trail current={indicator} />
         <p className="text-sm text-muted">{describeType(indicator)}</p>
         <h1 className="font-mono text-xl font-medium wrap-anywhere">{indicator.value}</h1>
-        <CopyButton text={indicator.value} label="this search" />
+        <div className="flex flex-wrap items-baseline gap-x-4 text-sm">
+          <CopyButton text={indicator.value} label="this search" />
+          <Link to={graphLink(indicator)} className="text-accent underline">Show as a graph</Link>
+          <WatchButton indicator={indicator} />
+        </div>
         {relevant && relevant.length > 0 ? <Summary sources={relevant} indicator={indicator} /> : null}
         {host ? (
           <p className="mt-2">

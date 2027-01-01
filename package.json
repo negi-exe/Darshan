@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "5.109.0",
+    "cytoscape": "3.35.1",
     "hono": "5.0.7",
     "maplibre-gl": "^6.23.1",
     "react": "19.3.1",

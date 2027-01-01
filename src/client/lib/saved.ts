@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 
-/** Lists kept in this browser only. They are never sent to the server. */
+/** Lists kept in this browser. Recent searches stay here. Pages to watch do so only for guests: the owner's move to the server. */
 export interface Link {
   title: string;
   to: string;
