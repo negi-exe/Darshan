@@ -161,6 +161,10 @@ export interface WarState {
   items: MapItem[];
   counts: { side: Side; towns: number }[];
   contested: number;
+  /** The version that was read of each page, to compare with later. */
+  revisions: Record<string, number>;
+  /** Each town's name and what its mark says, by the id of its item. */
+  towns: ReadonlyMap<string, { name: string; status: string }>;
   patches: Patch[];
   fronts: Front[];
 }
@@ -219,12 +223,14 @@ export function parseWars(file: FeedFile): { wars: WarState[]; missing: string[]
       const held = holder(town);
       return held ? sideColor(held) : town.mark.kind === "held" ? UNKNOWN : CONTESTED;
     };
+    const status = ({ mark }: Town) => `${mark.kind === "held" ? "held by" : mark.kind === "contested" ? "contested by" : "shared by"} ${names(mark)}`;
+    const id = (town: Town) => `${war.id} ${town.lat} ${town.lon}`;
     const items = read.towns.map((town): MapItem => {
       const { mark, pressure } = town;
       const url = `https://en.wikipedia.org/w/index.php?oldid=${newest.revid}`;
       return {
-        id: `${war.id} ${town.lat} ${town.lon}`,
-        title: `${town.name}: ${mark.kind === "held" ? "held by" : mark.kind === "contested" ? "contested by" : "shared by"} ${names(mark)}`,
+        id: id(town),
+        title: `${town.name}: ${status(town)}`,
         at: { lat: town.lat, lon: town.lon },
         weight: town.size >= 20 ? 3 : town.size >= 12 ? 2 : town.size >= 8 ? 1 : 0,
         color: paint(town),
@@ -243,10 +249,28 @@ export function parseWars(file: FeedFile): { wars: WarState[]; missing: string[]
     }));
     return [{
       war, edited: newest.timestamp, items, ...areas,
+      revisions: Object.fromEntries(war.pages.flatMap((title) => { const revision = pages.get(title); return revision ? [[title, revision.revid]] : []; })),
+      towns: new Map(read.towns.map((town) => [id(town), { name: town.name, status: status(town) }])),
       counts: war.sides.map((entry) => ({ side: entry, towns: read.towns.filter((town) => holder(town) === entry).length })).filter(({ towns }) => towns > 0).sort((a, b) => b.towns - a.towns),
       contested: read.towns.filter(({ mark }) => mark.kind === "contested").length,
     }];
   });
   if (wars.length === 0) throw unreadable();
   return { wars, missing, skipped };
+}
+
+export interface TownChange {
+  item: MapItem;
+  name: string;
+  before: string;
+  after: string;
+}
+/** Towns whose mark says something else than before, large ones first. A town that is new on the map, or gone from it, is no change of hands. */
+export function townChanges(before: WarState, after: WarState): TownChange[] {
+  return after.items
+    .flatMap((item) => {
+      const [was, is] = [before.towns.get(item.id), after.towns.get(item.id)];
+      return was && is && was.status !== is.status ? [{ item, name: is.name, before: was.status, after: is.status }] : [];
+    })
+    .sort((a, b) => b.item.weight - a.item.weight);
 }

@@ -42,7 +42,7 @@ export function Details({ item, label, canLookUp, mapLayer, onClose }: Props) {
         </dl>
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
           {item.link ? <a href={item.link} target="_blank" rel="noopener noreferrer" className="text-accent underline">Read at the source</a> : null}
-          {item.at && mapLayer ? <Link to={`/#lat=${item.at.lat.toFixed(3)}&lon=${item.at.lon.toFixed(3)}&zoom=5.00&layers=${mapLayer}`} className="text-accent underline">Show on the map</Link> : null}
+          {item.at && mapLayer ? <Link to={`/map#lat=${item.at.lat.toFixed(3)}&lon=${item.at.lon.toFixed(3)}&zoom=5.00&layers=${mapLayer}`} className="text-accent underline">Show on the map</Link> : null}
           {host?.ok ? <Link to={resultsLink(host.indicator)} className="text-accent underline">Look up {host.indicator.value}</Link> : null}
         </p>
         <details className="mt-3 text-sm">

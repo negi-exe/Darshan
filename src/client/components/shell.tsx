@@ -16,7 +16,8 @@ import { ThemeSelect } from "./theme-select";
 
 // Add a section here when it works, not before.
 const SECTIONS: { to: string; label: string }[] = [
-  { to: "/", label: "Map" },
+  { to: "/", label: "Today" },
+  { to: "/map", label: "Map" },
   { to: "/monitor", label: "Monitor" },
   { to: "/markets", label: "Markets" },
   { to: "/weather", label: "Weather" },
@@ -31,7 +32,7 @@ const SECTIONS: { to: string; label: string }[] = [
   { to: "/help", label: "Help" },
 ];
 /** Pages that use the whole width and set their own spacing. */
-const DENSE = /^\/(?:$|monitor$|markets$|buzz$|panel\/|chart\/|country\/|weather$|compare$)/;
+const DENSE = /^\/(?:$|map$|monitor$|markets$|buzz$|panel\/|chart\/|country\/|weather$|compare$)/;
 
 export function Shell() {
   const session = useQuery(sessionQuery);
@@ -43,7 +44,7 @@ export function Shell() {
   const { pathname } = useLocation();
   const dense = DENSE.test(pathname);
   return (
-    <div className={`flex min-h-dvh flex-col ${pathname === "/" ? "lg:h-dvh" : ""}`}>
+    <div className={`flex min-h-dvh flex-col ${pathname === "/map" ? "lg:h-dvh" : ""}`}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-panel focus:px-3 focus:py-2">
         Skip to content
       </a>

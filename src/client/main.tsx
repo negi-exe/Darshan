@@ -12,6 +12,7 @@ import { ArchivePage } from "./archive/archive-page";
 import { BuzzPage } from "./buzz/buzz-page";
 import { CasePage } from "./cases/case-page";
 import { CasesPage } from "./cases/cases-page";
+import { TodayPage } from "./today/today-page";
 import { Shell } from "./components/shell";
 import { OwnerOnly } from "./guests/guests";
 import { CountryPage } from "./country/country-page";
@@ -44,7 +45,8 @@ createRoot(root).render(
         <BrowserRouter>
           <Routes>
             <Route element={<Shell />}>
-              <Route index element={<Suspense fallback={<p role="status" className="p-6 text-muted">Loading the map…</p>}><MapPage /></Suspense>} />
+              <Route index element={<TodayPage />} />
+              <Route path="map" element={<Suspense fallback={<p role="status" className="p-6 text-muted">Loading the map…</p>}><MapPage /></Suspense>} />
               <Route path="monitor" element={<MonitorPage />} />
               <Route path="markets" element={<MonitorPage group="markets" />} />
               <Route path="buzz" element={<BuzzPage />} />

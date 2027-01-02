@@ -401,3 +401,16 @@ Replaces decision 40 for the owner. Recent searches stay in the browser, and so 
 - **Nothing in it deletes or changes saved data.** Those stay on their own pages, with their questions.
 - **Guests are not offered the owner's pages,** there, in the search box or in Help. The server refuses them in any case.
 - **The browser's own dialog** keeps the focus inside, closes on Escape and returns to where you were.
+
+## 56. The Today page is the first page (2027-01-02)
+
+The owner said that something was still missing. Darshan showed a lot, but not what had changed. Today answers that, at `/`. The map moved to `/map`, and old addresses with a map view still open it.
+
+- **A button ends a visit, not time.** "I'm caught up" saves what was seen and marks the alerts and watchlist changes that were on the page as read. Opening or reloading the page changes nothing, so nothing is missed. What arrived after the page was loaded stays new.
+- **It is kept on the server** (`today_looks`, one row), so phone and computer agree. It holds prices and version numbers of Wikipedia's maps, no searches. A guest's stays in their browser.
+- **A part that failed keeps what was seen before,** with its own time. Its changes show up next time.
+- **Wars: Darshan remembers which version of each map was seen,** and asks Wikipedia for that version again when the map was edited. So it can name the towns that changed hands without keeping 2 MB of maps. Towns that are new on a map, or gone, are not counted. The page says that a change can be a correction, and links to the edits.
+- **What is followed** comes from the watchlist: prices, comparisons and up to five countries, and price alerts. Followed prices show from 0.1%, others from 5%.
+- **Headlines about a country come from the archive,** which fills only while Darshan is open. The page says so. Guests have no archive, so they get the newest quarter-hour.
+- **Nothing new is listed in one box,** apart from what failed or is incomplete, which is at the top.
+- **The AI gets countries, wars, prices, events and headlines.** Alerts, watched domains and CVEs, cases and searches are left out, as decision 52 asks.

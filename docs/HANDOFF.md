@@ -1,6 +1,6 @@
 # Handoff
 
-State on 2027-01-02, after phase 10, the last in `docs/PHASES.md`. Phase 6 (SEC EDGAR, OFAC) was skipped by the owner. The site is at https://darshan.darshandarshan.workers.dev; which version it runs is not known here. `npm run deploy` applies new migrations and timers.
+State on 2027-01-02, after phase 10, the last in `docs/PHASES.md`, and the Today page. Phase 6 (SEC EDGAR, OFAC) was skipped by the owner. The site is at https://darshan.darshandarshan.workers.dev; which version it runs is not known here. `npm run deploy` applies new migrations and timers.
 
 ## Start here
 
@@ -14,9 +14,10 @@ Before `npm run dev`, copy `.dev.vars.example` to `.dev.vars` and set `DEV_USER_
 ## What exists
 
 - **Worker:** GitHub sign-in with state and PKCE; a session check on every page, file and API route; refuses everything when a setting is missing; admits only `GITHUB_OWNER_ID`. Security headers, same-origin rule for writes, `/api/session`, `/api/system`, `/api/sign-out`.
-- **Database:** `0001_cases`, `0002_lookups`, `0003_watchlist`, `0004_case_integrity`, `0005_github_sign_in`, `0006_source_limits`, `0007_alerts_and_headlines`, `0008_guest_passes`, `0009_case_values`, `0010_watchlist_checks`.
+- **Database:** `0001_cases`, `0002_lookups`, `0003_watchlist`, `0004_case_integrity`, `0005_github_sign_in`, `0006_source_limits`, `0007_alerts_and_headlines`, `0008_guest_passes`, `0009_case_values`, `0010_watchlist_checks`, `0011_today_looks`.
 - **Lookups:** indicator detection, `/api/sources`, `/api/lookup/:source`, the adapter framework, and the DNS, RDAP, EPSS, NVD, GLEIF, crt.sh, Cert Spotter, RIPEstat, Shodan InternetDB, Wayback Machine, URLhaus, ThreatFox, urlscan.io and GreyNoise adapters. Results have links to other indicators (`lib/pivots.ts`), a trail, copy buttons and a detail drawer. A daily clean-up at 08:17 UTC.
 - **Terminal:** command line, clocks and price strip on every page; `/monitor`, `/markets`, `/panel/:code`, `/chart/:symbol`, `/compare` and `/help`. 20 panels, 50 instruments. Commands with a subject, such as `JAPAN DES`.
+- **Today:** `/`, `src/client/today/`, `routes/today.ts`. The map is at `/map`. See decision 56.
 - **Command menu:** `Ctrl+K`, `components/command-menu.tsx`. Suggestions come from `find/suggest.ts`. See decision 55.
 - **Weather:** `/weather`, city table, and radar, temperature and clouds on the map.
 - **Countries:** `/country/:code`.
@@ -35,7 +36,7 @@ Before `npm run dev`, copy `.dev.vars.example` to `.dev.vars` and set `DEV_USER_
 - **Explanations:** `src/client/ai/`. AI summaries that write themselves, a line for each trend, **Explain** on every table, and fixed texts for lookups. See decision 52.
 - **Map:** 19 layers, news headlines and AI briefings. `/api/map/:feed` and `/api/briefing`. MapLibre loads only on the map page (about 280 KB compressed).
 - **Client:** shell, results page with one panel per source, sign-out, themes, System status page, not-found page, and error handling that covers an ended session.
-- **Tooling:** 685 Vitest tests, 155 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
+- **Tooling:** 698 Vitest tests, 161 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
 
 ## Checked on the live site
 
@@ -68,6 +69,8 @@ Phase 9: the graph of a real domain, and first checks of a domain and two CVEs, 
 
 ## What has not been tested
 
+- **Today: towns that changed hands.** Wikipedia refused the build container, so the comparison was run on saved maps. In your browser, a war should appear a few days after you first press "I’m caught up".
+- **Today: the AI summary with a real model.** The Mistral key of the build environment was refused (401) on 2027-01-02.
 - **A screen reader.** Only automatic accessibility checks and the keyboard were used.
 - **Deploying by someone else** than the owner, from nothing.
 - **The daily checks on Cloudflare.** The timer, its CPU time, and whether Cert Spotter answers Cloudflare's shared addresses. A day after adding a domain, its line on the Watchlist should say when it was checked.

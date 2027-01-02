@@ -25,7 +25,7 @@ describe("commands with a subject", () => {
     expect(findView("wetr united kingdom", places)?.to).toBe("/weather#country=GB");
     expect(findView("Rotterdam WETR", places)?.to).toBe("/weather#q=Rotterdam");
     expect(findView("spy qqq btc comp", places)?.to).toBe("/compare#SPY,QQQ,BTC");
-    expect(findView("SUDAN MAP", places)?.to).toBe("/#lat=15.000&lon=32.000&zoom=4.50");
+    expect(findView("SUDAN MAP", places)?.to).toBe("/map#lat=15.000&lon=32.000&zoom=4.50");
     expect(findView("JAPAN CN", places)?.to).toBe("/find#Japan");
     expect(findView("DES Siemens", places)?.to).toBe("/find#%40Siemens");
   });

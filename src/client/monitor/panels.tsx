@@ -96,6 +96,9 @@ async function loadAlerts(signal: AbortSignal): Promise<LayerData> {
   );
 }
 
+/** Shared with the Today page. */
+export const seriousQuery = live("alerts", 3, loadAlerts);
+
 async function loadCalendar(signal: AbortSignal): Promise<{ rows: Row[]; problems: string[] }> {
   const parts = [{ feed: "calendar-fed", name: "US Federal Reserve", read: parseFed }, { feed: "calendar-us", name: "US Bureau of Economic Analysis", read: parseUsReleases }, { feed: "calendar-eu", name: "Eurostat", read: parseEuReleases }] as const;
   const results = await Promise.allSettled(parts.map(async ({ feed, read }) => {
@@ -185,7 +188,7 @@ export const PANELS: readonly Panel[] = [
     code: "ALRT", title: "Serious events", group: "world", columns: [{ name: "UTC" }, { name: "Event", wide: true }, { name: "Source" }],
     about: "Orange and red disaster alerts, earthquakes from magnitude 4.5, new volcanic activity and extreme US weather, newest first.",
     credit: { text: "GDACS, USGS, Smithsonian, NWS", url: "https://www.gdacs.org/" },
-    useData: source(live("alerts", 3, loadAlerts), ({ items, problems }) => ({ problems, empty: "None of the sources has a serious event now.", rows: [...items].sort(newest).map((item) => data.itemRow(item, [clock(item.time), item.title, item.sourceName], item.id.split(" ")[0])) })),
+    useData: source(seriousQuery, ({ items, problems }) => ({ problems, empty: "None of the sources has a serious event now.", rows: [...items].sort(newest).map((item) => data.itemRow(item, [clock(item.time), item.title, item.sourceName], item.id.split(" ")[0])) })),
   },
   {
     code: "KEV", title: "Exploited vulnerabilities", group: "world", columns: [{ name: "Added" }, { name: "CVE" }, { name: "Product", wide: true }],

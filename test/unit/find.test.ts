@@ -26,8 +26,8 @@ describe("suggestions", () => {
 
   it("joins a topic and a place on the map", () => {
     const [first] = suggest("earthquakes in Japan", places);
-    expect(first).toEqual({ kind: "Map", title: "Earthquakes: Japan", to: "/#lat=35.000&lon=136.000&zoom=4.50&layers=quakes" });
-    expect(suggest("volcanoes", places)).toContainEqual({ kind: "Map", title: "Only Volcanoes", to: "/#layers=volcanoes" });
+    expect(first).toEqual({ kind: "Map", title: "Earthquakes: Japan", to: "/map#lat=35.000&lon=136.000&zoom=4.50&layers=quakes" });
+    expect(suggest("volcanoes", places)).toContainEqual({ kind: "Map", title: "Only Volcanoes", to: "/map#layers=volcanoes" });
   });
 
   it("offers a lookup for an indicator, and the live search last", () => {

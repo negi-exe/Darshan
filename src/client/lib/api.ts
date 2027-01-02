@@ -72,6 +72,9 @@ async function wikipedia(query: Record<string, string>, signal?: AbortSignal): P
 /** The text of the war map pages listed in map/wars.ts. */
 export const wikipediaPages = (titles: readonly string[], signal?: AbortSignal) =>
   wikipedia({ prop: "revisions", rvprop: "ids|timestamp|content", rvslots: "main", titles: titles.join("|") }, signal);
+/** Older versions of those pages, by their ids. */
+export const wikipediaVersions = (ids: readonly number[], signal?: AbortSignal) =>
+  wikipedia({ prop: "revisions", rvprop: "ids|timestamp|content", rvslots: "main", revids: ids.join("|") }, signal);
 /** The categories of up to 50 articles. Long answers continue from the marker in the last one. */
 export const wikipediaCategories = (titles: readonly string[], from: Record<string, string>, signal?: AbortSignal) =>
   wikipedia({ prop: "categories", clshow: "!hidden", cllimit: "500", redirects: "1", titles: titles.join("|"), ...from }, signal);

@@ -61,6 +61,10 @@ Checked and tested live 2026-12-31. [Documentation](https://sslmate.com/help/ref
 
 The daily watchlist check asks it too, checked 2027-01-01: its documentation says to pass the id of the last certificate as `after` and to repeat until the answer is empty. It also says that from 2027 `cert_sha256` can be null, so Darshan no longer needs it. A free account allows 10 whole-domain requests an hour, no more than without one.
 
+### Older versions of Wikipedia's war maps
+
+For the Today page, checked 2027-01-02. The [revisions documentation](https://www.mediawiki.org/wiki/API:Revisions) allows asking for up to 50 versions by `revids`. Darshan asks for about 15 at most, and only when a map was edited. Same terms and limits as the maps themselves. Wikipedia refused the build container, so this is tested with saved answers only.
+
 ### CISA KEV in the watchlist
 
 Checked and tested live 2027-01-01. The same file as the Exploited vulnerabilities panel, read once a day when a CVE is watched. It has a `count`, which Darshan compares with what arrived.

@@ -157,6 +157,7 @@ describe("indexes", () => {
     ["watchlist checks of an owner", "SELECT c.item_id FROM watchlist_items i JOIN watchlist_checks c ON c.item_id = i.id WHERE i.owner_id = 1"],
     ["watchlist clean-up", "DELETE FROM watchlist_changes WHERE detected_at < 'a'"],
     ["watchlist links", "SELECT link FROM watchlist_links WHERE owner_id = 1"],
+    ["last look", "SELECT state_json FROM today_looks WHERE owner_id = 1"],
     ["alerts of an owner", "SELECT id FROM alert_rules WHERE owner_id = 1 AND kind = 'headline'"],
     ["alerts to check", "SELECT id FROM alert_rules WHERE kind IN ('price', 'weather', 'quake')"],
     ["hits of an alert", "SELECT id FROM alert_hits WHERE rule_id = 'a'"],

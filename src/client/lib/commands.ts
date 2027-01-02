@@ -4,13 +4,14 @@ import { findLink, type Place } from "../find/places";
 
 /** Short codes for the command line. Each opens one page. */
 export const COMMANDS = [
-  { code: "MAP", path: "/", label: "World map" },
+  { code: "TDAY", path: "/", label: "Today: what changed since you caught up" },
+  { code: "MAP", path: "/map", label: "World map" },
   { code: "MON", path: "/monitor", label: "Monitor: every panel at once" },
   { code: "MKT", path: "/markets", label: "Markets: prices, rates and yields" },
   { code: "WETR", path: "/weather", label: "World weather and forecasts" },
-  { code: "RAIN", path: "/#overlay=radar", label: "Rain radar on the map" },
-  { code: "TEMP", path: "/#overlay=temperature", label: "Temperature on the map" },
-  { code: "SAT", path: "/#overlay=clouds", label: "Clouds on the map" },
+  { code: "RAIN", path: "/map#overlay=radar", label: "Rain radar on the map" },
+  { code: "TEMP", path: "/map#overlay=temperature", label: "Temperature on the map" },
+  { code: "SAT", path: "/map#overlay=clouds", label: "Clouds on the map" },
   { code: "W", path: "/watchlist", label: "Your watchlist" },
   { code: "AL", path: "/alerts", label: "Your alerts" },
   { code: "ARCH", path: "/archive", label: "Headline archive" },
@@ -66,7 +67,7 @@ export function findCommand(text: string): string | undefined {
 }
 
 export const countryLink = (code: string) => `/country/${code}`;
-export const mapLink = ({ lat, lon, zoom }: Pick<Place, "lat" | "lon" | "zoom">) => `/#lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&zoom=${zoom.toFixed(2)}`;
+export const mapLink = ({ lat, lon, zoom }: Pick<Place, "lat" | "lon" | "zoom">) => `/map#lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&zoom=${zoom.toFixed(2)}`;
 /** After the #, for the same reason as resultsLink. */
 export const graphLink = ({ value }: Indicator) => `/graph#${encodeURIComponent(value)}`;
 export const compareLink = (symbols: readonly string[]) => `/compare#${symbols.join(",")}`;

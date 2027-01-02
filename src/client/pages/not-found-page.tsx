@@ -8,7 +8,7 @@ export function NotFoundPage() {
       <p className="mt-2 max-w-prose">
         Nothing is at this address. Go to{" "}
         <Link to="/" className="text-accent underline">
-          the map
+          Today
         </Link>
         .
       </p>

@@ -251,7 +251,7 @@ export function parseKp(file: FeedFile): Point[] {
 export function itemRow(item: MapItem, cells: Row["cells"], layer?: string): Row {
   return {
     id: item.id, title: item.title, cells, facts: item.facts, link: webLink(item.link),
-    ...(item.at && layer ? { to: { path: `/#lat=${item.at.lat.toFixed(3)}&lon=${item.at.lon.toFixed(3)}&zoom=5.00&layers=${layer}`, label: "Show on the map" } } : {}),
+    ...(item.at && layer ? { to: { path: `/map#lat=${item.at.lat.toFixed(3)}&lon=${item.at.lon.toFixed(3)}&zoom=5.00&layers=${layer}`, label: "Show on the map" } } : {}),
     sourceUrl: item.sourceUrl, retrievedAt: item.retrievedAt, raw: item.raw,
   };
 }

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** The newest file in migrations/. A test fails if this falls behind. */
-export const LATEST_MIGRATION = "0010_watchlist_checks.sql";
+export const LATEST_MIGRATION = "0011_today_looks.sql";
 
 export const apiErrorSchema = z.object({
   error: z.object({

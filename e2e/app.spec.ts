@@ -96,7 +96,7 @@ test("the owner signs in with GitHub, then signs out", async ({ page }) => {
   await page.getByRole("link", { name: "Sign in with GitHub" }).click();
   await page.getByRole("button", { name: "Open Darshan" }).click();
   await page.getByRole("button", { name: "Skip the opening" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "World map" })).toBeAttached();
+  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
   const session = (await page.context().cookies()).find(({ name }) => name === COOKIE);
   expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax", path: "/" });
   expect(await page.evaluate(() => document.cookie)).toBe("");
@@ -582,7 +582,7 @@ test.describe("map", () => {
     await stubPrices(page);
     await tiles(page);
     await useSession(page, OWNER_SESSION);
-    await page.goto(`/${hash}`);
+    await page.goto(`/map${hash}`);
     await expect(page.getByRole("heading", { level: 1, name: "World map" })).toBeAttached();
     return blocked;
   };
@@ -666,7 +666,7 @@ test.describe("map", () => {
     const blocked = await open(page, { hash: "#lat=0&lon=0&zoom=3&layers=cameras" });
     await expect(layers(page).getByText(/Singapore is missing/)).toBeVisible();
     const [lon, lat] = CAMERA;
-    await page.goto(`/#lat=${lat}&lon=${lon}&zoom=8&layers=cameras`);
+    await page.goto(`/map#lat=${lat}&lon=${lon}&zoom=8&layers=cameras`);
     await page.reload();
     const picture = page.getByRole("region", { name: "Details" }).getByRole("img").first();
     await expect(async () => {
@@ -833,6 +833,10 @@ test("lets a guest in with a pass, shows only what is theirs, and ends it", asyn
   await expect(menu.getByRole("link", { name: "Buzz" })).toBeVisible();
   for (const hidden of ["Alerts", "Archive", "Cases", "System status"]) await expect(menu.getByRole("link", { name: hidden })).toHaveCount(0);
   await expect(visitor.getByRole("button", { name: "AI briefing" })).toHaveCount(0);
+  // A guest's first look starts here and stays in this browser.
+  await expect(visitor.getByText("Darshan starts keeping track now")).toBeVisible();
+  await expect.poll(() => visitor.evaluate(() => localStorage.getItem("darshan-look"))).toContain('"prices"');
+  await expect(visitor.getByText("Alerts", { exact: true })).toHaveCount(0);
   // Nor does the command menu offer them.
   await visitor.keyboard.press("Control+k");
   const commands = visitor.getByRole("dialog", { name: "Commands" });
@@ -848,6 +852,106 @@ test("lets a guest in with a pass, shows only what is theirs, and ends it", asyn
   await visitor.reload();
   await expect(visitor.getByRole("link", { name: "Sign in with GitHub" })).toBeVisible();
   await context.close();
+});
+
+test.describe("today", () => {
+  const AT = new Date(Date.now() - 2 * 86_400_000).toISOString();
+  const now = new Date().toISOString();
+  /** The page with something in every part. The look itself is kept here, because all tests share one owner. */
+  const open = async (page: Page, path = "/") => {
+    const posted: { seen: { prices?: { values: Record<string, number> }; wars?: { values: Record<string, number> } }; alertsUpTo: string | null; changesUpTo: string | null }[] = [];
+    let look: object = { at: AT, seen: { prices: { at: AT, values: { BTC: 1_000 } }, wars: { at: AT, values: { "Module:Russo-Ukrainian war overview map": 11, "Module:Russo-Ukrainian war detailed map": 5 } } } };
+    let read = false;
+    await page.route("**/api/today", (route) => {
+      if (route.request().method() === "POST") {
+        const body = route.request().postDataJSON() as (typeof posted)[number];
+        posted.push(body);
+        look = { at: new Date().toISOString(), seen: body.seen };
+        read = true;
+      }
+      return route.fulfill({ json: { look } });
+    });
+    await page.route("**/api/alerts", (route) => route.fulfill({ json: { rules: [], hits: [{ id: "h", title: "BTC rose above 900", link: "/chart/BTC", sourceName: "Kraken", sourceUrl: "https://api.kraken.com/", retrievedAt: now, raw: { price: 1 }, seen: read }], unseen: read ? 0 : 1 } }));
+    await page.route("**/api/watchlist", (route) => route.fulfill({ json: {
+      items: [{ id: "i", indicator: { type: "domain", value: "secret-target.com" }, checks: [{ kind: "certificates", triedAt: now, problem: "Rate limited.", facts: null, reading: false, sourceUrl: null, retrievedAt: null }] }],
+      links: [{ title: "Japan", to: "/country/JP" }],
+      changes: [{ id: "c", indicator: { type: "domain", value: "secret-target.com" }, kind: "dns", before: { MX: [] }, after: { MX: ["10 mail"] }, raw: {}, sourceUrl: "https://cloudflare-dns.com/", beforeAt: AT, detectedAt: now, seen: read }], unseen: read ? 0 : 1,
+    } }));
+    await page.route("**/api/headlines/search", (route) => route.fulfill({ json: { results: [{ title: "Troops leave base in Japan <b>today</b>", url: "https://news.example/japan", outlet: "Example News", date: now, slice: now.replace(/\D/g, "").slice(0, 14), sourceUrl: "https://storage.googleapis.com/x", retrievedAt: now }], more: false, slices: 1 } }));
+    const versions: string[] = [];
+    await page.route(/en\.wikipedia\.org.*revids=/, (route) => {
+      versions.push(new URL(route.request().url()).searchParams.get("revids") ?? "");
+      return route.fulfill({ json: JSON.parse(JSON.stringify(wars).replace('mark = mk.rus, marksize = 6', 'mark = mk.ukr, marksize = 6')) as object, headers: { "access-control-allow-origin": "*" } });
+    });
+    await page.goto(path);
+    return { posted, versions };
+  };
+  const box = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
+
+  test("shows what changed since last time, and starts again when caught up", async ({ page }) => {
+    const sent: { items: { text: string }[] }[] = [];
+    await stubPrices(page);
+    await useSession(page, OWNER_SESSION);
+    await page.route("**/api/briefing", (route) => {
+      if (route.request().method() === "GET") return route.fulfill({ json: { services: ["Test AI"], youtube: false } });
+      sent.push(route.request().postDataJSON() as (typeof sent)[number]);
+      return route.fulfill({ json: { points: [{ text: "Troops were reported leaving a base in Japan.", sources: [1] }], dropped: 0, service: "Test AI", note: null, model: "m", writtenAt: new Date().toISOString(), remainingToday: 50 } });
+    });
+    const { posted, versions } = await open(page);
+    await expect(page.getByText(/^Since you last caught up, 2 days ago/)).toBeVisible();
+    await expect(box(page, "Alerts").getByRole("link", { name: "BTC rose above 900" })).toBeVisible();
+    await expect(box(page, "Watched domains and CVEs")).toContainText("secret-target.com: DNS records changed");
+    await expect(box(page, "Countries you follow")).toContainText("Troops leave base in Japan <b>today</b>");
+    await expect(box(page, "Price moves").getByRole("listitem").filter({ hasText: "Bitcoin" })).toContainText("1,000.00 to");
+    await expect(box(page, "Wars")).toContainText("Easttown: held by Russia. Before, held by Ukraine");
+    await expect(box(page, "Wars").getByRole("link", { name: /^See the edits/ })).toHaveAttribute("href", "https://en.wikipedia.org/w/index.php?diff=12&oldid=5");
+    expect(versions).toEqual(["11|5"]);
+    await expect(page.getByRole("list", { name: "What is missing" })).toContainText("1 of the daily checks did not fully work");
+    await expect(box(page, "In short")).toContainText("Troops were reported leaving a base in Japan.");
+    // What the owner looks up stays out of it.
+    expect(JSON.stringify(sent)).toContain("Easttown");
+    expect(JSON.stringify(sent)).not.toMatch(/secret-target|rose above/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    for (const theme of ["light", "dark"] as const) {
+      await page.getByLabel("Theme").selectOption(theme);
+      expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual([]);
+    }
+
+    await page.getByRole("button", { name: "I’m caught up" }).first().click();
+    await expect(page.getByText(/^Since you last caught up, just now/)).toBeVisible();
+    const quiet = box(page, "Nothing new");
+    await expect(quiet).toContainText("No town changed hands");
+    await expect(quiet).toContainText("You have not set any.");
+    await expect(quiet).toContainText("No changes found.");
+    await expect(box(page, "Alerts")).toHaveCount(0);
+    expect(posted).toHaveLength(1);
+    expect(posted[0]).toMatchObject({ alertsUpTo: now, changesUpTo: now, seen: { wars: { values: { "Module:Russo-Ukrainian war detailed map": 12 } } } });
+    expect(posted[0]?.seen.prices?.values["BTC"]).toBeGreaterThan(1_000);
+  });
+
+  test("says what failed, and keeps what was seen of it", async ({ page }) => {
+    await stubPrices(page);
+    await useSession(page, OWNER_SESSION);
+    await page.route("**/api/map/*quotes", (route) => route.fulfill({ status: 502, json: { error: { code: "x", message: "Kraken did not answer.", requestId: "r" } } }));
+    const { posted } = await open(page);
+    const missing = page.getByRole("list", { name: "What is missing" });
+    await expect(missing.getByRole("listitem").filter({ hasText: "Price moves" })).toContainText("Unavailable Price moves. Kraken did not answer.");
+    await expect(missing.getByRole("button", { name: "Try again with Price moves" })).toBeVisible();
+    await expect(box(page, "Wars")).toBeVisible();
+    await page.getByRole("button", { name: "I’m caught up" }).first().click();
+    await expect(box(page, "Nothing new")).toBeVisible();
+    await expect(box(page, "Nothing new")).not.toContainText("Price moves");
+    expect(posted[0]?.seen.prices).toEqual({ at: AT, values: { BTC: 1_000 } });
+  });
+
+  test("opens the map from an address of before", async ({ page }) => {
+    await stubPrices(page);
+    await useSession(page, OWNER_SESSION);
+    await page.route("**/api/map/reports?*", (route) => route.fulfill({ status: 204 }));
+    await page.goto("/#lat=10.000&lon=20.000&zoom=3.00&layers=quakes");
+    await expect(page.getByRole("heading", { level: 1, name: "World map" })).toBeAttached();
+    await expect(page).toHaveURL(/\/map#lat=10\.000&lon=20\.000&zoom=3\.00/);
+  });
 });
 
 test("shows what is popular, and follows only what is not a person", async ({ page }) => {
@@ -946,7 +1050,7 @@ test.describe("wars", () => {
     await page.route("**/api/map/reports?*", (route) => route.fulfill({ status: 204 }));
     await page.route("https://tiles.openfreemap.org/**", (route) => route.fulfill({ json: { version: 8, sources: {}, layers: [] }, headers: { "access-control-allow-origin": "*" } }));
     await useSession(page, OWNER_SESSION);
-    await page.goto(`/${hash}`);
+    await page.goto(`/map${hash}`);
   };
 
   test("lists each war, says which are missing, and moves the map to one", async ({ page }) => {
@@ -1268,7 +1372,7 @@ test.describe("terminal", () => {
       await stubPrices(page);
       await useSession(page, OWNER_SESSION);
       await useTheme(page, theme);
-      for (const path of ["/monitor", "/chart/SPY", "/help", "/compare", "/country/JP", "/weather", "/watchlist", "/find#Siemens", "/alerts", "/archive", "/buzz", "/system", "/cases", "/sources", "/graph"]) {
+      for (const path of ["/monitor", "/chart/SPY", "/help", "/compare", "/country/JP", "/weather", "/watchlist", "/find#Siemens", "/alerts", "/archive", "/buzz", "/system", "/cases", "/sources", "/graph", "/"]) {
         await page.goto(path);
         await expect(page.getByRole("region", { name: "Prices", exact: true }).getByText("BTC")).toBeVisible();
         if (path === "/monitor") await panel(page, "Exploited vulnerabilities").getByRole("table").getByRole("button").first().click();

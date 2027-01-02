@@ -103,12 +103,12 @@ export function suggest(text: string, countries: readonly Place[]): Suggestion[]
   const rest = about.filter((word) => !topics.some(([, names]) => names.includes(singular(word))));
   const places = [...Object.entries(REGIONS).map(([name, view]) => ({ name, ...view })), ...countries];
   for (const { name, lat, lon, zoom } of places) {
-    add(score(rest, name), { kind: "Map", title: topicName ? `${topicName}: ${name}` : name, to: `/#lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&zoom=${zoom.toFixed(2)}${layerPart}` });
+    add(score(rest, name), { kind: "Map", title: topicName ? `${topicName}: ${name}` : name, to: `/map#lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&zoom=${zoom.toFixed(2)}${layerPart}` });
   }
   if (layers.length === 0) {
     for (const { code, name } of countries) if (code) add(score(rest, name) + (code === text.trim() ? 3 : 0.1), { kind: "Country", title: `${name}: economy, weather and events`, to: countryLink(code) }, score(rest, name) === 0 && code !== text.trim());
   }
-  if (layers.length > 0 && rest.length === 0) add(3, { kind: "Map", title: `Only ${topicName}`, to: `/#${layerPart.slice(1)}` });
+  if (layers.length > 0 && rest.length === 0) add(3, { kind: "Map", title: `Only ${topicName}`, to: `/map#${layerPart.slice(1)}` });
 
   const best = ranked.sort((a, b) => b.rank - a.rank).slice(0, LIMIT - 1).map(({ suggestion }) => suggestion);
   return typed.length > 0 ? [...best, { kind: "Search", title: `Live data for “${text.trim().slice(0, 80)}”`, to: findLink(text) }] : best;
