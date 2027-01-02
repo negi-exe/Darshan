@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
-import { applyTheme, readThemeChoice, saveThemeChoice, type ThemeChoice } from "../lib/theme";
+import { useEffect } from "react";
+import { applyTheme, theme, type ThemeChoice } from "../lib/theme";
 
 export function ThemeSelect() {
-  const [choice, setChoice] = useState<ThemeChoice>(readThemeChoice);
+  const choice = theme.use();
   useEffect(() => applyTheme(choice), [choice]);
   return (
     <label className="flex items-center gap-2 text-sm text-muted">
@@ -10,9 +10,7 @@ export function ThemeSelect() {
       <select
         value={choice}
         onChange={(event) => {
-          const next = event.target.value as ThemeChoice;
-          saveThemeChoice(next);
-          setChoice(next);
+          theme.choose(event.target.value as ThemeChoice);
         }}
         className="min-h-8 border border-line bg-panel px-0.5 sm:px-1.5 text-ink"
       >

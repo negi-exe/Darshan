@@ -1,10 +1,12 @@
 import { Link } from "react-router";
 import { INSTRUMENTS } from "../../shared/markets";
 import { SCOPES } from "../find/places";
-import { COMMANDS, VIEWS } from "../lib/commands";
+import { useOwner } from "../guests/guests";
+import { COMMANDS, isOwnerPage, VIEWS } from "../lib/commands";
 
 const code = "font-mono text-[0.875em]";
 export function HelpPage() {
+  const owner = useOwner();
   return (
     <>
       <title>Help | Darshan</title>
@@ -13,11 +15,14 @@ export function HelpPage() {
         Press <kbd className="border border-line px-1.5 font-mono text-xs">/</kbd> anywhere, type a code or symbol, and press Enter. Anything else, such as{" "}
         <span className={code}>example.com</span> or <span className={code}>8.8.8.8</span>, is looked up. Places, topics and questions, such as “earthquakes in Japan”, search the live data. Suggestions appear as you type: choose one with the arrow keys.
       </p>
+      <p className="mt-2 max-w-prose">
+        <kbd className="border border-line px-1.5 font-mono text-xs">Ctrl K</kbd>, or <kbd className="border border-line px-1.5 font-mono text-xs">⌘ K</kbd> on a Mac, opens the command menu: every page by name, and actions such as changing the theme. <kbd className="border border-line px-1.5 font-mono text-xs">Esc</kbd> closes it.
+      </p>
       <div className="mt-6 grid gap-8 lg:grid-cols-2">
         <section aria-labelledby="codes">
           <h2 id="codes" className="font-semibold">Pages</h2>
           <ul className="mt-2 border-b border-line bg-panel">
-            {COMMANDS.map((command) => (
+            {COMMANDS.filter(({ path }) => owner || !isOwnerPage(path)).map((command) => (
               <li key={command.code} className="border-t border-line">
                 <Link to={command.path} className="flex gap-4 px-3 py-1.5 hover:bg-accent-soft"><span className="w-12 font-mono text-accent">{command.code}</span>{command.label}</Link>
               </li>

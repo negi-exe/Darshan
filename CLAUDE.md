@@ -6,6 +6,7 @@ Read before planning work:
 - `docs/HANDOFF.md`: what exists, what is untested
 - `docs/SPEC.md`: the full specification
 - `docs/PHASES.md`: what to build next. Do one phase at a time and stop at its end
+- `docs/AUDIT.md`: the last check against the specification
 - `DECISIONS.md`: why things are the way they are
 
 ## Rules that never bend
@@ -50,6 +51,7 @@ Read before planning work:
 - `src/client/cases/`: `saver.tsx` saves from the results page, `report.ts` writes the exports. `src/worker/routes/cases.ts` names the case and its owner in every statement; keep it so. `mayKeep` in `src/shared/cases.ts` lists registries that forbid saving.
 - `src/client/ai/explain.ts` decides what the AI is given and keeps its answers; `overview.tsx` shows them. A panel with `noAi` is never sent, and neither are lookups: `lib/glossary.ts` explains those.
 - `src/client/buzz/` is the trends page. `hype.ts` compares the lists and decides which topics may be followed: never people. See decision 46.
+- `src/client/components/command-menu.tsx` is the Ctrl+K menu. `isOwnerPage` in `lib/commands.ts` lists the pages guests are not offered.
 - `src/client/find/suggest.ts` turns typed text into suggestions and decides what Enter does. `find/match.ts` searches the live data.
 - `src/client/map/wars.ts` lists the wars and reads Wikipedia's maps; `map/fronts.ts` estimates the front lines. `src/client/intro/` is the opening eye and `components/eye-logo.tsx` the one that follows the cursor.
 - `src/client/map/layers.ts` defines the map layers. `public/map/sites.json` comes from `npm run map:sites`; do not edit it by hand.

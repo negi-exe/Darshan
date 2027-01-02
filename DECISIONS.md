@@ -392,3 +392,12 @@ Replaces decision 40 for the owner. Recent searches stay in the browser, and so 
 - **CISA's list is searched as text.** It is 2 MB, and reading it all as JSON would use much of the time a run has. One reading serves every CVE.
 - **Changes are kept for 90 days,** as alerts are. Email addresses in DNS records are removed before storing.
 - **Migration `0010` rebuilds the unused tables of `0003`** and stops if they hold anything.
+
+## 55. The command menu (2027-01-02)
+
+- **`Ctrl+K` or `Cmd+K` opens it, and so does the Commands button,** because phones have no such keys. It works while typing elsewhere, and not behind the closed eye.
+- **It adds what the search box cannot do:** a list of every page before typing, and actions: the theme, signing out, and copying the open search or showing it as a graph. What is typed gets the same suggestions as in the box, from the same code.
+- **The first match is already chosen,** so that Enter does something. In the search box Enter still means the text itself.
+- **Nothing in it deletes or changes saved data.** Those stay on their own pages, with their questions.
+- **Guests are not offered the owner's pages,** there, in the search box or in Help. The server refuses them in any case.
+- **The browser's own dialog** keeps the focus inside, closes on Escape and returns to where you were.

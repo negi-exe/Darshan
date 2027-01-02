@@ -4,8 +4,10 @@ import { sessionQuery } from "../lib/queries";
 import { alertsQuery } from "../alerts/data";
 import { watchlistQuery } from "../watchlist/data";
 import { useOwner } from "../guests/guests";
+import { isOwnerPage } from "../lib/commands";
 import { Background } from "./background";
 import { Clocks } from "./clocks";
+import { CommandMenu } from "./command-menu";
 import { EyeLogo } from "./eye-logo";
 import { PriceStrip } from "./price-strip";
 import { SearchBox } from "./search-box";
@@ -13,19 +15,19 @@ import { SignOutButton } from "./sign-out-button";
 import { ThemeSelect } from "./theme-select";
 
 // Add a section here when it works, not before.
-const SECTIONS: { to: string; label: string; owner?: true }[] = [
+const SECTIONS: { to: string; label: string }[] = [
   { to: "/", label: "Map" },
   { to: "/monitor", label: "Monitor" },
   { to: "/markets", label: "Markets" },
   { to: "/weather", label: "Weather" },
   { to: "/buzz", label: "Buzz" },
   { to: "/watchlist", label: "Watchlist" },
-  { to: "/alerts", label: "Alerts", owner: true },
-  { to: "/archive", label: "Archive", owner: true },
+  { to: "/alerts", label: "Alerts" },
+  { to: "/archive", label: "Archive" },
   { to: "/search", label: "Search" },
   { to: "/graph", label: "Graph" },
-  { to: "/cases", label: "Cases", owner: true },
-  { to: "/system", label: "System status", owner: true },
+  { to: "/cases", label: "Cases" },
+  { to: "/system", label: "System status" },
   { to: "/help", label: "Help" },
 ];
 /** Pages that use the whole width and set their own spacing. */
@@ -65,13 +67,14 @@ export function Shell() {
         </div>
         <nav aria-label="Main" className="px-1">
           <ul className="flex flex-wrap">
-            {SECTIONS.filter((section) => !guest || !section.owner).map(({ to, label }) => (
+            {SECTIONS.filter((section) => !guest || !isOwnerPage(section.to)).map(({ to, label }) => (
               <li key={to}>
                 <NavLink to={to} end={to === "/"} className="block border-b-2 border-transparent px-2.5 py-1 text-sm hover:bg-accent-soft aria-[current=page]:border-accent aria-[current=page]:font-medium aria-[current=page]:text-accent">
                   {label}{news[to] ? <span className="ml-1.5 bg-accent px-1 text-xs font-medium text-panel">{news[to]}<span className="sr-only"> new</span></span> : null}
                 </NavLink>
               </li>
             ))}
+            <li className="ml-auto"><CommandMenu /></li>
           </ul>
         </nav>
       </header>

@@ -431,6 +431,34 @@ test.describe("search", () => {
     await expect(panel(page, "slow").getByRole("status")).toHaveText("1 finding");
   });
 
+  test("keeps working whichever source is turned off or down", async ({ page }) => {
+    test.setTimeout(60_000);
+    await useSession(page, OWNER_SESSION);
+    const crashes: string[] = [];
+    page.on("pageerror", (error) => crashes.push(error.message));
+    const listed = (await (await page.request.get("/api/sources", cookie(OWNER_SESSION))).json()) as { sources: { id: string; name: string; accepts: string[] }[] };
+    expect(listed.sources.length).toBe(14);
+    const example: Record<string, string> = { domain: "example.com", ip: "9.9.9.9", cve: "CVE-2021-44228", org: "Siemens" };
+    let down = "";
+    let off = false;
+    await page.route("**/api/sources", (route) => route.fulfill({ json: { sources: listed.sources.filter(({ id }) => !off || id !== down).map((each) => ({ ...each, configured: true, manualOnly: false, fallbackFor: undefined })) } }));
+    await page.route("**/api/lookup/*", (route) => (route.request().url().endsWith(`/${down}`) ? route.fulfill({ json: { status: "unavailable", message: "No answer." } }) : route.fulfill({ json: answer })));
+    for (const victim of listed.sources) {
+      const type = Object.keys(example).find((each) => victim.accepts.includes(each)) ?? "";
+      const others = listed.sources.filter(({ id, accepts }) => id !== victim.id && accepts.includes(type));
+      down = victim.id;
+      for (off of [false, true]) {
+        await page.goto(`/results#${example[type] ?? ""}`);
+        await page.reload();
+        for (const { name } of others) await expect(page.getByRole("region", { name, exact: true }).getByRole("status").first(), `${name} without ${victim.name}`).toHaveText("1 finding");
+        const own = page.getByRole("region", { name: victim.name, exact: true });
+        if (off) await expect(own).toHaveCount(0);
+        else await expect(own.getByRole("status").first()).toHaveText("Unavailable");
+      }
+    }
+    expect(crashes).toEqual([]);
+  });
+
   test("treats a source's text as text", async ({ signedIn: page }) => {
     const hostile = "<img src=x onerror=alert(1)>" + "A".repeat(600);
     await serve(page, { hostile: { ...answer, findings: [finding("TXT", hostile)] } });
@@ -805,6 +833,12 @@ test("lets a guest in with a pass, shows only what is theirs, and ends it", asyn
   await expect(menu.getByRole("link", { name: "Buzz" })).toBeVisible();
   for (const hidden of ["Alerts", "Archive", "Cases", "System status"]) await expect(menu.getByRole("link", { name: hidden })).toHaveCount(0);
   await expect(visitor.getByRole("button", { name: "AI briefing" })).toHaveCount(0);
+  // Nor does the command menu offer them.
+  await visitor.keyboard.press("Control+k");
+  const commands = visitor.getByRole("dialog", { name: "Commands" });
+  await expect(commands.getByRole("option", { name: "Action Sign out" })).toBeAttached();
+  await expect(commands.getByRole("option", { name: /alerts|archive|cases|status|Source health/i })).toHaveCount(0);
+  await visitor.keyboard.press("Escape");
   await menu.getByRole("link", { name: "Monitor" }).click();
   await expect(visitor.getByRole("region", { name: "Crypto" })).toContainText("Bitcoin");
   expect(problems).toEqual([]);
@@ -1052,6 +1086,82 @@ test.describe("smart search", () => {
 
 test.describe("terminal", () => {
   const panel = (page: Page, name: string) => page.getByRole("region", { name });
+
+  test("keeps the other panels whichever feed is down", async ({ page }, info) => {
+    test.skip(info.project.name === "phone", "The same code runs on both.");
+    test.setTimeout(90_000);
+    await useSession(page, OWNER_SESSION);
+    const crashes: string[] = [];
+    page.on("pageerror", (error) => crashes.push(error.message));
+    const feeds = new Set<string>();
+    page.on("request", (request) => { const id = /\/api\/map\/([a-z0-9-]+)/.exec(request.url())?.[1]; if (id) feeds.add(id); });
+    const failing = page.getByRole("main").getByText("Unavailable", { exact: true });
+    const settled = async () => { await expect(page.getByRole("heading", { level: 2 })).toHaveCount(20); await page.waitForLoadState("networkidle"); return failing.count(); };
+    await page.goto("/monitor");
+    const usual = await settled();
+    const all = [...feeds];
+    expect(all.length).toBeGreaterThan(15);
+    for (const id of all) {
+      const matcher = new RegExp(`/api/map/${id}(?:\\?|$)`);
+      await page.route(matcher, (route) => route.fulfill({ status: 502, json: { error: { code: "x", message: "Down.", requestId: "r" } } }));
+      await page.reload();
+      // Prices fill five panels at once. Anything else may take one or two with it.
+      expect(await settled(), id).toBeLessThanOrEqual(usual + (id.endsWith("quotes") ? 5 : 2));
+      await page.unroute(matcher);
+    }
+    expect(crashes).toEqual([]);
+  });
+
+  test("opens every page and action from the command menu", async ({ signedIn: page }) => {
+    await page.goto("/system");
+    await expect(page.getByRole("heading", { name: "System status" })).toBeVisible();
+    const menu = page.getByRole("dialog", { name: "Commands" });
+    const option = (name: string | RegExp) => menu.getByRole("option", { name });
+    await page.keyboard.press("Control+k");
+    await expect(menu.getByRole("combobox")).toBeFocused();
+    await expect(option("Page Your cases and reports (CASE)")).toBeAttached();
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map(({ id }) => id)).toEqual([]);
+
+    await page.keyboard.type("light");
+    await expect(option("Action Use the light theme")).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Enter");
+    await expect(menu).toHaveCount(0);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(page.getByLabel("Theme")).toHaveValue("light");
+
+    // Works while typing elsewhere, and closes the way it opened.
+    await page.getByRole("combobox", { name: "Command or search" }).focus();
+    await page.keyboard.press("Meta+k");
+    await expect(menu).toBeVisible();
+    await page.keyboard.press("Meta+k");
+    await expect(menu).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Commands" }).click();
+    await page.keyboard.type("weather");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowUp");
+    await option("Page World weather and forecasts (WETR)").click();
+    await expect(page).toHaveURL(/\/weather$/);
+    await expect(page.getByRole("main")).toBeFocused();
+
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type("found.e2e-target[.]com");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/results#found\.e2e-target\.com$/);
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type("graph");
+    await expect(option("Here Show this search as a graph")).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/graph#found\.e2e-target\.com$/);
+
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type(">zzzz");
+    await expect(menu).toContainText("No command has that name");
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
 
   test("shows every panel, and says which one failed", async ({ page }) => {
     const blocked: string[] = [];
