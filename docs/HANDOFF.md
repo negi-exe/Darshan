@@ -1,11 +1,11 @@
 # Handoff
 
-State on 2027-01-01, after phase 4 (the terminal), the smart search, the war maps, weather, countries and wider search, and the alerts, headline archive and 16-bit look. Phases 1 and 2 are deployed at https://darshan.darshandarshan.workers.dev, as reported by the owner. Phases 3 and 4 are not known to be deployed. They add the Workers AI binding. Migration `0007` and a second cron trigger came with the alerts, migration `0010` and a third with phase 9; `npm run deploy` applies them.
+State on 2027-01-02, after phase 10, the last in `docs/PHASES.md`. Phase 6 (SEC EDGAR, OFAC) was skipped by the owner. The site is at https://darshan.darshandarshan.workers.dev; which version it runs is not known here. `npm run deploy` applies new migrations and timers.
 
 ## Start here
 
 1. Clone the repository, open a terminal in its folder and run `claude`. It reads `CLAUDE.md` by itself.
-2. Paste the phase 10 prompt from `docs/PHASES.md`, then one phase prompt at a time.
+2. Read `docs/AUDIT.md`: what was checked at the end, and where the app differs from the specification.
 
 Running Claude Code on your own computer suits this project best: it can sign in to Cloudflare through your browser and reach the data sources. In a Claude Code cloud session, network access is limited by default, so live tests of the sources need their hostnames allowed first.
 
@@ -17,6 +17,7 @@ Before `npm run dev`, copy `.dev.vars.example` to `.dev.vars` and set `DEV_USER_
 - **Database:** `0001_cases`, `0002_lookups`, `0003_watchlist`, `0004_case_integrity`, `0005_github_sign_in`, `0006_source_limits`, `0007_alerts_and_headlines`, `0008_guest_passes`, `0009_case_values`, `0010_watchlist_checks`.
 - **Lookups:** indicator detection, `/api/sources`, `/api/lookup/:source`, the adapter framework, and the DNS, RDAP, EPSS, NVD, GLEIF, crt.sh, Cert Spotter, RIPEstat, Shodan InternetDB, Wayback Machine, URLhaus, ThreatFox, urlscan.io and GreyNoise adapters. Results have links to other indicators (`lib/pivots.ts`), a trail, copy buttons and a detail drawer. A daily clean-up at 08:17 UTC.
 - **Terminal:** command line, clocks and price strip on every page; `/monitor`, `/markets`, `/panel/:code`, `/chart/:symbol`, `/compare` and `/help`. 20 panels, 50 instruments. Commands with a subject, such as `JAPAN DES`.
+- **Command menu:** `Ctrl+K`, `components/command-menu.tsx`. Suggestions come from `find/suggest.ts`. See decision 55.
 - **Weather:** `/weather`, city table, and radar, temperature and clouds on the map.
 - **Countries:** `/country/:code`.
 - **Graph:** `/graph`, `src/client/graph/`. `build.ts` makes it from lookup answers, `drawing.tsx` is the only code that uses Cytoscape.
@@ -34,7 +35,7 @@ Before `npm run dev`, copy `.dev.vars.example` to `.dev.vars` and set `DEV_USER_
 - **Explanations:** `src/client/ai/`. AI summaries that write themselves, a line for each trend, **Explain** on every table, and fixed texts for lookups. See decision 52.
 - **Map:** 19 layers, news headlines and AI briefings. `/api/map/:feed` and `/api/briefing`. MapLibre loads only on the map page (about 280 KB compressed).
 - **Client:** shell, results page with one panel per source, sign-out, themes, System status page, not-found page, and error handling that covers an ended session.
-- **Tooling:** 684 Vitest tests, 150 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
+- **Tooling:** 685 Vitest tests, 155 Playwright runs, a bundle check, a CI workflow, Dependabot, gitleaks.
 
 ## Checked on the live site
 
@@ -67,6 +68,8 @@ Phase 9: the graph of a real domain, and first checks of a domain and two CVEs, 
 
 ## What has not been tested
 
+- **A screen reader.** Only automatic accessibility checks and the keyboard were used.
+- **Deploying by someone else** than the owner, from nothing.
 - **The daily checks on Cloudflare.** The timer, its CPU time, and whether Cert Spotter answers Cloudflare's shared addresses. A day after adding a domain, its line on the Watchlist should say when it was checked.
 - **A real change.** Changes were made up in tests. Real sources gave only first answers.
 - **Short YouTube videos.** Needs a key. Only the refusals are real.
@@ -85,7 +88,6 @@ Phase 9: the graph of a real domain, and first checks of a domain and two CVEs, 
 - **Wikipedia's maps in the owner's browser.** If the layer says unavailable, wait a minute and try again.
 - **How right the estimated fronts are.** They were looked at, not compared with a professional map.
 - **CPU time of `heat`,** a 4.5 MB file, on Cloudflare.
-
 - **The quality of Cloudflare's AI answers.** It runs, but on the live site it gave no answer to "what happened in Sudan today" with 60 items about Sudan. The rules were reworded after that and tested only with Mistral. Tests cover the rules around the model, not how good its writing is.
 - **Phases 2 to 4 on Cloudflare.** Check that CPU time stays under 10 ms, above all for `conflicts` and `cameras-london`, the largest feeds, and `exploited` and `weather-us`. Check whether sources refuse Cloudflare's shared addresses; adsb.lol allows 500 requests a day per address, Launch Library 15 an hour, and Kraken about one a second.
 - **The map feeds under `npm run dev`.** In the build container only GDELT answered in development mode; the others failed there, and the cause was not confirmed. The page and background map worked. Try it on a normal computer.
@@ -95,4 +97,4 @@ Phase 9: the graph of a real domain, and first checks of a domain and two CVEs, 
 
 ## What does not exist yet
 
-Company accounts, daily checks of addresses and networks, notifications while the site is closed, saved searches, other keyboard shortcuts, and tables for KEV and OFAC (the KEV panel reads the live file). Real exchange prices and oil (no free source without a key). On the map: worldwide ships (no free feed), sanctions, and a time range for recorded conflict.
+Company accounts, daily checks of addresses and networks, notifications while the site is closed, saved searches, SEC EDGAR, and tables for KEV and OFAC (the KEV panel reads the live file). Real exchange prices and oil (no free source without a key). On the map: worldwide ships (no free feed), sanctions, and a time range for recorded conflict.

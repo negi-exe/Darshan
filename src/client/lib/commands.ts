@@ -52,6 +52,9 @@ export const COMMANDS = [
   { code: "HELP", path: "/help", label: "Codes and symbols" },
 ] as const;
 
+/** Pages that are not part of a guest pass. */
+export const isOwnerPage = (path: string) => /^\/(?:alerts|archive|cases|sources|system)(?:[/#?]|$)/.test(path);
+
 /** The page for a code or market symbol, or undefined when the text is something to look up. */
 export function findCommand(text: string): string | undefined {
   const typed = text.trim().toUpperCase();

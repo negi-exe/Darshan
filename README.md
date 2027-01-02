@@ -2,9 +2,9 @@
 
 A passive OSINT workbench for one analyst. It runs on one Cloudflare Worker with a D1 database. Only the owner can sign in, with GitHub, and people the owner gives a guest pass.
 
-**Built so far (phases 1 to 5 and 7 to 9):** GitHub sign-in, a live world map with AI briefings, a monitor with 20 live panels, price charts and comparison, weather, country pages, a watchlist, and lookups in fourteen sources: known malware (URLhaus and ThreatFox, with a free key), past website scans (urlscan.io), internet scanners (GreyNoise), DNS, RDAP registrations, certificates (crt.sh, with Cert Spotter as its stand-in), routing (RIPEstat), open ports (Shodan InternetDB), saved pages (Wayback Machine), NVD and EPSS for CVEs, and GLEIF for companies. A relationship graph connects what they say. [SOURCES.md](SOURCES.md) has each source's terms and limits.
+**Built so far (phases 1 to 5 and 7 to 10):** GitHub sign-in, a live world map with AI briefings, a monitor with 20 live panels, price charts and comparison, weather, country pages, a watchlist, and lookups in fourteen sources: known malware (URLhaus and ThreatFox, with a free key), past website scans (urlscan.io), internet scanners (GreyNoise), DNS, RDAP registrations, certificates (crt.sh, with Cert Spotter as its stand-in), routing (RIPEstat), open ports (Shodan InternetDB), saved pages (Wayback Machine), NVD and EPSS for CVEs, and GLEIF for companies. A relationship graph connects what they say. [SOURCES.md](SOURCES.md) has each source's terms and limits. [docs/AUDIT.md](docs/AUDIT.md) checks the app against its specification.
 
-Every page has a command line. Press `/`, type a code or symbol and press Enter: `MON` opens the monitor, `MKT` the markets, `NVDA` or `BTC` a price chart, and `HELP` the full list. A subject and a view work in either order: `JAPAN DES` is the country page, `WETR ROTTERDAM` a forecast, `SPY QQQ BTC COMP` a comparison, `SUDAN MAP` the map. Domains and other indicators are looked up. Fund and share prices are for tokens that follow them, not exchange prices.
+Every page has a command line. Press `/`, type a code or symbol and press Enter: `MON` opens the monitor, `MKT` the markets, `NVDA` or `BTC` a price chart, and `HELP` the full list. A subject and a view work in either order: `JAPAN DES` is the country page, `WETR ROTTERDAM` a forecast, `SPY QQQ BTC COMP` a comparison, `SUDAN MAP` the map. `Ctrl+K`, or `Cmd+K` on a Mac, opens a menu of every page and action. Domains and other indicators are looked up. Fund and share prices are for tokens that follow them, not exchange prices.
 
 A pixel eye opens the site each time it loads. Press it, or press twice to skip the animation. The smaller eye at the top right follows your cursor or finger, and has moods: stroke it, poke it, or leave it alone for two minutes. The whole site has a 16-bit look; figures and long text stay in plain type so they can be read.
 
@@ -34,21 +34,38 @@ Domains, IP addresses, AS numbers, URLs, hashes, CVEs and organizations are reco
 
 ## Run it on your computer
 
-You need Node.js 22 or later. No Cloudflare account is needed.
+You need [Git](https://git-scm.com/) and [Node.js](https://nodejs.org/) 22 or later. No Cloudflare account is needed.
 
-On Windows, if PowerShell says "running scripts is disabled on this system", type `cmd` and press Enter, then run the commands there.
+On Windows, type `cmd` and press Enter first if you are in PowerShell.
 
-```sh
-npm ci
-cp .dev.vars.example .dev.vars    # then set DEV_USER_ID to any positive number
-npm run dev                       # http://localhost:5173
-```
+1. Download Darshan and what it needs:
+
+   ```sh
+   git clone https://github.com/negi-exe/Darshan.git
+   cd Darshan
+   npm ci
+   ```
+
+2. Copy the settings file. On Windows use `copy` in place of `cp`:
+
+   ```sh
+   cp .dev.vars.example .dev.vars
+   ```
+
+3. Open `.dev.vars` in a text editor and set `DEV_USER_ID` to any positive number.
+4. Start it, then open `http://localhost:5173`:
+
+   ```sh
+   npm run dev
+   ```
 
 `npm run dev` creates a local database in `.wrangler/` and applies the migrations.
 
 ## Put it online
 
-1. **Create the database.** Copy the `database_id` it prints into `wrangler.jsonc`. The id is not a secret.
+You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up) and a free GitHub account. Neither needs a payment card. Do the first three steps of [Run it on your computer](#run-it-on-your-computer) before this.
+
+1. **Create the database.** If asked whether to add it to your configuration file, say no. Then replace the `database_id` in `wrangler.jsonc`, which is another person’s, with the one it prints. The id is not a secret.
 
    ```sh
    npx wrangler login
@@ -61,7 +78,7 @@ npm run dev                       # http://localhost:5173
    npm run deploy
    ```
 
-   Open the address it prints. You should see "Sign-in is not set up on this deployment". That is correct: until step 4 is done, every request is refused.
+   If you never used Workers before, it first asks you to choose a free `workers.dev` name. Open the address it prints. You should see "Sign-in is not set up on this deployment". That is correct: until step 4 is done, every request is refused.
 
 3. **Register the app with GitHub.** Go to GitHub **Settings > Developer settings > OAuth Apps > New OAuth App**. It is free.
 
@@ -76,10 +93,12 @@ npm run dev                       # http://localhost:5173
 4. **Tell the Worker who to trust.** Each command asks for a value.
 
    ```sh
-   npx wrangler secret put GITHUB_CLIENT_ID       # from the app's page
-   npx wrangler secret put GITHUB_CLIENT_SECRET   # shown once, when you generate it
-   npx wrangler secret put GITHUB_OWNER_ID        # your numeric GitHub user id
+   npx wrangler secret put GITHUB_CLIENT_ID
+   npx wrangler secret put GITHUB_CLIENT_SECRET
+   npx wrangler secret put GITHUB_OWNER_ID
    ```
+
+   The first is on the app's page, the second is shown once when you generate it, and the third is your numeric GitHub user id.
 
    Each prompt should show one `*` per character. On Windows, `Ctrl+V` can enter a single `*` instead of pasting. If that happens, type the command below, copy the value, then press Enter:
 

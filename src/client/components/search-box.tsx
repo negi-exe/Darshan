@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { destination, suggest, type Suggestion } from "../find/suggest";
+import { useOwner } from "../guests/guests";
+import { isOwnerPage } from "../lib/commands";
 import { placesQuery } from "../lib/queries";
 import { recent, remember } from "../lib/saved";
 
@@ -20,7 +22,9 @@ export function SearchBox() {
   const [active, setActive] = useState(-1);
   const places = useQuery({ ...placesQuery, enabled: open });
   const before = recent.use();
-  const options: Suggestion[] = !open ? [] : text.trim() ? suggest(text, places.data ?? []) : before.map((link) => ({ kind: "Recent", ...link }));
+  const owner = useOwner();
+  const all: Suggestion[] = !open ? [] : text.trim() ? suggest(text, places.data ?? []) : before.map((link) => ({ kind: "Recent", ...link }));
+  const options = all.filter(({ to }) => owner || !isOwnerPage(to));
 
   const go = (to: string, title: string) => {
     remember({ to, title: title.slice(0, 120) });

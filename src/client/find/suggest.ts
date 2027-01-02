@@ -58,7 +58,7 @@ export function oneSlip(a: string, b: string): boolean {
 }
 
 /** 3 for the whole name, 2 when every typed word starts a word of it, 1 for a slip, 0 for no match. */
-function score(typed: readonly string[], name: string): number {
+export function score(typed: readonly string[], name: string): number {
   const parts = words(name);
   if (typed.length === 0) return 0;
   if (typed.join(" ") === parts.join(" ")) return 3;
